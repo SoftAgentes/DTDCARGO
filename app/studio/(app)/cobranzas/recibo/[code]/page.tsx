@@ -194,7 +194,7 @@ export default async function ReceiptPrintPage({
         >
           ← Volver a Cobranzas
         </Link>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Badge tone={applicationStatusTone(receipt.application_status)}>
             {applicationStatusLabel(receipt.application_status)}
           </Badge>
@@ -332,7 +332,7 @@ export default async function ReceiptPrintPage({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
               columnGap: 24,
             }}
           >

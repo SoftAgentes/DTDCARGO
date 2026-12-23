@@ -7,11 +7,12 @@
  * (SDD-0068): `@media print` oculta el cromo del portal y deja SOLO la hoja.
  *
  * BRAND-CHECK (documentado): la hoja usa una PALETA DE DOCUMENTO en variables
- * locales `--doc-*` con valores LIGHT CANÓNICOS del repo (NO hex inventados):
- * estructura (wine #7F0F1A, ink #0F1E3D, border, surface, base) del factura-template
- * del Norte y del bloque print del recibo del Studio; estados (success #1F8A5B,
- * warning #B8893A, danger #C2353F) de los `--color-status-*` del portal
- * (STATUS_COLORS en lib/portal/portal-types). Va fija a claro a propósito: un
+ * locales `--doc-*` con valores LIGHT CANÓNICOS del repo: estructura (wine
+ * #7F0F1A, ink #0F1E3D, border, surface, base) del factura-template del Norte y
+ * del bloque print del recibo del Studio; estados (success #156A44, warning
+ * #7A5A1F, danger #B02A34) derivados de los `--color-status-*` y oscurecidos
+ * para AA como texto sobre blanco/tinte (SDD-0745); wine-on-dark #D59FA7 para
+ * el pie navy (mismo token `--color-wine-on-dark` del repo). Va fija a claro a propósito: un
  * comprobante es una hoja blanca tanto en pantalla (aunque el portal esté en modo
  * oscuro) como en papel, igual que el template del Norte que define su propio
  * `:root`. El logo sale por `<BrandMark>` (capa branding, Archivo Black inmune).
@@ -52,19 +53,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `Comprobante ${decodeURIComponent(code)}` };
 }
 
-/** Paleta de documento (valores light canónicos del repo — ver cabecera). */
+/**
+ * Paleta de documento (valores light canónicos del repo — ver cabecera).
+ * SDD-0745 · contraste AA del documento sobre blanco:
+ *   · `--doc-ink-mute` era #9B9B9B (2.78:1): etiquetas y pie ilegibles. Pasa a
+ *     #6B6B6B (5.33:1 sobre blanco), el gris canon del repo.
+ *   · `--doc-success` / `--doc-warning` / `--doc-danger` se usan como texto de
+ *     pill sobre su tinte al 14 %: #156A44 (5.35:1), #7A5A1F (5.19:1) y
+ *     #B02A34 (5.18:1) pasan AA también sobre el tinte.
+ *   · El slogan del pie navy usaba `--doc-wine` (#7F0F1A, 1.56:1 sobre
+ *     #0F1E3D): pasa a `--doc-wine-on-dark` (#D59FA7, 7.34:1 sobre navy).
+ */
 const DOC_PALETTE = {
   "--doc-wine": "#7F0F1A",
+  "--doc-wine-on-dark": "#D59FA7",
   "--doc-ink": "#0F1E3D",
   "--doc-ink-soft": "#6B6B6B",
-  "--doc-ink-mute": "#9B9B9B",
+  "--doc-ink-mute": "#6B6B6B",
   "--doc-border": "#E8E6E2",
   "--doc-surface": "#FFFFFF",
   "--doc-base": "#FBFAF7",
   "--doc-cream": "#FBFAF7",
-  "--doc-success": "#1F8A5B",
-  "--doc-warning": "#B8893A",
-  "--doc-danger": "#C2353F",
+  "--doc-success": "#156A44",
+  "--doc-warning": "#7A5A1F",
+  "--doc-danger": "#B02A34",
 } as CSSProperties;
 
 export default async function PortalComprobantePage({ params }: Props) {
@@ -504,7 +516,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               fontFamily: "var(--font-archivo-black)",
               fontWeight: 600,
               fontSize: 11,
-              color: "var(--doc-wine)",
+              color: "var(--doc-wine-on-dark)",
             }}
           >
             {brand.kind === "dtd" ? "Con Confianza, de China a tu puerta." : ""}

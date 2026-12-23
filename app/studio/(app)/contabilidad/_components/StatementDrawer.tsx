@@ -27,6 +27,7 @@ import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
+import finanzas from "../../_finanzas/finanzas.module.css";
 
 interface Props {
   bankAccounts: Account[];
@@ -315,6 +316,8 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
+                flexWrap: "wrap",
+                gap: 8,
                 marginBottom: 8,
               }}
             >
@@ -330,15 +333,7 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {lines.map((l, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "130px 1fr 110px 120px 28px",
-                    gap: 8,
-                    alignItems: "start",
-                  }}
-                >
+                <div key={idx} className={finanzas.lineaEstado}>
                   <DateField
                     value={l.line_date}
                     onChange={(iso) => updateLine(idx, { line_date: iso })}
@@ -424,7 +419,7 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
             }}
           >
             <SaldoRow label="Saldo inicial" value={Number(opening) || 0} />
-            <SaldoRow label="+ Créditos" value={balance.totalCredit} color="var(--success)" />
+            <SaldoRow label="+ Créditos" value={balance.totalCredit} color="var(--color-status-success-on-dark)" />
             <SaldoRow label="− Débitos" value={balance.totalDebit} color="var(--ink-side)" />
             <div style={{ height: 1, background: "var(--ink-side-soft)" }} />
             <SaldoRow label="Saldo final esperado" value={balance.expectedClosing} />
@@ -452,7 +447,7 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
                   gap: 6,
                   font: "800 14px/1 var(--f-mono)",
                   color: balance.balanced
-                    ? "var(--success)"
+                    ? "var(--color-status-success-on-dark)"
                     : "var(--warning)",
                 }}
               >
@@ -513,7 +508,7 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
 function SaldoRow({
   label,
   value,
-  color = "var(--ink-inv-soft)",
+  color = "var(--ink-side-strong)",
 }: {
   label: string;
   value: number;
@@ -525,7 +520,7 @@ function SaldoRow({
         display: "flex",
         justifyContent: "space-between",
         font: "500 13px/1 var(--f-sans)",
-        color: "var(--ink-inv-soft)",
+        color: "var(--ink-side)",
       }}
     >
       <span>{label}</span>

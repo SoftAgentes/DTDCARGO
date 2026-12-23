@@ -758,7 +758,7 @@ function SalesBookView({
           <CurrencyNote currencies={snapCurrencies} />
           <TotalsStrip totals={totals} label="IVA débito fiscal" />
           {totals.byRate.length > 0 && <RateBreakdown totals={totals} />}
-          <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
+          <div role="region" aria-label="Libro de ventas" tabIndex={0} style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 920 }}>
               <thead>
                 <tr>
@@ -777,8 +777,8 @@ function SalesBookView({
               <tbody>
                 {displayRows.map((r, i) => (
                   <tr key={`${r.invoiceCode}-${i}`}>
-                    <td style={tdStyle}>{r.date}</td>
-                    <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.invoiceCode}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{r.date}</td>
+                    <td style={{ ...tdStyle, fontFamily: "var(--f-mono)", whiteSpace: "nowrap" }}>{r.invoiceCode}</td>
                     <td style={tdStyle}>{r.controlNumber ?? "—"}</td>
                     <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.rif ?? "—"}</td>
                     <td style={tdStyle}>{r.clientName}</td>
@@ -901,7 +901,7 @@ function PurchaseBookView({
         <>
           <CurrencyNote currencies={snapCurrencies} />
           <TotalsStrip totals={totals} label="IVA crédito fiscal" />
-          <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
+          <div role="region" aria-label="Libro de compras" tabIndex={0} style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 920 }}>
               <thead>
                 <tr>
@@ -919,8 +919,8 @@ function PurchaseBookView({
               <tbody>
                 {displayRows.map((r, i) => (
                   <tr key={`${r.documentNumber}-${i}`}>
-                    <td style={tdStyle}>{r.date}</td>
-                    <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.documentNumber}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{r.date}</td>
+                    <td style={{ ...tdStyle, fontFamily: "var(--f-mono)", whiteSpace: "nowrap" }}>{r.documentNumber}</td>
                     <td style={tdStyle}>{r.controlNumber ?? "—"}</td>
                     <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.rif ?? "—"}</td>
                     <td style={tdStyle}>{r.supplierName}</td>

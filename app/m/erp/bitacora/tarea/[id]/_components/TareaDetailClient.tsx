@@ -133,8 +133,8 @@ export function TareaDetailClient({
           href="/m/erp/bitacora"
           aria-label="Volver a Hoy"
           style={{
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: "var(--r-pill)",
             background: "var(--surface-inv)",
             color: "var(--ink-side)",
@@ -338,6 +338,7 @@ export function TareaDetailClient({
                   type="button"
                   onClick={() => toggleItem(it.id, !it.done)}
                   disabled={!canEdit}
+                  aria-pressed={it.done}
                   style={{
                     display: "flex",
                     alignItems: "flex-start",
@@ -350,7 +351,9 @@ export function TareaDetailClient({
                     textAlign: "left",
                     cursor: canEdit ? "pointer" : "default",
                     font: "500 13px/1.4 var(--f-sans)",
-                    color: it.done ? "var(--ink-mute)" : "var(--ink)",
+                    // D8: completado con tinta secundaria legible (--ink-mute
+                    // no es color de texto: 2.78:1 sobre blanco).
+                    color: it.done ? "var(--ink-soft)" : "var(--ink)",
                     width: "100%",
                   }}
                 >
@@ -410,7 +413,10 @@ export function TareaDetailClient({
         <Link
           href="/studio/bitacora"
           style={{
-            display: "block",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: 44,
             padding: "12px 16px",
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",

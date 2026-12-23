@@ -5,7 +5,30 @@
 .studio-client-form,
 .studio-client-fusion { min-width: 0; container-type: inline-size; }
 .studio-client-form .studio-client-gps { flex-wrap: wrap; }
+.studio-client-gps-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.studio-client-gps-head-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .studio-client-gps > div:last-child { max-width: 100%; flex-wrap: wrap; }
+@container (max-width: 460px) {
+  .studio-client-gps-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .studio-client-gps-head-actions {
+    flex-shrink: 1;
+    justify-content: flex-start;
+  }
+}
 .studio-client-form input,
 .studio-client-form select { min-width: 0; max-width: 100%; }
 .studio-client-fusion-par > div { min-width: 0; overflow-wrap: anywhere; }

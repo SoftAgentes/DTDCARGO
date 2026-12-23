@@ -152,7 +152,7 @@ export function ChangeDestinationModal({ shipment, onClose }: Props) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 30, 61, 0.55)",
+        background: "var(--scrim)",
         zIndex: 100,
         display: "grid",
         placeItems: "start center",
@@ -262,6 +262,7 @@ export function ChangeDestinationModal({ shipment, onClose }: Props) {
             padding: "var(--s-3) var(--s-5)",
             borderTop: "1px solid var(--border)",
             display: "flex",
+            flexWrap: "wrap",
             justifyContent: "flex-end",
             gap: 10,
             background: "var(--bg-surface)",

@@ -1,3 +1,14 @@
+/* SDD-0743: la tabla densa tiene su propio scroll horizontal. */
+.studio-cn-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.studio-cn-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
 /* SDD-0688: reflujo local del formulario, sin alterar controles ni payload. */
 .studio-cn-recepcion-form {
   container-type: inline-size;

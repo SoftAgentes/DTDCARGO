@@ -134,6 +134,10 @@ export function EstibaClient({
           <Link
             href="/m/cn"
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: 44,
+              minWidth: 44,
               font: "600 10px/1.4 var(--f-sans)",
               color: "var(--ink-side-soft)",
               textDecoration: "none",
@@ -214,6 +218,7 @@ export function EstibaClient({
         {/* Escanear */}
         {scanning ? (
           <QrScanner
+            surface="dark"
             placeholder="DTD-B-000123"
             manualLabel="Escribir el código de la caja"
             hint={busy ? "Buscando el lote…" : "Escanea una caja del lote."}

@@ -66,6 +66,7 @@ import { UtilizationBar, utilizationTone } from "./UtilizationBar";
 import { AvanceContenedorAccion } from "./AvanceContenedorAccion";
 import { AvanceContenedorResumen } from "./AvanceContenedorResumen";
 import { TrackingPlanCard } from "./TrackingPlanCard";
+import "./naviera-paneles.css";
 import type { ResumenAvanceContenedor } from "@/lib/studio/naviera/avance-por-contenedor";
 import type { TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
 
@@ -181,7 +182,7 @@ export function NavieraClient({
             reserva de espacio.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
@@ -577,9 +578,9 @@ function ConsolidationTab({
           }
         />
       ) : (
-    <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16 }}>
+    <div className="nv-split-grid">
       {/* Lista lateral */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
         {containers.map((d) => {
           const c = d.consolidation;
           const active = selected?.consolidation.id === c.id;
@@ -686,6 +687,7 @@ function RequestsSection({ requests }: { requests: ConsolidationDetail[] }) {
           padding: "14px 20px",
           borderBottom: "1px solid var(--border)",
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
@@ -1137,13 +1139,7 @@ function ContainerDetail({
         </div>
 
         {/* Barras CBM + peso */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 18,
-          }}
-        >
+        <div className="nv-metrics-grid">
           <UtilMetric
             label="Volumen · CBM"
             pct={st.cbmPct}
@@ -1240,7 +1236,7 @@ function ContainerDetail({
       <LiveTrackingCard snapshot={snapshot} consolidationId={c.id} />
 
       {/* Items consolidados */}
-      <TableShell>
+      <TableShell minWidth={detail.items.length === 0 ? null : 680}>
         <div
           style={{
             padding: "16px 20px 14px",
@@ -1258,6 +1254,7 @@ function ContainerDetail({
               textAlign: "left",
               font: "500 13px/1.5 var(--f-sans)",
               color: "var(--ink-soft)",
+              overflowWrap: "anywhere",
             }}
           >
             Sin carga asignada todavía. Usa “+ Asignar carga”.
@@ -1634,7 +1631,7 @@ function UtilMetric({
 
 const LOOSE_GRID = "150px 110px 1fr 100px 100px";
 
-function LooseCargoTab({
+export function LooseCargoTab({
   looseCargo,
   onGoConsolidation,
 }: {
@@ -1653,7 +1650,18 @@ function LooseCargoTab({
 
   return (
     <>
-      <TableShell>
+      <TableShell
+        minWidth={620}
+        footer={
+          <button
+            type="button"
+            className="studio-btn studio-btn-ghost studio-btn-sm nv-table-footer-btn"
+            onClick={onGoConsolidation}
+          >
+            Ir a consolidación →
+          </button>
+        }
+      >
         <HeaderRow grid={LOOSE_GRID}>
           <span>Embarque</span>
           <span>Shipping Mark</span>
@@ -1714,22 +1722,6 @@ function LooseCargoTab({
             </span>
           </div>
         ))}
-        <div
-          style={{
-            padding: "var(--s-3) var(--s-5)",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "flex-end",
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost studio-btn-sm"
-            onClick={onGoConsolidation}
-          >
-            Ir a consolidación →
-          </button>
-        </div>
       </TableShell>
     </>
   );
@@ -1900,7 +1892,18 @@ function BookingsTab({
 // Primitivas locales de tabla
 // ════════════════════════════════════════════════════════════════
 
-function TableShell({ children }: { children: React.ReactNode }) {
+export function TableShell({
+  children,
+  minWidth = 920,
+  footer,
+}: {
+  children: React.ReactNode;
+  /** Ancho mínimo del contenido tabular; `null` = tarjeta que envuelve sin scroll. */
+  minWidth?: number | null;
+  /** Pie de la tarjeta fuera de la región con scroll horizontal. */
+  footer?: React.ReactNode;
+}) {
+  const scrollable = minWidth != null && minWidth > 0;
   return (
     <div
       style={{
@@ -1908,9 +1911,25 @@ function TableShell({ children }: { children: React.ReactNode }) {
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
         overflow: "hidden",
+        minWidth: 0,
+        maxWidth: "100%",
       }}
     >
-      {children}
+      {scrollable ? (
+        <div
+          className="nv-table-scroll"
+          role="region"
+          aria-label="Tabla de naviera"
+          tabIndex={0}
+        >
+          <div className="nv-table-inner" style={{ minWidth }}>
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div className="nv-table-inner">{children}</div>
+      )}
+      {footer ? <div className="nv-table-footer">{footer}</div> : null}
     </div>
   );
 }

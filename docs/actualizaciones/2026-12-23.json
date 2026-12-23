@@ -76,6 +76,62 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/939"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.3",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual de operaciones de Studio",
+          "descripcion": "Las pantallas operativas (Almacén CN, Tracking, Embarques, Clientes, Documentos, TMS, Despacho, Cola QR, Etiquetas, Inventario, Inspecciones, Reclamos y Naviera) refluyen sin desborde en móvil y zoom 200 %; las tablas densas tienen scroll propio, los menús de fila no se recortan, el foco es visible y las etiquetas accesibles se mantienen.",
+          "tipo": "correccion",
+          "modulo": "Operaciones",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/941"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.4",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual y de accesibilidad de finanzas en Studio",
+          "descripcion": "Las pantallas financieras (Facturación, Tesorería, Reportes, Gastos, Cobranzas, Contabilidad, Fidelización, Fiscal y Financiero China) ordenan sus tablas y formularios en móvil y tablet con regiones desplazables, grillas adaptativas y foco de teclado; se corrigen contrastes en paneles oscuros, affordances de filas y la semántica de pestañas.",
+          "tipo": "correccion",
+          "modulo": "Finanzas",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/942"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.5",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Portal del cliente con mejor accesibilidad visual",
+          "descripcion": "El Portal del cliente corrige el cajón móvil (inerte al cerrarse, foco en la navegación y Tab atrapado), el chip «Próximamente» de Referidos ya no se recorta, los estados de éxito (incluido «Completado» de Academia), el comprobante y las etiquetas del menú lateral cumplen contraste AA, y la barra lateral con su pie se acomoda sin solapamientos en escritorio y móvil.",
+          "tipo": "correccion",
+          "modulo": "Portal del cliente",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/943"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.6",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Accesibilidad visual y resiliencia de la app móvil",
+          "descripcion": "Las pantallas autenticadas de la app móvil (/m) corrigen cabeceras solapadas, contrastes de cámara, estados y checklist completado, y amplían los controles táctiles a 44 px; además, una cookie de operario inválida redirige al login en lugar de romper la pantalla.",
+          "tipo": "correccion",
+          "modulo": "App móvil",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/944"
+        }
+      ]
     }
   ]
 }

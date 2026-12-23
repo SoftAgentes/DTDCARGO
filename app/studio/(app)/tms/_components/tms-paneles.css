@@ -1,0 +1,62 @@
+/* SDD-0743 · reflujo y scroll propio de las pantallas de TMS. */
+.tms-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: var(--s-5);
+}
+
+.tms-incident-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tms-ops-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.tms-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.tms-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+.tms-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.tms-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+@media (max-width: 900px) {
+  .tms-ops-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .tms-kpis-grid,
+  .tms-incident-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+}
+
+@media (max-width: 430px) {
+  .tms-form-grid-3,
+  .tms-form-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

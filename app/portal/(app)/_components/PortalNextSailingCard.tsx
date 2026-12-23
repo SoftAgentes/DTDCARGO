@@ -13,7 +13,10 @@ import type { SpaceLevel } from "@/lib/studio/naviera/types";
  */
 
 const SPACE_COLOR: Record<SpaceLevel, string> = {
-  alta: "var(--color-status-success)",
+  // SDD-0745 · el color del tono vive en el punto y el borde; el texto va en
+  // tinta. El chip de "Buen espacio disponible" usaba #1f8a5b como texto
+  // (4.33:1 sobre blanco): bajo AA. El punto de éxito usa el verde de texto.
+  alta: "var(--portal-success-ink)",
   media: "var(--color-status-warning)",
   baja: "var(--color-status-danger)",
   cerrada: "var(--color-grey-500)",
@@ -81,13 +84,18 @@ export function PortalNextSailingCard({
           Próxima salida
         </div>
         <span
-          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
           style={{
-            color: spaceColor,
+            color: "var(--color-ink)",
             background: `color-mix(in srgb, ${spaceColor} 12%, transparent)`,
             border: `1px solid color-mix(in srgb, ${spaceColor} 30%, transparent)`,
           }}
         >
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
+            style={{ background: spaceColor }}
+          />
           {portalSpaceLabel(sailing.space)}
         </span>
       </div>

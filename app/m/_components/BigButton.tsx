@@ -9,6 +9,7 @@
 
 "use client";
 
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost";
@@ -31,6 +32,7 @@ export function BigButton({
   iconRight,
   variant = "primary",
   type = "button",
+  href,
   style,
 }: {
   label: ReactNode;
@@ -40,32 +42,61 @@ export function BigButton({
   iconRight?: ReactNode;
   variant?: Variant;
   type?: "button" | "submit";
+  /** Si se indica, se renderiza un enlace (sin anidar un botón dentro de un link). */
+  href?: string;
   style?: CSSProperties;
 }) {
   const v = STYLES[variant];
+  const baseStyle: CSSProperties = {
+    width: "100%",
+    height: 56,
+    background: v.bg,
+    color: v.fg,
+    border: v.border ?? 0,
+    borderRadius: "var(--r-md)",
+    font: "800 16px/1 var(--f-sans)",
+    letterSpacing: "-0.01em",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    opacity: disabled ? 0.4 : 1,
+    cursor: disabled ? "not-allowed" : "pointer",
+    transition: "transform var(--dur-fast) var(--ease)",
+    textDecoration: "none",
+    ...style,
+  };
+  const content = (
+    <>
+      {icon}
+      {label}
+      {iconRight}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        style={baseStyle}
+        onTouchStart={(e) => {
+          e.currentTarget.style.transform = "scale(0.98)";
+        }}
+        onTouchEnd={(e) => {
+          e.currentTarget.style.transform = "scale(1)";
+        }}
+      >
+        {content}
+      </Link>
+    );
+  }
+
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      style={{
-        width: "100%",
-        height: 56,
-        background: v.bg,
-        color: v.fg,
-        border: v.border ?? 0,
-        borderRadius: "var(--r-md)",
-        font: "800 16px/1 var(--f-sans)",
-        letterSpacing: "-0.01em",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        opacity: disabled ? 0.4 : 1,
-        cursor: disabled ? "not-allowed" : "pointer",
-        transition: "transform var(--dur-fast) var(--ease)",
-        ...style,
-      }}
+      style={baseStyle}
       onTouchStart={(e) => {
         if (disabled) return;
         e.currentTarget.style.transform = "scale(0.98)";
@@ -74,9 +105,7 @@ export function BigButton({
         e.currentTarget.style.transform = "scale(1)";
       }}
     >
-      {icon}
-      {label}
-      {iconRight}
+      {content}
     </button>
   );
 }

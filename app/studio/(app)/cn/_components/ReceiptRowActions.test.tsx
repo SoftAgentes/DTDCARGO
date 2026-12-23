@@ -110,14 +110,14 @@ describe("ReceiptRowActions", () => {
     });
   });
 
-  it("abre hacia arriba cuando no hay espacio suficiente debajo", async () => {
+  it("abre hacia arriba, fijo y en un portal cuando no hay espacio debajo", async () => {
     const user = userEvent.setup();
     renderActions();
 
     const trigger = screen.getByRole("button", {
       name: "warehouse_cn.row.aria_actions",
     });
-    vi.spyOn(trigger.parentElement!, "getBoundingClientRect").mockReturnValue({
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue({
       x: 0,
       y: 700,
       top: 700,
@@ -132,10 +132,14 @@ describe("ReceiptRowActions", () => {
       configurable: true,
       value: 800,
     });
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1024,
+    });
 
     await user.click(trigger);
-    expect(await screen.findByRole("menu")).toHaveStyle({
-      bottom: "calc(100% + 4px)",
-    });
+    const menu = await screen.findByRole("menu");
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu).toHaveStyle({ position: "fixed", bottom: "104px", right: "796px" });
   });
 });

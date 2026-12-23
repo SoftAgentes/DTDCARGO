@@ -20,7 +20,10 @@ export function ConvertedNote({
   /** Concuerda con el sujeto de la fila: "Convertido" (el estimado) / "Convertida" (la cotización). */
   label?: "Convertido" | "Convertida";
 }) {
-  const success = "var(--color-status-success)";
+  // SDD-0745 · el verde base #1f8a5b medía 4.33:1 sobre la tarjeta blanca
+  // (4.15:1 sobre papel): bajo AA para texto de 12.5 px. El token de texto del
+  // portal mide 6.61:1 sobre blanco en claro y 6.41:1 sobre su tinte en oscuro.
+  const success = "var(--portal-success-ink)";
 
   if (!code) {
     return (

@@ -150,4 +150,41 @@ describe("PortalReferralsPage · RPC 0404 por principal", () => {
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });
+
+  it("SDD-0745 · D5/D6: chip Próximamente con wrap y sin desbordar; monto acreditado con verde AA", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        markbox: "DTD-1004",
+        billed_usd: 60000,
+        billing_v2: { version: 2, subtotal_usd: "60000.00", sin_tasa_count: 0, conversion_state: "completo" },
+        referrer_reward_usd: 100,
+        referred_reward_usd: 50,
+        referrals: [
+          {
+            id: "a",
+            referred_name: "Ana Referida",
+            referred_company: "Empresa A",
+            status: "acreditado",
+            reward_usd: 100,
+            created_at: "2026-05-18T00:00:00.000Z",
+          },
+        ],
+      },
+      error: null,
+    });
+
+    const html = renderToStaticMarkup(await PortalReferralsPage());
+
+    // En 360/390 las dos cajas del hero van apiladas y el chip puede envolver.
+    expect(html).toContain("grid grid-cols-1 sm:grid-cols-2 gap-3");
+    expect(html).toContain("flex min-w-0 flex-wrap items-center gap-2");
+    expect(html).toContain("max-w-full");
+    expect(html).toContain("whitespace-normal");
+    expect(html).not.toContain("grid grid-cols-2 gap-3");
+    // Segundo chip (Tus créditos) con contraste AA y sin recorte.
+    expect(html).toContain("text-grey-700 whitespace-normal");
+    // El monto acreditado deja el verde base #1f8a5b (4.33:1) por el token AA.
+    expect(html).toContain("color:var(--portal-success-ink)");
+    expect(html).not.toContain("color:var(--color-status-success)");
+  });
 });

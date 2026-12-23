@@ -11,7 +11,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { getOperarioLang } from "@/lib/lang-server";
 import {
   OperarioHomeClient,
@@ -32,7 +32,7 @@ export default async function OperarioHomePage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
 
   // Sprint 1.5 · búsqueda paginada · ?q= filtra por código/markbox/cliente

@@ -9,7 +9,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { getReceiptVeWithBoxes } from "@/lib/studio/warehouse-receipt-ve-queries";
 import { ReceptionScanClient } from "../_components/ReceptionScanClient";
 
@@ -23,7 +23,7 @@ export default async function ReceptionScanPage({
 }) {
   const { id: receiptId } = await params;
 
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/ve/login");
   if (operario.region !== "ve") redirect("/m/ve/login");
 

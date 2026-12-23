@@ -338,7 +338,15 @@ html.dtd-cjk-sistema {
 .portal-sys {
   --portal-nav-bg: radial-gradient(120% 125% at 18% -20%, #243c6b, #0f1e3d 52%, #081226);
   --portal-nav-ink: rgba(255, 255, 255, 0.85);
-  --portal-nav-ink-soft: rgba(255, 255, 255, 0.55);
+  /* SDD-0745 · el 0.55 anterior medía 4.48:1 sobre el extremo claro del navy
+     (#243c6b): etiquetas de grupo y sub-rótulos de 8.5-9.5 px quedaban al
+     límite de AA. 0.72 mide 6.48:1 sobre ese mismo extremo. */
+  --portal-nav-ink-soft: rgba(255, 255, 255, 0.72);
+  /* Verde de éxito como TEXTO en superficies claras del Portal (AA real:
+     #156a44 mide 6.61:1 sobre blanco, 5.81:1 sobre grey-100 y 4.89:1 sobre su
+     propio tinte al 12 % sobre grey-100). El token base #1f8a5b sigue para
+     rellenos, puntos y bordes (no-texto). */
+  --portal-success-ink: #156a44;
   --portal-nav-hover: rgba(255, 255, 255, 0.07);
   --portal-nav-border: rgba(255, 255, 255, 0.08);
   --portal-nav-on-active: #ffffff;
@@ -365,7 +373,12 @@ html.dtd-cjk-sistema {
 [data-portal-theme="dark"] {
   --portal-nav-bg: radial-gradient(120% 125% at 18% -22%, #26406f, #0b1428 58%, #060d1c);
   --portal-nav-ink: rgba(255, 255, 255, 0.88);
-  --portal-nav-ink-soft: rgba(255, 255, 255, 0.5);
+  /* SDD-0745 · 0.5 medía 3.89:1 sobre #26406f (extremo claro del navy oscuro).
+     0.72 mide 6.22:1. */
+  --portal-nav-ink-soft: rgba(255, 255, 255, 0.72);
+  /* Verde de éxito como texto en oscuro: el token on-dark ya aprobado mide
+     6.41:1 sobre su tinte al 12 % sobre grey-100 y 8.47:1 sobre grey-100. */
+  --portal-success-ink: var(--color-status-success-on-dark);
   --portal-nav-border: rgba(255, 255, 255, 0.06);
   --portal-nav-solid: #060d1c;
   --portal-nav-active-ink: var(--portal-nav-solid);

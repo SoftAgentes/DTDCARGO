@@ -103,6 +103,7 @@ export function ActiveShipmentList({
       {/* Search */}
       <input
         type="search"
+        aria-label="Buscar embarque"
         placeholder="Buscar embarque…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

@@ -15,6 +15,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { QrQueueKpis } from "./QrQueueKpis";
 import { QrQueueTable } from "./QrQueueTable";
+import "./cola-qr-paneles.css";
 import { BatchPrintDrawer } from "./BatchPrintDrawer";
 import { batchAssignPrinterAction } from "../actions";
 import type { QrOrder, QrQueueActionState, QrQueueFilters } from "@/lib/studio/qr-queue-types";

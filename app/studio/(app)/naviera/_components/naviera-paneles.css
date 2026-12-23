@@ -1,0 +1,70 @@
+/* SDD-0743 · Naviera: reflujo de columnas y scroll propio de tablas. */
+.nv-split-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.nv-metrics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.nv-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nv-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+.nv-table-inner {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Pie de tarjeta fuera del scroll horizontal: la acción no depende del
+   desplazamiento de la tabla (SDD-0743, revisión #941). */
+.nv-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nv-table-footer-btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .nv-table-footer {
+    justify-content: flex-start;
+    padding-left: var(--s-3);
+    padding-right: var(--s-3);
+  }
+}
+
+@media (max-width: 900px) {
+  .nv-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .nv-metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

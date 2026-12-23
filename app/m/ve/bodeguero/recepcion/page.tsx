@@ -9,7 +9,7 @@ import { formatCbm } from "@/lib/shared/cbm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { listReceiptsVe } from "@/lib/studio/warehouse-receipt-ve-queries";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import {
@@ -22,7 +22,7 @@ export const metadata = { title: "Recepción VE · Almacenista" };
 export const dynamic = "force-dynamic";
 
 export default async function ReceptionListPage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/ve/login");
   if (operario.region !== "ve") redirect("/m/ve/login");
 
@@ -104,7 +104,13 @@ export default async function ReceptionListPage() {
           <Link
             href="/m/ve/bodeguero"
             className="studio-btn studio-btn-ghost studio-btn-xs"
-            style={{ color: "var(--ink-soft)" }}
+            style={{
+              color: "var(--ink-soft)",
+              minHeight: 44,
+              minWidth: 44,
+              display: "inline-flex",
+              alignItems: "center",
+            }}
           >
             ← Despacho
           </Link>

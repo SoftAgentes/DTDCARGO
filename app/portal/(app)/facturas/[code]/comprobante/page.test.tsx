@@ -119,6 +119,22 @@ describe("/portal/facturas/[code]/comprobante de una anulada (SDD-0556)", () => 
     expect(screen.queryByText("Anulada")).toBeNull();
   });
 
+  it("SDD-0745 · D7: el pie navy usa wine-on-dark y las etiquetas el gris AA", async () => {
+    h.factura = detalle();
+    const ui = await PortalComprobantePage({ params: Promise.resolve({ code: "F-2026-0010" }) });
+    const { container } = render(ui);
+    const slogan = screen.getByText("Con Confianza, de China a tu puerta.");
+    expect(slogan.style.color).toBe("var(--doc-wine-on-dark)");
+    const etiqueta = screen.getByText("Emisor");
+    expect(etiqueta.style.color).toBe("var(--doc-ink-mute)");
+    const hoja = container.querySelector("#portal-comprobante") as HTMLElement;
+    expect(hoja).not.toBeNull();
+    const paleta = (hoja.parentElement as HTMLElement).style;
+    expect(paleta.getPropertyValue("--doc-ink-mute").trim()).toBe("#6B6B6B");
+    expect(paleta.getPropertyValue("--doc-warning").trim()).toBe("#7A5A1F");
+    expect(paleta.getPropertyValue("--doc-wine-on-dark").trim()).toBe("#D59FA7");
+  });
+
   it("sin factura visible responde 404", async () => {
     await expect(abrir("F-NO-EXISTE")).rejects.toThrow("NEXT_NOT_FOUND");
   });

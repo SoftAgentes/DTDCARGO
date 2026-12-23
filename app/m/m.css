@@ -46,3 +46,16 @@
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
+
+/* SDD-0746 · D2: en /m/ve/modos el lockup de marca + saludo no cabe a 360/390.
+   El isólogo se queda; el wordmark se oculta en anchos angostos para que el
+   saludo ocupe su propia columna sin montarse sobre «Cargo». */
+.m-modos-brand {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .m-modos-header .brandmark-wordmark {
+    display: none;
+  }
+}

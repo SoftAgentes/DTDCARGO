@@ -393,12 +393,11 @@ export function OperarioHomeClient({
           {t(lang, "Estibar contenedor", "装柜")}
         </Link>
 
-        <Link href="/m/cn/nueva" style={{ textDecoration: "none" }}>
-          <BigButton
-            label={t(lang, "+ Nueva recepción", "+ 新接收")}
-            icon={Icon.camera(20)}
-          />
-        </Link>
+        <BigButton
+          href="/m/cn/nueva"
+          label={t(lang, "+ Nueva recepción", "+ 新接收")}
+          icon={Icon.camera(20)}
+        />
       </div>
 
       {/* Menu modal */}

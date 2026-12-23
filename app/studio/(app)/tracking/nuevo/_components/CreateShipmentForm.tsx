@@ -23,6 +23,7 @@ import { createShipment, type CreateShipmentState } from "../actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { ClientCombobox } from "@/app/studio/_components/ui/ClientCombobox";
+import "./create-shipment.css";
 import type { ClientSearchHit } from "@/lib/studio/client-search-action";
 import {
   SERVICE_OPTIONS,
@@ -119,17 +120,17 @@ export function CreateShipmentForm({
 
       <form
         action={formAction}
+        className="cs-form"
         style={{
           display: "grid",
           gap: 18,
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: 12,
-          padding: 28,
         }}
       >
         {/* Codigo + servicio */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 14 }}>
+        <div className="cs-grid-code">
           <div>
             <label htmlFor="code" className="studio-label">
               Código del envío <span style={{ color: "var(--ink-soft)" }}>*</span>
@@ -176,13 +177,7 @@ export function CreateShipmentForm({
             Busca por cédula/nombre/Shipping Mark contra clientes reales; al
             elegir autocompleta nombre + markbox. Si el cliente aún no existe,
             el operador tipea libre (fallback manual) y se crea con el envío. */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: nombresOcultos ? "1fr" : "2fr 1fr",
-            gap: 14,
-          }}
-        >
+        <div className={nombresOcultos ? "cs-grid-one" : "cs-grid-client"}>
           {!nombresOcultos && (
             <div>
               <label htmlFor="client_name" className="studio-label">
@@ -205,7 +200,7 @@ export function CreateShipmentForm({
                 <div
                   style={{
                     ...hintStyle,
-                    color: "var(--success)",
+                    color: "var(--ink)",
                     fontWeight: 600,
                   }}
                 >
@@ -216,11 +211,11 @@ export function CreateShipmentForm({
                 <div
                   style={{
                     ...hintStyle,
-                    color: "var(--warning)",
+                    color: "var(--ink)",
                     fontWeight: 600,
                   }}
                 >
-                  Cliente nuevo — se va a crear con este envío
+                  Cliente nuevo - se va a crear con este envío
                 </div>
               )}
             </div>
@@ -249,7 +244,7 @@ export function CreateShipmentForm({
         </div>
 
         {/* Origen + destino */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <div className="cs-grid-2">
           <div>
             <label htmlFor="origin" className="studio-label">
               Origen
@@ -312,7 +307,7 @@ export function CreateShipmentForm({
         )}
 
         {/* Peso + volumen */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <div className="cs-grid-2">
           <div>
             <label htmlFor="weight_kg" className="studio-label">
               Peso
@@ -343,22 +338,16 @@ export function CreateShipmentForm({
 
         {/* Vehiculo — destacado SOLO cuando es required (terrestre) */}
         <div
+          className="cs-grid-2"
           style={
             vehicleRequired
               ? {
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 14,
                   padding: 16,
                   background: "color-mix(in srgb, var(--ink) 8%, transparent)",
                   border: "1px dashed var(--ink-soft)",
                   borderRadius: 8,
                 }
-              : {
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 14,
-                }
+              : undefined
           }
         >
           <div>
@@ -442,7 +431,7 @@ export function CreateShipmentForm({
             disabled={isPending}
             className="studio-btn studio-btn-primary"
           >
-            {isPending ? "CREANDO..." : "CREAR ENVÍO"}
+            {isPending ? "Creando…" : "Crear envío"}
           </button>
         </div>
       </form>
