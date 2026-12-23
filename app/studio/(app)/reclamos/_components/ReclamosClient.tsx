@@ -67,6 +67,7 @@ import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { TableFrame, ActionableRow } from "@/app/studio/_components/ui/DataTable";
 import { ClaimDrawer } from "./ClaimDrawer";
+import "./reclamos-paneles.css";
 
 type DrawerState = null | { mode: "create" } | { mode: "edit"; claim: ClientClaim };
 
@@ -195,14 +196,7 @@ export function ReclamosClient({
       </div>
 
       {/* KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 14,
-          marginBottom: 24,
-        }}
-      >
+      <div className="rec-kpis-grid">
         <KpiCard
           label="Reclamos abiertos"
           value={kpis.open_count}

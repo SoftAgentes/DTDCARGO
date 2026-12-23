@@ -105,7 +105,7 @@ export function TruckDrawer({ onClose }: { onClose: () => void }) {
             ]}
           />
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--s-3)" }}>
+        <div className="tms-form-grid-3">
           <FieldText
             label="Capacidad kg"
             name="capacity_kg"

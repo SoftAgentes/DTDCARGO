@@ -1,16 +1,10 @@
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import type { TmsKpis as KpisType } from "@/lib/studio/tms-queries";
+import "./tms-paneles.css";
 
 export function TmsKpis({ kpis }: { kpis: KpisType }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-        gap: 14,
-        marginBottom: "var(--s-5)",
-      }}
-    >
+    <div className="tms-kpis-grid">
       <KpiCard
         label="Flota total"
         value={kpis.fleetTotal}

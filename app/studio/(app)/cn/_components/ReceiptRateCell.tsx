@@ -63,6 +63,7 @@ export function ReceiptRateCell({
         alignItems: "flex-end",
         gap: 3,
         width: "100%",
+        minHeight: 32,
         padding: "4px 0",
         background: "transparent",
         border: 0,

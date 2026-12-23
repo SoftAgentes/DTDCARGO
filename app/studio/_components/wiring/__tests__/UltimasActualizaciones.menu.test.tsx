@@ -131,7 +131,6 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .closest("li");
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
-
     const diaHoy = within(panel)
       .getByRole("heading", { level: 3, name: /23 de diciembre de 2026/i })
       .closest("section");
@@ -140,6 +139,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
     expect(cabeceraHoy).not.toBeNull();
     expect(within(cabeceraHoy!).getByText("v2026.12.23.1")).toBeTruthy();
     expect(within(cabeceraHoy!).getByText("v2026.12.23.2")).toBeTruthy();
+    expect(within(cabeceraHoy!).getByText("v2026.12.23.3")).toBeTruthy();
     const filasHoy: Array<[string, string, string | null]> = [
       ["Sistema visual compartido de Studio", "v2026.12.23.1", null],
       ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", null],
@@ -149,12 +149,19 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       ["Campanita de notificaciones completa en móvil", "v2026.12.23.1", null],
       ["Bandeja sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/bandeja"],
       ["Auditoría visual de web pública y móvil", "v2026.12.23.2", null],
+      ["Auditoría visual de operaciones de Studio", "v2026.12.23.3", null],
     ];
+    const prPorVersion: Record<string, string> = {
+      "v2026.12.23.1": "#940",
+      "v2026.12.23.2": "#939",
+      "v2026.12.23.3": "#941",
+    };
     for (const [titulo, version, enlace] of filasHoy) {
       const fila = within(diaHoy!).getByText(titulo).closest("li");
       expect(fila, titulo).not.toBeNull();
       expect(within(fila!).getByText(version)).toBeTruthy();
-      const prEsperada = version.endsWith(".1") ? "#940" : "#939";
+      const prEsperada = prPorVersion[version];
+      expect(prEsperada, titulo).toBeDefined();
       expect(
         within(fila!).getByRole("link", { name: `Ver PR ${prEsperada}` }).getAttribute("href"),
         titulo,

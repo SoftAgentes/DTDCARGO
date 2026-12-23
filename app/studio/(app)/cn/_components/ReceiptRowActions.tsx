@@ -23,6 +23,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   changeReceiptPaymentStatusAction,
   changeReceiptStatusAction,
@@ -55,9 +56,20 @@ interface Props {
 
 type View = "menu" | "consolidate-form";
 type InitialMenuFocus = "first" | "last";
-type MenuDirection = "up" | "down";
+type MenuPos = {
+  top?: number;
+  bottom?: number;
+  right: number;
+  width: number;
+  maxHeight: number;
+};
 
 const ESTIMATED_MENU_HEIGHT = 420;
+const ESTIMATED_FORM_HEIGHT = 260;
+const MENU_MARGIN = 8;
+const MENU_GAP = 4;
+const MENU_WIDTH = 220;
+const FORM_WIDTH = 280;
 
 function enabledMenuItems(menu: HTMLDivElement | null): HTMLElement[] {
   if (!menu) return [];
@@ -82,7 +94,7 @@ export function ReceiptRowActions({
   const t = useT();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("menu");
-  const [menuDirection, setMenuDirection] = useState<MenuDirection>("down");
+  const [menuPos, setMenuPos] = useState<MenuPos | null>(null);
   const [destinationCity, setDestinationCity] = useState(
     currentDestinationCity ?? "",
   );
@@ -101,18 +113,75 @@ export function ReceiptRowActions({
 
   const isVerified = invoiceVerifiedAt != null;
 
+  /**
+   * Coloca el panel dentro del viewport visible (también a zoom 200 % o con
+   * alturas cortas): ancho acotado, borde derecho con margen, lado arriba/abajo
+   * según el alto medido o estimado y `maxHeight` igual al espacio libre del
+   * lado elegido para que el scroll interno nunca saque el panel de pantalla.
+   */
+  const computeMenuPos = useCallback(
+    (nextView: View, measuredHeight?: number) => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (!(vw > 0) || !(vh > 0)) return;
+      const naturalWidth = nextView === "menu" ? MENU_WIDTH : FORM_WIDTH;
+      const width = Math.max(0, Math.min(naturalWidth, vw - MENU_MARGIN * 2));
+      const right = Math.max(
+        MENU_MARGIN,
+        Math.min(vw - rect.right, vw - width - MENU_MARGIN),
+      );
+      const desiredHeight = Math.max(
+        0,
+        measuredHeight ??
+          (nextView === "menu" ? ESTIMATED_MENU_HEIGHT : ESTIMATED_FORM_HEIGHT),
+      );
+      const belowTop = Math.max(MENU_MARGIN, rect.bottom + MENU_GAP);
+      const spaceBelow = Math.max(0, vh - belowTop - MENU_MARGIN);
+      const spaceAbove = Math.max(0, rect.top - MENU_GAP - MENU_MARGIN);
+      const placeUp =
+        spaceBelow < desiredHeight &&
+        (spaceAbove >= desiredHeight || spaceAbove > spaceBelow);
+      if (placeUp) {
+        setMenuPos({
+          bottom: Math.max(MENU_MARGIN, vh - rect.top + MENU_GAP),
+          right,
+          width,
+          maxHeight: spaceAbove,
+        });
+      } else {
+        setMenuPos({
+          top: belowTop,
+          right,
+          width,
+          maxHeight: spaceBelow,
+        });
+      }
+    },
+    [],
+  );
+
   const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
     setView("menu");
+    setMenuPos(null);
     setError(null);
     initialMenuFocusRef.current = null;
     if (restoreFocus) {
-      requestAnimationFrame(() => triggerRef.current?.focus());
+      // Devolver el foco al disparador en el mismo cierre: el menú vive en un
+      // portal y puede desmontarse antes de que corra otro frame.
+      triggerRef.current?.focus();
     }
   }, []);
 
   useEffect(() => {
     if (!open) return;
+    computeMenuPos(view);
+    // Si el contenido real no cabe en el alto estimado, se recoloca con su
+    // altura medida (leída del DOM ya montado) sin crear un ciclo de efectos.
+    const measured = menuRef.current?.scrollHeight ?? 0;
+    if (measured > 0) computeMenuPos(view, measured);
     if (view === "menu" && initialMenuFocusRef.current) {
       const items = enabledMenuItems(menuRef.current);
       const nextIndex =
@@ -122,35 +191,46 @@ export function ReceiptRowActions({
     }
 
     const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        closeMenu();
-      }
+      const target = e.target as Node;
+      const dentro =
+        (wrapRef.current?.contains(target) ?? false) ||
+        (menuRef.current?.contains(target) ?? false);
+      if (!dentro) closeMenu();
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu();
+      if (e.key === "Escape") closeMenu(true);
+    };
+    const onResize = () => computeMenuPos(view);
+    const onScroll = (e: Event) => {
+      // El scroll del propio panel (contenido largo o formulario) no lo cierra;
+      // cualquier scroll de la página o de su contenedor sí lo cierra.
+      const target = e.target;
+      if (
+        target instanceof Node &&
+        menuRef.current &&
+        menuRef.current.contains(target)
+      ) {
+        return;
+      }
+      closeMenu();
     };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onEsc);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onEsc);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("scroll", onScroll, true);
     };
-  }, [closeMenu, open, view]);
+  }, [closeMenu, computeMenuPos, open, view]);
 
   const openMenu = (initialFocus: InitialMenuFocus) => {
     initialMenuFocusRef.current = initialFocus;
-    const rect = wrapRef.current?.getBoundingClientRect();
-    if (rect) {
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      setMenuDirection(
-        spaceBelow < ESTIMATED_MENU_HEIGHT && spaceAbove > spaceBelow
-          ? "up"
-          : "down",
-      );
-    }
     setView("menu");
     setError(null);
+    computeMenuPos("menu");
     setOpen(true);
   };
 
@@ -304,7 +384,10 @@ export function ReceiptRowActions({
         {Icon.more(14)}
       </button>
 
-      {open && (
+      {open &&
+        menuPos &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           ref={menuRef}
           id={`receipt-actions-${receiptId}`}
@@ -315,18 +398,23 @@ export function ReceiptRowActions({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={handleMenuKeyDown}
           style={{
-            position: "absolute",
-            ...(menuDirection === "up"
-              ? { bottom: "calc(100% + 4px)" }
-              : { top: "calc(100% + 4px)" }),
-            right: 0,
-            minWidth: view === "menu" ? 220 : 280,
+            position: "fixed",
+            top: menuPos.top,
+            bottom: menuPos.bottom,
+            right: menuPos.right,
+            width: menuPos.width,
+            minWidth: 0,
+            maxWidth: "calc(100vw - 16px)",
+            maxHeight: menuPos.maxHeight,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            boxSizing: "border-box",
             background: "var(--bg-surface)",
             border: "1px solid var(--border-strong)",
             borderRadius: "var(--r-md)",
             boxShadow: "var(--shadow-md)",
             padding: view === "menu" ? 4 : 12,
-            zIndex: 30,
+            zIndex: 1000,
             display: "flex",
             flexDirection: "column",
             gap: view === "menu" ? 2 : 10,
@@ -661,29 +749,26 @@ export function ReceiptRowActions({
               </div>
             </form>
           )}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            right: 0,
-            padding: "6px 10px",
-            background: "var(--danger-bg)",
-            border: "1px solid var(--danger)",
-            borderRadius: "var(--r-sm)",
-            font: "500 11px/1.3 var(--f-sans)",
-            color: "var(--danger)",
-            whiteSpace: "nowrap",
-            zIndex: 31,
-            maxWidth: 300,
-          }}
-        >
-          {error}
-        </div>
+          {error && (
+            <div
+              role="alert"
+              style={{
+                padding: "6px 10px",
+                background: "var(--danger-bg)",
+                border: "1px solid var(--danger)",
+                borderRadius: "var(--r-sm)",
+                font: "500 11px/1.3 var(--f-sans)",
+                color: "var(--danger)",
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                maxWidth: 300,
+              }}
+            >
+              {error}
+            </div>
+          )}
+        </div>,
+        document.querySelector(".studio-sys") ?? document.body,
       )}
     </div>
   );

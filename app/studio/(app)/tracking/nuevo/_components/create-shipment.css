@@ -1,0 +1,39 @@
+/* SDD-0743 · formulario de alta de envío: una columna en pantallas angostas. */
+.cs-form {
+  padding: 28px;
+}
+
+.cs-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cs-grid-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 14px;
+}
+
+.cs-grid-client {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.cs-grid-one {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 560px) {
+  .cs-form {
+    padding: 16px;
+  }
+  .cs-grid-2,
+  .cs-grid-code,
+  .cs-grid-client {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

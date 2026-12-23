@@ -76,6 +76,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/939"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.3",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual de operaciones de Studio",
+          "descripcion": "Las pantallas operativas (Almacén CN, Tracking, Embarques, Clientes, Documentos, TMS, Despacho, Cola QR, Etiquetas, Inventario, Inspecciones, Reclamos y Naviera) refluyen sin desborde en móvil y zoom 200 %; las tablas densas tienen scroll propio, los menús de fila no se recortan, el foco es visible y las etiquetas accesibles se mantienen.",
+          "tipo": "correccion",
+          "modulo": "Operaciones",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/941"
+        }
+      ]
     }
   ]
 }

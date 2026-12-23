@@ -393,12 +393,13 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.23.1",
       "2026.12.23.2",
+      "2026.12.23.3",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
-      versiones: ["2026.12.23.2", "2026.12.23.1"],
+      versiones: ["2026.12.23.3", "2026.12.23.2", "2026.12.23.1"],
     });
     expect(agrupadas[1]).toMatchObject({
       fecha: "2026-12-22",
@@ -412,7 +413,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     });
   });
 
-  it("conserva 2026.12.23.1 de #940 y registra 2026.12.23.2 de SDD-0741/#939", () => {
+  it("conserva 2026.12.23.1 de #940 y 2026.12.23.2 de #939, y registra 2026.12.23.3 de SDD-0743/#941", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
@@ -464,5 +465,17 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.enlace).toBeNull();
     expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/939");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+
+    const v3 = hoy!.versiones.find((v) => v.version === "2026.12.23.3");
+    expect(v3).toBeDefined();
+    expect(v3!.fecha).toBe("2026-12-23");
+    expect(v3!.cambios).toHaveLength(1);
+    const [cambioOperaciones] = v3!.cambios;
+    expect(cambioOperaciones.titulo).toBe("Auditoría visual de operaciones de Studio");
+    expect(cambioOperaciones.tipo).toBe("correccion");
+    expect(cambioOperaciones.modulo).toBe("Operaciones");
+    expect(cambioOperaciones.enlace).toBeNull();
+    expect(cambioOperaciones.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/941");
+    expect(cambioOperaciones.descripcion.trim().length).toBeGreaterThan(0);
   });
 });

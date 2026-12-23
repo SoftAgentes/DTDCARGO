@@ -14,6 +14,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import "./documentos-hub.css";
 import { useDTDWiring } from "../../../_components/wiring/WiringProvider";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -138,14 +139,7 @@ export function DocumentosHubClient({
       </div>
 
       {/* KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: 14,
-          marginBottom: 24,
-        }}
-      >
+      <div className="doc-hub-kpis">
         <KpiCard
           value={kpis.total}
           label="Documentos"
@@ -170,23 +164,9 @@ export function DocumentosHubClient({
         />
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "264px 1fr",
-          gap: 16,
-          alignItems: "start",
-        }}
-      >
+      <div className="doc-hub-grid">
         {/* Árbol de carpetas */}
-        <nav
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--r-lg)",
-            overflow: "hidden",
-          }}
-        >
+        <nav className="doc-hub-tree">
           <Link
             href={hubHref({})}
             aria-current={folder === "all" && view === "all" ? "true" : undefined}
@@ -225,7 +205,7 @@ export function DocumentosHubClient({
             </span>
           </Link>
 
-          <div style={{ padding: 6 }}>
+          <div className="doc-hub-folder-groups">
             {FOLDERS.map((g) => {
               const topActive = activeTop === g.id;
               return (
@@ -339,13 +319,17 @@ export function DocumentosHubClient({
             {folder !== "all" && (
               <input type="hidden" name="folder" value={folder} />
             )}
+            <label htmlFor="doc-hub-q" className="studio-sr-only">
+              Buscar documentos por nombre o tipo
+            </label>
             <input
+              id="doc-hub-q"
               type="search"
               name="q"
               defaultValue={q}
               placeholder="Buscar por nombre o tipo…"
               className="studio-input"
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 0 }}
             />
             <button
               type="submit"
@@ -356,14 +340,7 @@ export function DocumentosHubClient({
           </form>
 
           {/* Chips de vista */}
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              marginBottom: 14,
-            }}
-          >
+          <div className="doc-hub-chips">
             {HUB_VIEWS.map((v) => {
               const active = view === v.id;
               return (
@@ -418,18 +395,20 @@ export function DocumentosHubClient({
           </div>
 
           {/* Tabla */}
-          <div
-            style={{
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "var(--r-lg)",
-              overflow: "hidden",
-            }}
-          >
+          <div className="doc-hub-table-card">
+            {rows.length > 0 ? (
             <div
+              className="doc-hub-table-scroll"
+              role="region"
+              aria-label="Tabla de documentos con desplazamiento horizontal"
+              tabIndex={0}
+            >
+            <div className="doc-hub-table-inner" role="table" aria-label="Documentos">
+            <div
+              role="row"
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 140px 110px 80px 100px 88px",
+                gridTemplateColumns: "minmax(240px, 1fr) 130px 100px 76px 96px 88px",
                 gap: 14,
                 padding: "10px 18px",
                 borderBottom: "1px solid var(--border)",
@@ -440,12 +419,12 @@ export function DocumentosHubClient({
                 textTransform: "uppercase",
               }}
             >
-              <span>Documento</span>
-              <span>Transacción</span>
-              <span>Fecha</span>
-              <span style={{ textAlign: "right" }}>Tamaño</span>
-              <span style={{ textAlign: "right" }}>Estado</span>
-              <span style={{ textAlign: "right" }}>Versiones</span>
+              <span role="columnheader">Documento</span>
+              <span role="columnheader">Transacción</span>
+              <span role="columnheader">Fecha</span>
+              <span role="columnheader" style={{ textAlign: "right" }}>Tamaño</span>
+              <span role="columnheader" style={{ textAlign: "right" }}>Estado</span>
+              <span role="columnheader" style={{ textAlign: "right" }}>Versiones</span>
             </div>
 
             {rows.map((d, i) => {
@@ -460,9 +439,10 @@ export function DocumentosHubClient({
               return (
                 <div
                   key={d.id}
+                  role="row"
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 140px 110px 80px 100px 88px",
+                    gridTemplateColumns: "minmax(240px, 1fr) 130px 100px 76px 96px 88px",
                     gap: 14,
                     alignItems: "center",
                     padding: "11px 18px",
@@ -470,6 +450,7 @@ export function DocumentosHubClient({
                   }}
                 >
                   <div
+                    role="cell"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -490,12 +471,14 @@ export function DocumentosHubClient({
                         }}
                       >
                         <span
+                          title={d.name}
                           style={{
                             font: "600 12.5px/1.3 var(--f-sans)",
                             color: "var(--ink)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
+                            minWidth: 0,
                           }}
                         >
                           {d.name}
@@ -514,7 +497,7 @@ export function DocumentosHubClient({
                       </div>
                     </div>
                   </div>
-                  <div style={{ minWidth: 0 }}>
+                  <div role="cell" style={{ minWidth: 0 }}>
                     {/* SDD-0603 · tramo 5c: vínculo de tabla en tinta y
                         subrayado; el vino queda para la acción principal. */}
                     {link ? (
@@ -526,6 +509,7 @@ export function DocumentosHubClient({
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 5,
+                          minHeight: 32,
                           font: "600 11px/1.2 var(--f-sans)",
                         }}
                       >
@@ -541,6 +525,7 @@ export function DocumentosHubClient({
                     )}
                   </div>
                   <div
+                    role="cell"
                     style={{
                       font: "500 11px/1 var(--f-mono)",
                       color: "var(--ink-soft)",
@@ -549,6 +534,7 @@ export function DocumentosHubClient({
                     {formatDate(d.created_at)}
                   </div>
                   <div
+                    role="cell"
                     style={{
                       textAlign: "right",
                       font: "500 11px/1 var(--f-mono)",
@@ -557,17 +543,18 @@ export function DocumentosHubClient({
                   >
                     {formatDocSize(d.size_bytes)}
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div role="cell" style={{ textAlign: "right" }}>
                     <Badge tone={st.tone} size="sm">
                       {st.label}
                     </Badge>
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div role="cell" style={{ textAlign: "right" }}>
                     <button
                       type="button"
                       className="studio-btn studio-btn-ghost studio-btn-xs"
                       onClick={() => setHistoryFor(d)}
                       title="Versiones de este documento"
+                      aria-label={`Historial de versiones de ${d.name}`}
                     >
                       Historial
                     </button>
@@ -576,7 +563,9 @@ export function DocumentosHubClient({
               );
             })}
 
-            {rows.length === 0 && (
+            </div>
+            </div>
+            ) : (
               <div
                 style={{
                   padding: "var(--s-10) var(--s-5)",

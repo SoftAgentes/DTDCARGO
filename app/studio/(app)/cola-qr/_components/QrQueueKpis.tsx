@@ -6,13 +6,7 @@ import type { QrQueueKpis as KpisData } from "@/lib/studio/qr-queue-queries";
 
 export function QrQueueKpis({ kpis }: { kpis: KpisData }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(4, 1fr)",
-        gap: "var(--s-3)",
-      }}
-    >
+    <div className="qr-kpis-grid">
       <Kpi
         label="Pendientes"
         value={String(kpis.pendientes)}
