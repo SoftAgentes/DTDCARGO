@@ -1,0 +1,95 @@
+{
+  "fecha": "2026-12-23",
+  "versiones": [
+    {
+      "version": "2026.12.23.1",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Sistema visual compartido de Studio",
+          "descripcion": "El shell, los botones, modales, campos y controles del Studio ahora comparten la misma tipografía, espaciado, sombras y colores, con objetivos táctiles más cómodos y mejor contraste en tema claro y oscuro.",
+          "tipo": "mejora",
+          "modulo": "Studio",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "Mi perfil y atajos más cómodos en móvil",
+          "descripcion": "En Mi perfil las pestañas y campos caben en pantallas angostas, las preferencias de HQ operativa se apilan sin comprimir el texto y los atajos de teclado usan una grilla que se adapta al modal. El calendario de fechas y los diálogos de confirmación se mantienen dentro de la pantalla.",
+          "tipo": "mejora",
+          "modulo": "Mi perfil",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "Administración y Ajustes con la cabecera compartida",
+          "descripcion": "El menú de Administración se pega debajo del topbar en escritorio y se acomoda al quiebre de dos filas en tablet; sus etiquetas y enlaces ganan legibilidad y objetivo táctil, Apariencia usa una paleta adaptable y Ajustes estrena el encabezado compartido.",
+          "tipo": "mejora",
+          "modulo": "Administración",
+          "enlace": "/studio/admin",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "CRM sin desborde horizontal en móvil",
+          "descripcion": "La tabla del CRM conserva su scroll horizontal sin ensanchar la página en 360 y 390 px, y los segmentos con conteos envuelven en pantallas angostas.",
+          "tipo": "correccion",
+          "modulo": "CRM",
+          "enlace": "/studio/crm",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "Almacén VE con tabla y KPIs adaptables",
+          "descripcion": "Las tarjetas KPI de Almacén VE se apilan según el ancho disponible y la tabla usa scroll horizontal propio, con el menú de acciones de cada fila en portal y accesible por teclado.",
+          "tipo": "correccion",
+          "modulo": "Almacén VE",
+          "enlace": "/studio/ve",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "Campanita de notificaciones completa en móvil",
+          "descripcion": "El panel de notificaciones queda completo en pantallas de 360 y 390 px, lleva el foco al abrir, cierra con Escape y devuelve el foco a la campanita.",
+          "tipo": "correccion",
+          "modulo": "Notificaciones",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        },
+        {
+          "titulo": "Bandeja sin desborde horizontal en móvil",
+          "descripcion": "La bandeja ocupa exactamente el ancho útil en pantallas angostas y su estado vacío conserva el margen móvil, sin scroll horizontal.",
+          "tipo": "correccion",
+          "modulo": "Bandeja",
+          "enlace": "/studio/bandeja",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.2",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual de web pública y móvil",
+          "descripcion": "Se corrigieron 14 detalles gráficos y de accesibilidad en la web pública y la superficie móvil: espaciado, contraste, jerarquía, estados y tramos de ruta; la PWA del operario permite zoom y el menú móvil ya no queda tapado por WhatsApp.",
+          "tipo": "correccion",
+          "modulo": "Web pública",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/939"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.3",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual de operaciones de Studio",
+          "descripcion": "Las pantallas operativas (Almacén CN, Tracking, Embarques, Clientes, Documentos, TMS, Despacho, Cola QR, Etiquetas, Inventario, Inspecciones, Reclamos y Naviera) refluyen sin desborde en móvil y zoom 200 %; las tablas densas tienen scroll propio, los menús de fila no se recortan, el foco es visible y las etiquetas accesibles se mantienen.",
+          "tipo": "correccion",
+          "modulo": "Operaciones",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/941"
+        }
+      ]
+    }
+  ]
+}

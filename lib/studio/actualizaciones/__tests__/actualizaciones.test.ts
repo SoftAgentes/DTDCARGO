@@ -380,22 +380,21 @@ describe("archivos reales en docs/actualizaciones", () => {
   it("los archivos registrados validan sin errores y traen la versión de hoy", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
-    const hoy = dias.find((d) => d.fecha === "2026-12-22");
+    const anterior = dias.find((d) => d.fecha === "2026-12-22");
+    expect(anterior).toBeDefined();
+    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
+    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
+    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.3");
+    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.4");
+    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.5");
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
     expect(hoy).toBeDefined();
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.3");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.4");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.5");
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.1");
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.2");
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.3");
     expect(leerActualizaciones()[0]).toMatchObject({
-      fecha: "2026-12-22",
-      versiones: [
-        "2026.12.22.5",
-        "2026.12.22.4",
-        "2026.12.22.3",
-        "2026.12.22.2",
-        "2026.12.22.1",
-      ],
+      fecha: "2026-12-23",
+      versiones: ["2026.12.23.3", "2026.12.23.2", "2026.12.23.1"],
     });
   });
 });

@@ -113,6 +113,13 @@ rutas de administración/CRM/VE o financieras.
   filtros propia ya no contribuye al desborde (252 → 208) y a 360/390 la página
   no desborda (`360/360`, `390/390`).
 
+## Versión diaria
+
+- `docs/actualizaciones/2026-12-23.json`: `2026.12.23.3` para SDD-0743 / PR #941;
+  se conservan `2026.12.23.1` (#940) y `2026.12.23.2` (#939). El registro
+  estático vive en `lib/studio/actualizaciones/registro.ts`. Las pruebas de menú
+  y sección usan localizadores por fila (`li` del cambio) dentro del `tabpanel`.
+
 ## Evidencia de capturas
 
 - Banco local fuera del repositorio: `ui0743-audit/out/preview.html`
@@ -168,6 +175,10 @@ rutas de administración/CRM/VE o financieras.
 - `app/studio/(app)/inspecciones/_components/{InspeccionesClient.tsx,inspecciones-paneles.css}` (CSS nuevo)
 - `app/studio/(app)/reclamos/_components/{ReclamosClient.tsx,reclamos-paneles.css}` (CSS nuevo)
 - `app/studio/(app)/naviera/_components/{NavieraClient.tsx,naviera-paneles.css}` (CSS nuevo)
+- `docs/actualizaciones/2026-12-23.json` (versión diaria `2026.12.23.3`; conserva `.1` de #940 y `.2` de #939)
+- `lib/studio/actualizaciones/registro.ts` (import estático del día nuevo)
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` (espera el día 2026-12-23 como el más reciente y conserva las aserciones del 2026-12-22)
+- `app/studio/_components/wiring/__tests__/{UltimasActualizaciones.test.tsx,UltimasActualizaciones.menu.test.tsx}` (aserciones de fila dentro del tabpanel para `.1`, `.2` y `.3`)
 - `docs/specs/0743-ui-ux-studio-operaciones/spec.md`, `docs/specs/README.md`
 - `.agents/handoffs/task_3511c7542139.md`
 
