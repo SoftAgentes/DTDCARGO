@@ -212,6 +212,11 @@ valores monoespaciados al piso de lectura.
      captura retina.
   4. Algunos pares BEFORE/AFTER son idénticos cuando la pantalla no cambió; es
      lo esperado y no implica regresión.
+- Ajuste de arnés CI de la PR #940: `app/__tests__/aviso-entorno-prueba-superficies.test.tsx`
+  declara `jetbrainsMonoUi` en su mock de `@/lib/fonts` con la misma forma que
+  las demás fuentes, porque `app/studio/layout.tsx` monta esa fuente. Los otros
+  mocks de `@/lib/fonts` solo renderizan páginas públicas con `jetbrainsMono` y
+  no requieren cambio. No se modificó producto ni se debilitaron pruebas.
 
 ## Reglas que se conservan
 
@@ -267,6 +272,18 @@ valores monoespaciados al piso de lectura.
   completo, `next build` y e2e. Se usó un junction temporal de `node_modules`
   con lockfile idéntico verificado y se retiró antes de empujar.
 
+### Resultados de la validación local (turno de Dirección · ajuste CI mock de fuentes #940)
+
+- PASÓ: `vitest run` de 4 archivos / 34 pruebas
+  (`aviso-entorno-prueba-superficies.test.tsx`, `actualizaciones.test.ts`,
+  `UltimasActualizaciones.test.tsx` y `UltimasActualizaciones.menu.test.tsx`).
+- PASÓ: ESLint de `app/__tests__/aviso-entorno-prueba-superficies.test.tsx`,
+  sin errores ni warnings; `tsc --noEmit` sin errores.
+- PASÓ: `docs:check` (722 specs sincronizadas), `sdd:check` y
+  `git diff --check`.
+- NO EJECUTADO por indicación de Dirección: `pnpm install`, `pnpm verify`
+  completo, `next build` y e2e.
+
 ## Allowlist
 
 - `app/studio/layout.tsx`
@@ -295,6 +312,7 @@ valores monoespaciados al piso de lectura.
 - `app/studio/(app)/ve/_components/AlmacenVeClient.tsx`
 - `app/studio/(app)/ve/_components/VeRowActions.tsx`
 - `app/studio/_components/__tests__/sistema-visual-0742.test.tsx` (nuevo)
+- `app/__tests__/aviso-entorno-prueba-superficies.test.tsx`
 - `docs/governance/components/confirm-dialog.json`
 - `docs/governance/generated/component-registry.json`
 - `docs/actualizaciones/2026-12-23.json` (nuevo)
