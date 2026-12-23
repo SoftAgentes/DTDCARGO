@@ -62,5 +62,8 @@ export function expenseVoidErrorMessage(
   }
   if (code === "22023") return "El gasto, el motivo o la referencia ya no son válidos.";
   if (code === "23514") return "El gasto pertenece a un período contable cerrado.";
+  if (code === "55000") {
+    return "No se puede anular el gasto: su CxP ya tiene pagos registrados. Anula primero los pagos.";
+  }
   return `No se pudo anular el gasto. Intenta de nuevo. Referencia: ${requestRef}`;
 }

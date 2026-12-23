@@ -183,6 +183,11 @@ describe("sección en Mi perfil", () => {
       .closest("li");
     expect(cambioPrecio).not.toBeNull();
     expect(within(cambioPrecio!).getByText("v2026.12.22.4")).toBeTruthy();
+    const cambioGastos = within(panel)
+      .getByText("Gastos con CxP y cuentas de salida")
+      .closest("li");
+    expect(cambioGastos).not.toBeNull();
+    expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {

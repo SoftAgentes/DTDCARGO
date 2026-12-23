@@ -31,6 +31,7 @@ import {
   METHOD_LABEL_KEYS,
   CURRENCY_SYMBOL,
   type Expense,
+  type ExpenseAccountOption,
   type ExpenseScope,
 } from "@/lib/studio/expense-types";
 import type { ExpenseContainerPicker, ShipmentPick } from "@/lib/studio/expense-queries";
@@ -55,6 +56,12 @@ interface Props {
   attachmentsPilotEnabled: boolean;
   attachmentOwnerKey?: string;
   canVoidExpense: boolean;
+  /** SDD-0739 */
+  settlementAvailable?: boolean;
+  bankAccounts?: ExpenseAccountOption[];
+  cardAccounts?: ExpenseAccountOption[];
+  canCreatePayables?: boolean;
+  supplierLabels?: Record<string, string>;
 }
 
 type DrawerState =
@@ -76,6 +83,11 @@ export function GastosClient({
   attachmentsPilotEnabled,
   attachmentOwnerKey,
   canVoidExpense,
+  settlementAvailable = false,
+  bankAccounts = [],
+  cardAccounts = [],
+  canCreatePayables = false,
+  supplierLabels = {},
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -342,6 +354,11 @@ export function GastosClient({
           expense={drawer.mode === "edit" ? drawer.expense : undefined}
           attachmentsPilotEnabled={attachmentsPilotEnabled}
           attachmentOwnerKey={attachmentOwnerKey}
+          settlementAvailable={settlementAvailable}
+          bankAccounts={bankAccounts}
+          cardAccounts={cardAccounts}
+          canCreatePayables={canCreatePayables}
+          supplierLabels={supplierLabels}
         />
       )}
     </>

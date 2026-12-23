@@ -126,6 +126,11 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .closest("li");
     expect(cambioPrecio).not.toBeNull();
     expect(within(cambioPrecio!).getByText("v2026.12.22.4")).toBeTruthy();
+    const cambioGastos = within(panel)
+      .getByText("Gastos con CxP y cuentas de salida")
+      .closest("li");
+    expect(cambioGastos).not.toBeNull();
+    expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
   });
 
   it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {

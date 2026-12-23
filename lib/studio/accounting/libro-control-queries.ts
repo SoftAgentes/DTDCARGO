@@ -563,18 +563,30 @@ function saldoDeCuenta(
 }
 
 async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCruce[]> {
-  const gastos = await leerCompleto<Fila>("Por contabilizar · gastos", async (desde, hasta) => {
-    // Mismo cliente de sesión y RLS que el resto del cruce. Se incluyen
-    // anulados para detectar el caso inverso, sin cargar notas ni comprobantes.
-    const respuesta = await supabase.from("expenses")
-      .select(COLUMNAS_GASTO)
-      .order("id", { ascending: true })
-      .range(desde, hasta);
-    if (!respuesta.error && !Array.isArray(respuesta.data)) {
-      throw new Error("Por contabilizar · gastos: respuesta de página ilegible.");
+  const leer = (columnas: string) =>
+    leerCompleto<Fila>("Por contabilizar · gastos", async (desde, hasta) => {
+      // Mismo cliente de sesión y RLS que el resto del cruce. Se incluyen
+      // anulados para detectar el caso inverso, sin cargar notas ni comprobantes.
+      const respuesta = await supabase.from("expenses")
+        .select(columnas)
+        .order("id", { ascending: true })
+        .range(desde, hasta);
+      if (!respuesta.error && !Array.isArray(respuesta.data)) {
+        throw new Error("Por contabilizar · gastos: respuesta de página ilegible.");
+      }
+      return respuesta;
+    });
+  let gastos: Fila[];
+  try {
+    gastos = await leer(COLUMNAS_GASTO + ", supplier_bill_id");
+  } catch (e) {
+    // Base anterior a la 0604: la columna no existe y el cruce sigue sin ella.
+    if (e instanceof Error && /supplier_bill_id/i.test(e.message)) {
+      gastos = await leer(COLUMNAS_GASTO);
+    } else {
+      throw e;
     }
-    return respuesta;
-  });
+  }
 
   return gastos.map((g) => {
     if (!g || typeof g.id !== "string" || !g.id
@@ -602,6 +614,10 @@ async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCru
       moneda: g.currency,
       monto: Number(g.amount),
       vivo: g.deleted_at === null,
+      supplier_bill_id:
+        typeof g.supplier_bill_id === "string" && g.supplier_bill_id
+          ? g.supplier_bill_id
+          : null,
     };
   });
 }

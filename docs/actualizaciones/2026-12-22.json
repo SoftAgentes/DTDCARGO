@@ -80,6 +80,36 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
         }
       ]
+    },
+    {
+      "version": "2026.12.22.5",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Gastos con CxP y cuentas de salida",
+          "descripcion": "Al cargar un gasto ahora eliges cliente o proveedor, la cuenta de salida (banco, caja o tarjeta) y si es pagado, a crédito con CxP propia o vinculado a una CxP abierta. Un costo queda en un solo documento contable: el gasto pagado asienta contra banco/caja/tarjeta y la CxP asienta su causación sin duplicar.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Gastos",
+          "enlace": "/studio/gastos",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
+        },
+        {
+          "titulo": "Edición y anulación protegidas con CxP viva",
+          "descripcion": "Si un gasto está vinculado a una CxP viva, no se pueden cambiar su monto, moneda, proveedor, cuenta ni contenedor: se anula y se vuelve a crear. Al anular, el gasto vinculado solo se desvincula y el que creó su CxP anula ambos si aún no tiene pagos.",
+          "tipo": "mejora",
+          "modulo": "Gastos",
+          "enlace": "/studio/gastos",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
+        },
+        {
+          "titulo": "Liquidación de gastos sin doble asiento",
+          "descripcion": "El alta con CxP es idempotente ante reintentos y crea gasto, CxP y asiento en una sola operación; editar en móvil o cambiar el método de un gasto con CxP ya no duplica la contabilidad.",
+          "tipo": "correccion",
+          "modulo": "Gastos",
+          "enlace": "/studio/gastos",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
+        }
+      ]
     }
   ]
 }

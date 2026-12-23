@@ -3870,6 +3870,15 @@
         "fecha": "2026-12-22",
         "forma": "exacta"
       }
+    },
+    "0604_gastos_bills_bancos_0739": {
+      "sha256": "ba84486c8a81742ad0a687fedbb46759f9b095503fa5dfd5ba39014b827550d2",
+      "md5": "36310f6da949faf17b33e5584c749a1c",
+      "bytes": 36883,
+      "ledger": {
+        "fecha": "2026-12-23",
+        "forma": "exacta"
+      }
     }
   }
 }

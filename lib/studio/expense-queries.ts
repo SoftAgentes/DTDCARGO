@@ -19,11 +19,22 @@ const EXPENSE_COLUMNS =
   "id, tenant_id, user_id, expense_code, amount, currency, amount_usd, fx_rate, category, scope, method, shipment_id, note, location, billable, receipt_path, receipt_document_id, account_id, occurred_at, created_at, updated_at, deleted_at";
 
 const CONTAINER_COLUMNS = ", expense_consolidation_id, expense_client_id";
+const SETTLEMENT_COLUMNS = ", supplier_id, supplier_bill_id, billing_mode, bank_account_id";
 
 /** En una instalación anterior el formulario general queda deshabilitado. */
 export async function expenseContainerSchemaAvailable(supabase: SupabaseClient): Promise<boolean> {
   const { error } = await supabase.from("expenses").select("expense_consolidation_id, expense_client_id").limit(0);
   return !error;
+}
+
+/** SDD-0739: columnas aditivas de liquidación (migración 0604) disponibles. */
+export async function expenseSettlementSchemaAvailable(supabase: SupabaseClient): Promise<boolean> {
+  const { error } = await supabase.from("expenses").select("supplier_id, supplier_bill_id, billing_mode, bank_account_id").limit(0);
+  return !error;
+}
+
+function settlementColumns(available: boolean): string {
+  return available ? SETTLEMENT_COLUMNS : "";
 }
 
 /**
@@ -55,9 +66,10 @@ export async function listMyExpenses(
   opts: { limit?: number; sinceDays?: number } = {},
 ): Promise<Expense[]> {
   const limit = opts.limit ?? 100;
+  const settlement = await expenseSettlementSchemaAvailable(supabase);
   let query = supabase
     .from("expenses")
-    .select(EXPENSE_COLUMNS)
+    .select(EXPENSE_COLUMNS + settlementColumns(settlement))
     .is("deleted_at", null)
     .order("occurred_at", { ascending: false })
     .limit(limit);
@@ -71,7 +83,7 @@ export async function listMyExpenses(
 
   const { data, error } = await query;
   if (error) throw error;
-  return (data as Expense[] | null) ?? [];
+  return (data as unknown as Expense[] | null) ?? [];
 }
 
 
@@ -130,9 +142,19 @@ export async function listTenantExpenses(
   filters: ExpenseFilters,
 ): Promise<Expense[]> {
   const { start, end } = monthRange(filters.month);
+  const [settlement, container] = await Promise.all([
+    expenseSettlementSchemaAvailable(supabase),
+    expenseContainerSchemaAvailable(supabase),
+  ]);
   let query = supabase
     .from("expenses")
-    .select<string, Expense>(EXPENSE_COLUMNS + (filters.scope === "container" ? CONTAINER_COLUMNS : ""))
+    .select<string, Expense>(
+      EXPENSE_COLUMNS
+        + settlementColumns(settlement)
+        // SDD-0739: el cliente y la dimensión de contenedor también se leen en
+        // shipment/external para conservar el tercero al editar.
+        + (container ? CONTAINER_COLUMNS : ""),
+    )
     .is("deleted_at", null)
     .eq("scope", filters.scope)
     .gte("occurred_at", start)
@@ -165,6 +187,7 @@ export async function listMonthExpensesForExport(
 ): Promise<ExportRow[]> {
   const { start, end } = monthRange(month);
   const containerAvailable = await expenseContainerSchemaAvailable(supabase);
+  const settlementAvailable = await expenseSettlementSchemaAvailable(supabase);
   const containerSelect = containerAvailable ? CONTAINER_COLUMNS + ", consolidations(ref)" : "";
   // Paginado: es el EXPORT de los gastos del mes. Un export corto se ve igual
   // que un mes tranquilo — nadie nota que faltan filas.
@@ -172,7 +195,7 @@ export async function listMonthExpensesForExport(
     (d, h) =>
       supabase
         .from("expenses")
-        .select(EXPENSE_COLUMNS + ", shipments(code)" + containerSelect)
+        .select(EXPENSE_COLUMNS + settlementColumns(settlementAvailable) + ", shipments(code)" + containerSelect)
         .is("deleted_at", null)
         .gte("occurred_at", start)
         .lt("occurred_at", end)
