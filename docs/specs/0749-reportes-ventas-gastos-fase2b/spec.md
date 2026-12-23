@@ -54,8 +54,12 @@ como entradas propias en el registro, sin recalcular el Aging Fase 1.
   atribuible» (asientos manuales u otros ingresos); el total conciliado y la
   diferencia se muestran aparte. Si el P&L está en cero/incompleto o lo
   facturado lo supera, se avisa y no se asigna la diferencia a clientes. Con
-  filtros activos, la conciliación global se desactiva y se avisa.
-- **Exportación:** CSV y PDF con marca, tabla por cliente y conciliación.
+  filtros activos, la conciliación global no aplica: los campos de conciliación
+  (`sinClienteUsd`, `totalConciliadoUsd`, `diferenciaUsd`) quedan en `null`, y
+  pantalla, CSV y PDF muestran «No aplica con filtros activos (cliente o
+  contenedor)» sin una diferencia 0 falsa.
+- **Exportación:** CSV y PDF con marca, tabla por cliente y conciliación (o el
+  aviso de no aplica con filtros activos).
 
 ### 1.3 Ventas por producto / servicio (resumen y detalle)
 
@@ -64,8 +68,11 @@ como entradas propias en el registro, sin recalcular el Aging Fase 1.
   `invoice_catalog` (si falta la tabla se degrada a etiqueta por `itemId`).
 - **Agrupación:** por `itemId` del catálogo; líneas sin `itemId` van al grupo
   explícito «Sin ítem / descripción libre»; las líneas de descuento van al
-  grupo separado «Descuentos» (negativo). Las líneas marcador `subtotal` se
-  ignoran y se cuentan.
+  grupo separado «Descuentos» (negativo). La marca `subtotal: true` es el cierre
+  de grupo sobre la última línea facturable (modelo de `draftToLines`): esa
+  línea suma una sola vez su `qty × unitPrice`, sin crear ni sumar una fila
+  marcador adicional; se cuenta en `lineasConMarcaSubtotal`. No se ignora una
+  línea que sí suma a `base_amount`.
 - **Reconciliación:** la suma de líneas (incluidos descuentos) se compara con
   `base_amount` de las mismas facturas; la diferencia se informa y se explica
   cuando supera 0,01 USD.
@@ -101,6 +108,11 @@ como entradas propias en el registro, sin recalcular el Aging Fase 1.
   clasificar)». Jerarquía padre-hijo por código de cuenta: las cuentas grupo
   muestran el total con hijas y su detalle incluye subcuentas; las hojas y
   sintéticas muestran su importe directo.
+- **Detalle sin duplicados:** el grupo padre muestra totales con hijas en el
+  resumen, pero expone solo sus documentos propios; los de las hijas quedan en
+  sus grupos. Pantalla, CSV y PDF aplanan deduplicando por tipo e `id`
+  (`documentosUnicosGastos`), de modo que cada CxP, pago, gasto directo y
+  vinculado aparece una sola vez.
 - **Deduplicación y fechas:** la misma de gastos por proveedor; los pagos se
   atribuyen a la cuenta de su CxP.
 - **Filtros:** período, proveedor, cuenta (incluye subcuentas), contenedor y
@@ -190,11 +202,14 @@ No hay cambios de esquema. Solo lectura de tablas existentes.
    drill-down factura → recibo → asiento → ficha.
 2. Ingresos por cliente: base sin IVA conciliada contra el ingreso del P&L,
    con «Sin cliente / no atribuible» cuando corresponde y avisos si el mayor
-   está incompleto o lo facturado supera el mayor.
+   está incompleto o lo facturado supera el mayor; con filtros activos muestra
+   «No aplica con filtros activos» y no una diferencia 0 falsa.
 3. Ventas por producto/servicio: agrupación por `itemId`, «Sin ítem /
-   descripción libre» y «Descuentos»; líneas `subtotal` ignoradas; suma de
-   líneas reconciliada con `base_amount` o diferencia explicada; comparativo,
-   filtros, CSV/PDF y drill-down a línea y factura.
+   descripción libre» y «Descuentos»; la línea con marca `subtotal: true` suma
+   una sola vez (caso `draftToLines` con subtotal + descuento reconcilia con
+   `base_amount`); suma de líneas reconciliada con `base_amount` o diferencia
+   explicada; comparativo, filtros, CSV/PDF y drill-down a línea y factura
+   conservando los filtros de cliente y contenedor.
 4. Gastos por proveedor: causado, pagado y directo separados; un solo costo
    cuando gasto y CxP están vinculados; IVA de CxP no fabricado; comparativo,
    filtros, CSV/PDF y drill-down.

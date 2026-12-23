@@ -8,6 +8,7 @@ import {
 import {
   calcularGastosPorCuenta,
   calcularGastosPorProveedor,
+  documentosUnicosGastos,
   esGastoVinculadoCxp,
   parseFiltrosGastos,
   queryFiltrosGastos,
@@ -332,12 +333,42 @@ describe("SDD-0749 · gastos por cuenta/categoría", () => {
     expect(sintetico.actual.gastoDirectoUsd).toBe(5);
     expect(sintetico.esGrupo).toBe(false);
 
+    // El padre conserva totales con hijas, pero sus documentos propios son solo
+    // los suyos; los de las hojas quedan en cada hoja para no duplicar el detalle.
+    expect(padre.cxp).toEqual([]);
+    expect(padre.pagos).toEqual([]);
+    expect(padre.gastosDirectos).toEqual([]);
+    expect(padre.vinculados).toEqual([]);
+
+    const unicos = documentosUnicosGastos(r.grupos);
+    expect(unicos.cxp.map((d) => d.codigo).sort()).toEqual(["CXP-b1", "CXP-b2", "CXP-b5"]);
+    expect(unicos.pagos.map((d) => d.codigo).sort()).toEqual(["OP-pay1", "OP-pay2", "OP-pay4"]);
+    expect(unicos.gastosDirectos.map((d) => d.codigo).sort()).toEqual(["EXP-e1", "EXP-e5"]);
+    expect(unicos.vinculados.map((d) => d.codigo).sort()).toEqual(["EXP-e2", "EXP-e3", "EXP-e4"]);
+    expect(unicos.cxp).toHaveLength(r.totales.cxpDocs);
+    expect(unicos.pagos).toHaveLength(r.totales.pagosDocs);
+    expect(unicos.gastosDirectos).toHaveLength(r.totales.gastosDocs);
+    expect(unicos.vinculados).toHaveLength(r.totales.vinculadosDocs);
+
     const csv = buildGastosCuentaCsv(r, undefined, new Date("2026-03-31T12:00:00Z"));
     expect(csv.content).toContain("DTD Cargo — Gastos por cuenta / categoría");
     expect(csv.content).toContain("RESUMEN POR CUENTA / CATEGORÍA");
     const pdf = buildGastosCuentaPdf(r, undefined, "2026-03-31");
     expect(pdf.titulo).toBe("Gastos por cuenta / categoría");
     expect(pdf.secciones[0].filas.some((f) => f[0].includes("6.1 · Fletes"))).toBe(true);
+
+    const csvDetalle = buildGastosCuentaCsv(r, undefined, new Date("2026-03-31T12:00:00Z"), { detalle: true });
+    const lineasCsv = csvDetalle.content.split("\r\n");
+    for (const codigo of ["CXP-b1", "CXP-b2", "CXP-b5", "OP-pay1", "OP-pay2", "EXP-e1", "EXP-e5", "EXP-e2"]) {
+      expect(lineasCsv.filter((l) => l.startsWith(`${codigo},`)).length, codigo).toBe(1);
+    }
+    const pdfDetalle = buildGastosCuentaPdf(r, undefined, "2026-03-31", { detalle: true });
+    const secCxp = pdfDetalle.secciones.find((s) => s.titulo === "Causado (CxP)")!;
+    expect(secCxp.filas.map((f) => f[0]).sort()).toEqual(["CXP-b1", "CXP-b2", "CXP-b5"]);
+    const secPagos = pdfDetalle.secciones.find((s) => s.titulo.includes("Pagado"))!;
+    expect(secPagos.filas.map((f) => f[0]).sort()).toEqual(["OP-pay1", "OP-pay2", "OP-pay4"]);
+    const secGastos = pdfDetalle.secciones.find((s) => s.titulo.includes("Gasto directo"))!;
+    expect(secGastos.filas.map((f) => f[0]).sort()).toEqual(["EXP-e1", "EXP-e5"]);
   });
 
   it("filtra por cuenta incluyendo subcuentas y por proveedor", () => {
@@ -350,6 +381,12 @@ describe("SDD-0749 · gastos por cuenta/categoría", () => {
     expect(r.totales.gastoDirectoUsd).toBe(30);
     expect(r.totales.costoUsd).toBe(140);
     expect(r.grupos.some((g) => g.key === "cat:otro")).toBe(false);
+    // Aun con el padre y sus hojas juntos en la respuesta filtrada, cada documento aparece una vez.
+    const unicosPadre = documentosUnicosGastos(r.grupos);
+    expect(unicosPadre.cxp).toHaveLength(3);
+    expect(unicosPadre.pagos).toHaveLength(3);
+    expect(unicosPadre.gastosDirectos).toHaveLength(1);
+    expect(unicosPadre.vinculados).toHaveLength(3);
 
     const r2 = calcularGastosPorProveedor({
       ...BASE_INPUT,

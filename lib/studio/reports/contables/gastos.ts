@@ -1086,28 +1086,20 @@ function gruposCuenta(
   }
 
   const salida: GrupoGastos[] = [];
-  const visitar = (g: AcumuladoGastoGrupo): { actual: TotalesGastos; anterior: TotalesGastos; docs: { cxp: DocCxpGasto[]; pagos: DocPagoGasto[]; gastos: DocGastoDirecto[]; vinculados: DocGastoDirecto[] } } => {
+  const visitar = (
+    g: AcumuladoGastoGrupo,
+  ): { actual: TotalesGastos; anterior: TotalesGastos } => {
     const listaHijos = (hijos.get(g.key) ?? []).sort((a, b) =>
       compareCodes(a.cuentaCodigo ?? "", b.cuentaCodigo ?? ""),
     );
     let actual = g.totales;
     let anterior = anteriores.get(g.key) ?? totalesGastosVacios();
-    const docs = {
-      cxp: [...g.cxp],
-      pagos: [...g.pagos],
-      gastos: [...g.gastosDirectos],
-      vinculados: [...g.vinculados],
-    };
     for (const h of listaHijos) {
       const res = visitar(h);
       actual = { ...actual };
       sumarTotalesGastos(actual, res.actual);
       anterior = { ...anterior };
       sumarTotalesGastos(anterior, res.anterior);
-      docs.cxp.push(...res.docs.cxp);
-      docs.pagos.push(...res.docs.pagos);
-      docs.gastos.push(...res.docs.gastos);
-      docs.vinculados.push(...res.docs.vinculados);
     }
     const esGrupo = listaHijos.length > 0;
     salida.push({
@@ -1125,12 +1117,15 @@ function gruposCuenta(
       actual,
       anterior,
       variaciones: variacionesGastos(actual, anterior),
-      cxp: docs.cxp,
-      pagos: docs.pagos,
-      gastosDirectos: docs.gastos,
-      vinculados: docs.vinculados,
+      // El grupo padre muestra totales con hijas en el resumen, pero solo sus
+      // documentos propios: los de las hijas quedan en sus propios grupos para
+      // no duplicarlos al aplanar el detalle.
+      cxp: [...g.cxp],
+      pagos: [...g.pagos],
+      gastosDirectos: [...g.gastosDirectos],
+      vinculados: [...g.vinculados],
     });
-    return { actual, anterior, docs };
+    return { actual, anterior };
   };
 
   for (const r of raices) visitar(r);
@@ -1165,6 +1160,39 @@ function construirReporte(
   };
   reporte.advertencias = advertenciasGastos(reporte, dimension);
   return reporte;
+}
+
+export type DocumentosGastosUnicos = {
+  cxp: DocCxpGasto[];
+  pagos: DocPagoGasto[];
+  gastosDirectos: DocGastoDirecto[];
+  vinculados: DocGastoDirecto[];
+};
+
+/**
+ * Aplana los documentos de todos los grupos deduplicando por tipo e id. Con la
+ * jerarquía de cuentas los grupos padre exponen solo sus documentos propios,
+ * pero esta pasada protege además pantalla, CSV y PDF ante cualquier solape.
+ */
+export function documentosUnicosGastos(
+  grupos: readonly GrupoGastos[],
+): DocumentosGastosUnicos {
+  const cxp = new Map<string, DocCxpGasto>();
+  const pagos = new Map<string, DocPagoGasto>();
+  const gastosDirectos = new Map<string, DocGastoDirecto>();
+  const vinculados = new Map<string, DocGastoDirecto>();
+  for (const g of grupos) {
+    for (const d of g.cxp) if (!cxp.has(d.id)) cxp.set(d.id, d);
+    for (const d of g.pagos) if (!pagos.has(d.id)) pagos.set(d.id, d);
+    for (const d of g.gastosDirectos) if (!gastosDirectos.has(d.id)) gastosDirectos.set(d.id, d);
+    for (const d of g.vinculados) if (!vinculados.has(d.id)) vinculados.set(d.id, d);
+  }
+  return {
+    cxp: [...cxp.values()],
+    pagos: [...pagos.values()],
+    gastosDirectos: [...gastosDirectos.values()],
+    vinculados: [...vinculados.values()],
+  };
 }
 
 /** Gastos por proveedor (resumen/detalle) con comparativo. */

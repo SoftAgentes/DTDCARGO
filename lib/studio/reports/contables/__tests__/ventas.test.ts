@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { draftToLines } from "@/lib/studio/invoice-types";
 import {
   buildIngresosClienteCsv,
   buildIngresosClientePdf,
@@ -12,6 +13,8 @@ import {
   calcularVentasPorCliente,
   calcularVentasPorProducto,
   construirMapaClientes,
+  hrefDetalleVentasCliente,
+  hrefDetalleVentasProducto,
   parseFiltrosVentas,
   queryFiltrosVentas,
   type CatalogoItemRow,
@@ -196,6 +199,18 @@ describe("SDD-0749 · filtros de ventas", () => {
     expect(bueno.filtros.cliente).toBe("DTD-001");
     expect(queryFiltrosVentas(bueno.filtros)).toContain("tasa=36.5");
   });
+
+  it("conserva cliente y contenedor en el detalle de producto; el detalle de cliente solo limpia cliente", () => {
+    const f: FiltrosReporte = { ...FILTROS, cliente: "DTD-001", contenedor: "con1" };
+    const hrefProducto = hrefDetalleVentasProducto("item:i1", f);
+    expect(hrefProducto.startsWith("/studio/reportes/ventas-producto/item%3Ai1?")).toBe(true);
+    expect(decodeURIComponent(hrefProducto)).toContain("cliente=DTD-001");
+    expect(decodeURIComponent(hrefProducto)).toContain("contenedor=con1");
+
+    const hrefCliente = hrefDetalleVentasCliente("DTD-001", f);
+    expect(decodeURIComponent(hrefCliente)).not.toContain("cliente=");
+    expect(decodeURIComponent(hrefCliente)).toContain("contenedor=con1");
+  });
 });
 
 describe("SDD-0749 · clientes fusionados", () => {
@@ -359,7 +374,7 @@ describe("SDD-0749 · ingresos por cliente", () => {
     expect(r2.advertencias.join(" ")).toContain("supera el ingreso del P&L");
   });
 
-  it("con filtro de cliente no inventa conciliación global", () => {
+  it("con filtro de cliente no inventa conciliación global: deja la conciliación en null y las exportaciones dicen No aplica", () => {
     const r = calcularIngresosPorCliente({
       ...BASE_INPUT,
       filtros: { ...FILTROS, cliente: "DTD-001" },
@@ -367,9 +382,28 @@ describe("SDD-0749 · ingresos por cliente", () => {
       ingresoPnlAnteriorUsd: 100,
     });
     expect(r.conciliado).toBe(false);
-    expect(r.sinClienteUsd).toBe(0);
-    expect(r.diferenciaUsd).toBe(0);
-    expect(r.advertencias.join(" ")).toContain("solo sin filtro");
+    expect(r.sinClienteUsd).toBeNull();
+    expect(r.sinClienteAnteriorUsd).toBeNull();
+    expect(r.totalConciliadoUsd).toBeNull();
+    expect(r.diferenciaUsd).toBeNull();
+    expect(r.advertencias.join(" ")).toContain("no aplica con filtros activos");
+
+    const csv = buildIngresosClienteCsv(r, undefined, new Date("2026-03-31T12:00:00Z"));
+    expect(csv.content).toContain("No aplica con filtros activos");
+    expect(csv.content).not.toContain("Diferencia P&L − conciliado");
+
+    const pdf = buildIngresosClientePdf(r, undefined, "2026-03-31");
+    const seccion = pdf.secciones.find((s) => s.titulo.includes("Conciliación"));
+    expect(seccion?.filas).toEqual([["No aplica con filtros activos (cliente o contenedor)", "—", "—"]]);
+
+    const rContenedor = calcularIngresosPorCliente({
+      ...BASE_INPUT,
+      filtros: { ...FILTROS, contenedor: "con1" },
+      ingresoPnlUsd: 500,
+      ingresoPnlAnteriorUsd: 100,
+    });
+    expect(rContenedor.conciliado).toBe(false);
+    expect(rContenedor.diferenciaUsd).toBeNull();
   });
 });
 
@@ -384,15 +418,13 @@ describe("SDD-0749 · ventas por producto/servicio", () => {
         id: "p1",
         invoice_code: "ND-P1",
         issued_at: "2026-03-10",
-        base_amount: 117,
+        base_amount: 127,
         iva_amount: 0,
-        total_amount: 117,
-        lines: [
-          { itemId: "i1", unit: "m³", desc: "Flete marítimo", qty: 2, unitPrice: 50 },
-          { subtotal: true, desc: "Subtotal", qty: 0, unitPrice: 0 },
-          { desc: "Flete local", qty: 1, unitPrice: 30 },
-          { desc: "Descuento 10 %", qty: 1, unitPrice: -13, descuento: { tipo: "porcentaje", valor: 10 } },
-        ],
+        total_amount: 127,
+        lines: draftToLines([
+          { itemId: "i1", unit: "m³", desc: "Flete marítimo", qty: "2", unitPrice: "50", cierre: { tipo: "subtotal" } },
+          { desc: "Flete local", qty: "1", unitPrice: "30", cierre: { tipo: "porcentaje", valor: 10 } },
+        ]),
       }),
       factura({
         id: "p2",
@@ -420,19 +452,20 @@ describe("SDD-0749 · ventas por producto/servicio", () => {
     catalogo: CATALOGO,
   };
 
-  it("agrupa por itemId, separa Sin ítem y Descuentos, ignora subtotal y reconcilia con base_amount", () => {
+  it("agrupa por itemId, separa Sin ítem y Descuentos, cuenta la línea con marca subtotal y reconcilia con base_amount", () => {
     const r = calcularVentasPorProducto(PRODUCTO_INPUT);
-    expect(r.totales.baseUsd).toBe(117);
+    expect(r.totales.baseUsd).toBe(127);
     expect(r.totales.cantidad).toBe(3);
     expect(r.totales.lineas).toBe(4);
     expect(r.totales.sinTasa).toBe(1);
     expect(r.conciliado).toBe(true);
     expect(r.diferenciaReconciliacionUsd).toBe(0);
-    expect(r.sumaLineasUsd).toBe(117);
-    expect(r.baseFacturasUsd).toBe(117);
-    expect(r.lineasSubtotalIgnoradas).toBe(1);
+    expect(r.sumaLineasUsd).toBe(127);
+    expect(r.baseFacturasUsd).toBe(127);
+    expect(r.lineasConMarcaSubtotal).toBe(1);
     expect(r.lineasSinItem).toBe(1);
     expect(r.lineasDescuento).toBe(1);
+    expect(r.advertencias.join(" ")).toContain("se contaron una sola vez");
 
     const item = r.grupos.find((g) => g.key === "item:i1")!;
     expect(item.nombre).toBe("Flete marítimo");
@@ -453,10 +486,46 @@ describe("SDD-0749 · ventas por producto/servicio", () => {
 
     const descuento = r.grupos.find((g) => g.key === "descuento")!;
     expect(descuento.tipo).toBe("descuento");
-    expect(descuento.actual.baseUsd).toBe(-13);
+    expect(descuento.actual.baseUsd).toBe(-3);
     expect(descuento.actual.cantidad).toBe(0);
     // El grupo de descuentos va al final.
     expect(r.grupos[r.grupos.length - 1].key).toBe("descuento");
+  });
+
+  it("cuenta una sola vez la línea con subtotal:true generada por draftToLines con subtotal + descuento", () => {
+    const lines = draftToLines([
+      { desc: "Despacho", qty: "1", unitPrice: "25", cierre: { tipo: "subtotal" } },
+      { desc: "Flete", qty: "1", unitPrice: "120", cierre: { tipo: "porcentaje", valor: 10 } },
+    ]);
+    const base = lines.reduce((s, l) => s + Number(l.qty) * Number(l.unitPrice), 0);
+    expect(base).toBe(133);
+    expect(lines.some((l) => l.subtotal === true)).toBe(true);
+
+    const r = calcularVentasPorProducto({
+      ...PRODUCTO_INPUT,
+      facturas: [
+        factura({
+          id: "pdraft",
+          invoice_code: "ND-DRAFT",
+          base_amount: 133,
+          iva_amount: 0,
+          total_amount: 133,
+          lines,
+        }),
+      ],
+    });
+    expect(r.totales.baseUsd).toBe(133);
+    expect(r.sumaLineasUsd).toBe(133);
+    expect(r.baseFacturasUsd).toBe(133);
+    expect(r.conciliado).toBe(true);
+    expect(r.diferenciaReconciliacionUsd).toBe(0);
+    expect(r.lineasConMarcaSubtotal).toBe(1);
+    expect(r.lineasDescuento).toBe(1);
+    const sinItem = r.grupos.find((g) => g.key === "sin-item")!;
+    expect(sinItem.actual.baseUsd).toBe(145); // Despacho 25 + Flete 120
+    expect(sinItem.actual.lineas).toBe(2);
+    const descuento = r.grupos.find((g) => g.key === "descuento")!;
+    expect(descuento.actual.baseUsd).toBe(-12);
   });
 
   it("explica la diferencia cuando la suma de líneas no coincide con base_amount", () => {

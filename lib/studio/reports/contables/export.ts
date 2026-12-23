@@ -30,11 +30,12 @@ import {
   type VentasPorClienteReporte,
   type VentasPorProductoReporte,
 } from "./ventas";
-import type {
-  FiltrosGastos,
-  GastosReporte,
-  GrupoGastos,
-  OpcionesGastos,
+import {
+  documentosUnicosGastos,
+  type FiltrosGastos,
+  type GastosReporte,
+  type GrupoGastos,
+  type OpcionesGastos,
 } from "./gastos";
 import {
   etiquetaTramo,
@@ -1841,13 +1842,14 @@ export function buildIngresosClienteCsv(
     g.facturas,
     g.sinTasa,
   ]);
-  if (resultado.conciliado && resultado.sinClienteUsd > 0.004) {
+  if (resultado.conciliado && resultado.sinClienteUsd !== null && resultado.sinClienteUsd > 0.004) {
+    const anterior = resultado.sinClienteAnteriorUsd ?? 0;
     rows.push([
       ETIQUETA_SIN_CLIENTE,
       "",
       montoCsvMoneda(resultado.sinClienteUsd, f.moneda, f.tasa),
       montoCsvMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa),
-      montoCsvMoneda(resultado.sinClienteUsd - resultado.sinClienteAnteriorUsd, f.moneda, f.tasa),
+      montoCsvMoneda(resultado.sinClienteUsd - anterior, f.moneda, f.tasa),
       "",
       "",
       "",
@@ -1863,6 +1865,15 @@ export function buildIngresosClienteCsv(
     "",
     "",
   ]);
+  const filasConciliacion: CsvValue[][] = resultado.conciliado
+    ? [
+        ["Ingreso del P&L (mayor, cuentas tipo I)", montoCsvMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
+        ["Total atribuido por cliente", montoCsvMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
+        [ETIQUETA_SIN_CLIENTE, montoCsvMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
+        ["Total conciliado", montoCsvMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), ""],
+        ["Diferencia P&L − conciliado", montoCsvMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), ""],
+      ]
+    : [["No aplica con filtros activos (cliente o contenedor)", "", ""]];
   const lineas: string[] = [
     ...csvMetaDesde(
       "Ingresos por cliente",
@@ -1877,13 +1888,7 @@ export function buildIngresosClienteCsv(
     csvLinea(["CONCILIACIÓN CONTRA EL INGRESO DEL P&L"]),
     rowsToCsv(
       ["Concepto", `Actual (${f.moneda})`, `Anterior (${f.moneda})`],
-      [
-        ["Ingreso del P&L (mayor, cuentas tipo I)", montoCsvMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
-        ["Total atribuido por cliente", montoCsvMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
-        [ETIQUETA_SIN_CLIENTE, montoCsvMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
-        ["Total conciliado", montoCsvMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), ""],
-        ["Diferencia P&L − conciliado", montoCsvMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), ""],
-      ],
+      filasConciliacion,
     ),
   ];
   return {
@@ -1908,7 +1913,7 @@ export function buildIngresosClientePdf(
       v.pct,
     ];
   });
-  if (resultado.conciliado && resultado.sinClienteUsd > 0.004) {
+  if (resultado.conciliado && resultado.sinClienteUsd !== null && resultado.sinClienteUsd > 0.004) {
     filas.push([
       ETIQUETA_SIN_CLIENTE,
       valorMoneda(resultado.sinClienteUsd, f.moneda, f.tasa),
@@ -1917,13 +1922,15 @@ export function buildIngresosClientePdf(
       "—",
     ]);
   }
-  const reconciliacion: string[][] = [
-    ["Ingreso del P&L (mayor, cuentas tipo I)", valorMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), valorMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
-    ["Total atribuido por cliente", valorMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), valorMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
-    [ETIQUETA_SIN_CLIENTE, valorMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), valorMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
-    ["Total conciliado", valorMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), "—"],
-    ["Diferencia P&L − conciliado", valorMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), "—"],
-  ];
+  const reconciliacion: string[][] = resultado.conciliado
+    ? [
+        ["Ingreso del P&L (mayor, cuentas tipo I)", valorMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), valorMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
+        ["Total atribuido por cliente", valorMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), valorMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
+        [ETIQUETA_SIN_CLIENTE, valorMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), valorMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
+        ["Total conciliado", valorMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), "—"],
+        ["Diferencia P&L − conciliado", valorMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), "—"],
+      ]
+    : [["No aplica con filtros activos (cliente o contenedor)", "—", "—"]];
   return {
     titulo: "Ingresos por cliente",
     subtitulo: `Base sin IVA por cliente conciliada contra el ingreso del P&L · ${f.moneda}`,
@@ -2047,7 +2054,7 @@ export function buildVentasProductoCsv(
         ["Base facturada (base_amount)", montoCsvMoneda(resultado.baseFacturasUsd, f.moneda, f.tasa)],
         ["Diferencia (base − líneas)", montoCsvMoneda(resultado.diferenciaReconciliacionUsd, f.moneda, f.tasa)],
         ["Conciliado", resultado.conciliado ? "Sí" : "No"],
-        ["Líneas subtotal ignoradas", resultado.lineasSubtotalIgnoradas],
+        ["Líneas con marca subtotal (cierre)", resultado.lineasConMarcaSubtotal],
         ["Líneas sin ítem", resultado.lineasSinItem],
         ["Líneas de descuento", resultado.lineasDescuento],
       ],
@@ -2140,7 +2147,7 @@ export function buildVentasProductoPdf(
         ["Base facturada (base_amount)", valorMoneda(resultado.baseFacturasUsd, f.moneda, f.tasa)],
         ["Diferencia (base − líneas)", valorMoneda(resultado.diferenciaReconciliacionUsd, f.moneda, f.tasa)],
         ["Conciliado", resultado.conciliado ? "Sí" : "No"],
-        ["Líneas subtotal ignoradas", String(resultado.lineasSubtotalIgnoradas)],
+        ["Líneas con marca subtotal (cierre)", String(resultado.lineasConMarcaSubtotal)],
         ["Líneas sin ítem", String(resultado.lineasSinItem)],
         ["Líneas de descuento", String(resultado.lineasDescuento)],
       ],
@@ -2270,11 +2277,7 @@ function gastosResumenCsv(
     rowsToCsv(headers, [...reporte.grupos.map(fila), totalFila]),
   ];
   if (detalle) {
-    const docs = reporte.grupos;
-    const cxp = docs.flatMap((g) => g.cxp);
-    const pagos = docs.flatMap((g) => g.pagos);
-    const gastosDirectos = docs.flatMap((g) => g.gastosDirectos);
-    const vinculados = docs.flatMap((g) => g.vinculados);
+    const { cxp, pagos, gastosDirectos, vinculados } = documentosUnicosGastos(reporte.grupos);
     lineas.push(
       "",
       csvLinea(["CAUSADO (CxP)"]),
@@ -2411,10 +2414,8 @@ function gastosPdf(
     },
   ];
   if (detalle) {
-    const cxp = reporte.grupos.flatMap((g) => g.cxp);
-    const pagos = reporte.grupos.flatMap((g) => g.pagos);
-    const gastos = reporte.grupos.flatMap((g) => g.gastosDirectos);
-    const vinculados = reporte.grupos.flatMap((g) => g.vinculados);
+    const { cxp, pagos, gastosDirectos, vinculados } = documentosUnicosGastos(reporte.grupos);
+    const gastos = gastosDirectos;
     secciones.push(
       {
         titulo: "Causado (CxP)",

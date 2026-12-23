@@ -13,9 +13,10 @@
   inventario manual comprobado con `git for-each-ref`/`ls-tree` (máximo 0748) y
   `git ls-remote origin` (sin reservas `sdd-reserve` por encima de 0714; sin PRs
   abiertas).
-- Estado de la tarea: lista-para-revision.
+- Estado de la tarea: correcciones de revisión independiente aplicadas y
+  empujadas a la PR #947; pendiente de re-revisión/CI.
 - Versionado diario: `2026.12.23.9` en `docs/actualizaciones/2026-12-23.json`
-  (conserva `.1` a `.8`; PR #947).
+  (conserva `.1` a `.8`; PR #947; sin cambios en esta corrección).
 - Autorización: implementar, commits locales, publicar la rama propia y abrir
   una sola PR; sin merge, sin publicación web y sin migraciones a producción.
 
@@ -46,10 +47,13 @@ estrictos).
   - `calcularIngresosPorCliente`: reutiliza la base de ventas y concilia contra
     el ingreso de cuentas tipo I del P&L del mayor; fila «Sin cliente / no
     atribuible»; avisos si el mayor está en cero/incompleto o lo facturado lo
-    supera; desactiva la conciliación global con filtros activos.
+    supera; con filtros activos la conciliación global no aplica y los campos
+    quedan en `null` (sin diferencia 0 falsa).
   - `calcularVentasPorProducto`: agrupa por `itemId` del catálogo, grupo
     «Sin ítem / descripción libre», grupo separado «Descuentos» (negativo);
-    ignora y cuenta líneas marcador `subtotal`; reconcilia suma de líneas con
+    trata `subtotal: true` como marca de cierre sobre la última línea
+    facturable (suma una sola vez `qty × unitPrice`, sin fila adicional) y la
+    cuenta en `lineasConMarcaSubtotal`; reconcilia suma de líneas con
     `base_amount` y explica la diferencia; comparativo, filtros, sin tasa y
     detalle por línea con factura/asiento.
 - **Motor puro de gastos** (`lib/studio/reports/contables/gastos.ts`):
@@ -63,9 +67,10 @@ estrictos).
     vinculados se listan aparte y no suman al gasto directo; costo = causado +
     directo no vinculado. IVA de CxP no fabricado (nota explícita).
   - Gastos por proveedor y por cuenta comparten motor; cuentas con jerarquía
-    padre-hijo por código y respaldo por categoría operativa o «Sin cuenta»;
-    detalle de CxP, pagos, gastos directos y vinculados con enlaces a origen y
-    asiento.
+    padre-hijo por código y respaldo por categoría operativa o «Sin cuenta».
+    El grupo padre conserva totales con hijas en el resumen pero expone solo
+    sus documentos propios; `documentosUnicosGastos` deduplica por tipo e `id`
+    al aplanar pantalla, CSV y PDF.
 - **Lectores server-only** (`queries.ts`, sesión/RLS, sin admin):
   - `consultarVentasPorCliente`, `consultarIngresosPorCliente` (con
     `accountBalances` + `profitAndLoss`), `consultarVentasPorProducto`,
@@ -78,14 +83,18 @@ estrictos).
   `buildIngresosClienteCsv/Pdf`, `buildVentasProductoCsv/Pdf`,
   `buildGastosProveedorCsv/Pdf`, `buildGastosCuentaCsv/Pdf` con marca DTD Cargo,
   filtros, moneda/tasa, avisos, secciones de resumen y detalle, reconciliación,
-  neutralización de fórmulas y `ReporteContablePdfInput`; `buildAgingCsv` acepta
-  `lado` para exportar solo CxC o CxP sin recalcular.
+  neutralización de fórmulas y `ReporteContablePdfInput`; con filtros activos
+  Ingresos por cliente muestra «No aplica con filtros activos» sin diferencia 0
+  falsa; `buildAgingCsv` acepta `lado` para exportar solo CxC o CxP sin
+  recalcular; gastos usa `documentosUnicosGastos`.
 - **Pantallas y rutas**:
   - `/studio/reportes/ventas-cliente`, `/[cliente]`, `/pdf` + vista.
-  - `/studio/reportes/ingresos-cliente`, `/pdf` + vista.
-  - `/studio/reportes/ventas-producto`, `/[grupo]`, `/pdf` + vista.
+  - `/studio/reportes/ingresos-cliente`, `/pdf` + vista (oculta KPIs/tabla de
+    conciliación y muestra «No aplica con filtros activos» cuando corresponde).
+  - `/studio/reportes/ventas-producto`, `/[grupo]`, `/pdf` + vista; el enlace
+    de detalle conserva cliente y contenedor.
   - `/studio/reportes/gastos-proveedor`, `/[proveedor]`, `/pdf` + vista
-    compartida `GastosReporteView`.
+    compartida `GastosReporteView` con documentos deduplicados.
   - `/studio/reportes/gastos-cuenta`, `/[cuenta]`, `/pdf` + vista compartida.
   - `FiltrosGastosReportes` con `DateField`, `NumericInput modo="tasa"`, CSV y
     PDF; se reutilizó `ReportesContablesFiltros` en ventas.
@@ -99,35 +108,64 @@ estrictos).
     comportamiento de ambos lados sin `lado`; vista, CSV y PDF por lado sin
     recalcular.
 - **Pruebas**:
-  - `lib/studio/reports/contables/__tests__/ventas.test.ts` (12 pruebas):
-    filtros, clientes fusionados, ventas por cliente (IVA/cobrado/saldo,
-    exclusión de borradores/anuladas, prorrateo por contenedor, sin tasa),
-    conciliación de ingresos por cliente, agrupación de productos/descuentos/
-    subtotal, reconciliación con `base_amount`, CSV/PDF y neutralización.
-  - `lib/studio/reports/contables/__tests__/gastos.test.ts` (7 pruebas):
-    filtros, dedupe, causado/pagado/directo, prorrateo por contenedor, jerarquía
-    de cuentas, respaldo por categoría, CSV/PDF y nota de IVA.
-  - `lib/studio/reports/contables/__tests__/ventas-gastos-queries.test.ts`
-    (6 pruebas): lectores con sesión, degradación de `invoice_catalog` y
-    columnas opcionales, propagación de errores desconocidos y conciliación con
-    el P&L.
-  - `app/studio/(app)/reportes/__tests__/ventas-gastos-acceso.test.tsx`
-    (11 pruebas): `reports`, `SinPermisoReportes`, filtros inválidos, filtros
-    normalizados, detalles y `lado` de Aging.
-  - Rutas PDF de los cinco reportes (3 pruebas cada una: 403, 400, 200).
+  - `lib/studio/reports/contables/__tests__/ventas.test.ts`: filtros, clientes
+    fusionados, ventas por cliente, prorrateo por contenedor, sin tasa,
+    conciliación de ingresos y «No aplica» en CSV/PDF con filtros, enlaces de
+    detalle que conservan filtros, agrupación de productos, caso `draftToLines`
+    con subtotal + descuento reconciliado con `base_amount`, diferencia real y
+    CSV/PDF.
+  - `lib/studio/reports/contables/__tests__/gastos.test.ts`: filtros, dedupe,
+    causado/pagado/directo, prorrateo, jerarquía de cuentas con documentos
+    únicos en detalle (CSV/PDF incluidos), respaldo por categoría, CSV/PDF y
+    nota de IVA.
+  - `lib/studio/reports/contables/__tests__/ventas-gastos-queries.test.ts`:
+    lectores con sesión, degradación de `invoice_catalog` y columnas opcionales,
+    propagación de errores desconocidos y conciliación con el P&L.
+  - `app/studio/(app)/reportes/__tests__/ventas-gastos-acceso.test.tsx`:
+    `reports`, `SinPermisoReportes`, filtros inválidos, filtros normalizados,
+    detalles y `lado` de Aging.
+  - Rutas PDF de los cinco reportes (3 pruebas cada una).
 - **Spec e índice**: `docs/specs/0749-reportes-ventas-gastos-fase2b/spec.md` y
   `docs/specs/README.md` regenerado con `pnpm docs:index`.
 - **Actualización diaria**: `2026.12.23.9` en
   `docs/actualizaciones/2026-12-23.json` con PR #947 y prueba de
-  actualizaciones actualizada.
+  actualizaciones actualizada (sin cambios en esta corrección).
+
+## CORRECCIONES DE REVISIÓN INDEPENDIENTE (PR #947)
+
+1. **H1 (bloqueante) — Ventas por producto y líneas con `subtotal: true`:**
+   se eliminó el `continue` que descartaba la línea; ahora `subtotal` es marca
+   de cierre sobre la última línea facturable y su `qty × unitPrice` suma una
+   sola vez, sin fila adicional. Se renombró el contador a
+   `lineasConMarcaSubtotal` y la interfaz/CSV/PDF muestran «Líneas con marca
+   subtotal (cierre)» con el aviso de que se contaron una sola vez. Prueba
+   nueva con `draftToLines` (Despacho 25 con cierre subtotal + Flete 120 con
+   descuento 10 % = 133) reconcilia exactamente con `base_amount`; se conserva
+   la prueba de diferencia real (`base_amount` 200 vs líneas 190).
+2. **H2 — Gastos por cuenta duplicaba documentos en detalle:** `gruposCuenta`
+   mantiene el total con hijas en el grupo padre pero ahora expone solo sus
+   documentos propios; `documentosUnicosGastos` deduplica por tipo e `id` al
+   aplanar en `GastosReporteView`, CSV y PDF. Prueba con jerarquía `6`/`6.1`/`6.2`
+   verifica que cada CxP, pago, gasto directo y vinculado aparece una sola vez
+   (y que el padre solo tiene sus documentos propios) sin alterar totales.
+3. **H3 — Drill-down de Ventas por producto perdía el filtro de cliente:**
+   `hrefDetalleVentasProducto` ahora conserva `cliente` y `contenedor`; solo
+   `hrefDetalleVentasCliente` limpia `cliente` porque la ruta lo fija. Prueba
+   del constructor de enlaces con cliente y contenedor añadida.
+4. **H4 — Ingresos por cliente con filtros mostraba diferencia 0 falsa:**
+   `sinClienteUsd`, `sinClienteAnteriorUsd`, `totalConciliadoUsd` y
+   `diferenciaUsd` pasan a `number | null` y quedan en `null` cuando
+   `conciliado` es false. La vista reemplaza KPIs y tabla de conciliación por
+   «No aplica con filtros activos (cliente o contenedor)»; CSV y PDF muestran
+   la fila «No aplica con filtros activos» sin presentar ingresos globales del
+   P&L ni diferencia 0. Pruebas actualizadas para cliente y contenedor.
 
 ## VALIDACIÓN
 
 | Comprobación | Resultado | Evidencia / observación |
 |---|---|---|
-| Pruebas focales nuevas + rutas PDF (10 archivos) | **PASÓ** | 74 pruebas (`ventas.test.ts`, `gastos.test.ts`, `ventas-gastos-queries.test.ts`, acceso y 5 rutas PDF). |
-| Suite relacionada (reportes, contables, actualizaciones y últimas actualizaciones) | **PASÓ** | 33 archivos, 249 pruebas con `--maxWorkers=2`. |
-| Reintento de suite relacionada con workers por defecto | **FALLÓ** por infraestructura | Una corrida inicial con el valor por defecto de workers reportó 24 archivos/139 pruebas pasadas y 9 errores `Failed to start forks worker`/`Timeout waiting for worker to respond` (sin fallo de aserción); se repitió con `--maxWorkers=2` y pasó completo. |
+| Pruebas focales nuevas + acceso (4 archivos) | **PASÓ** | 38 pruebas (`ventas.test.ts`, `gastos.test.ts`, `ventas-gastos-queries.test.ts`, `ventas-gastos-acceso.test.tsx`). |
+| Suite relacionada (reportes, contables, actualizaciones y últimas actualizaciones) | **PASÓ** | 33 archivos, 251 pruebas con `--maxWorkers=2`; incluye las 5 rutas PDF nuevas. |
 | `pnpm lint` | **PASÓ** | 0 errores; 57 advertencias preexistentes en archivos ajenos; sin advertencias nuevas en archivos tocados. |
 | `pnpm typecheck` | **PASÓ** | `tsc --noEmit` sin errores; tipos de ruta sanos. |
 | `pnpm docs:check` | **PASÓ** | índice sincronizado con 730 specs. |
@@ -136,19 +174,20 @@ estrictos).
 | `pnpm components:check` | **PASÓ** | CMP-01 válido, 14 fuentes, cero rutas rotas. |
 | `git diff --check` | **PASÓ** | sin espacios/errores. |
 | `pnpm sdd:next` | **FALLÓ** | `ENOENT` por worktree ajeno inexistente/locked en `git worktree list` (`C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a4522bb7f0ad5dce3`); inventario manual y reserva hechos con `prepareReservation` y verificación git/gh. No se podó ni borró el worktree ajeno. |
-| `pnpm verify` / build / e2e | **NO EJECUTADO** | No requerido por el procedimiento de la tarea (validación focal, lint, typecheck y checks documentales/SDD); sin cambios de UI que exigieran build. |
+| `pnpm verify` / build / e2e | **NO EJECUTADO** | No requerido por el procedimiento de la tarea (validación focal, lint, typecheck y checks documentales/SDD). |
 | Supabase/producción | **NO EJECUTADO / NO DISPONIBLE** | Obligado por AGENTS.md: no se leyeron filas reales ni se tocó producción; pruebas con fixtures sintéticos. |
 | Merge / publicación / despliegue | **NO EJECUTADO** | Prohibido por el encargo; solo rama y PR. |
-| CI de la PR | **PENDIENTE** | La PR #947 está creada en borrador; se marca lista para revisión al publicar el cierre; no se esperó su resultado en esta sesión. |
+| CI de la PR | **PENDIENTE** | El push de correcciones dispara una corrida nueva de `quality.yml` sobre la cabeza; no se esperó su resultado en esta sesión. |
 
 ## COMMITS
 
 - `26c16a14d` — `feat(studio): SDD-0749 — Fase 2B ventas y gastos en Reportes`
   (implementación, pruebas, spec, índice, versión diaria con PR pendiente y
   handoff inicial).
-- Commit que contiene este documento — `docs(studio): SDD-0749 completa PR #947`
-  (enlace de PR en la versión diaria, expectativa de prueba y cierre del
-  handoff).
+- `68501a412` — `docs(studio): SDD-0749 completa PR #947` (enlace de PR en la
+  versión diaria, expectativa de prueba y cierre del handoff).
+- Commit que contiene este documento — `fix(studio): SDD-0749 corrige hallazgos
+  de revisión` (correcciones H1–H4, pruebas focales y handoff actualizado).
 
 ## PR / BRANCH
 
@@ -158,9 +197,8 @@ estrictos).
 
 ## PENDIENTES DE ESTA TAREA
 
-- Marcar la PR #947 lista para revisión y esperar el CI `quality.yml` sobre la
-  cabeza publicada.
-- Revisión independiente a cargo de Dirección (carril con revisión previa por
+- CI `quality.yml` de la PR #947 en la cabeza con las correcciones de revisión.
+- Re-revisión independiente a cargo de Dirección (carril con revisión previa por
   tocar `page.tsx` de Studio, lógica contable y montos).
 
 ## FUERA DE ALCANCE DETECTADO
@@ -168,36 +206,33 @@ estrictos).
 - `pnpm sdd:next` falla en este entorno por el worktree ajeno locked e
   inexistente `C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a4522bb7f0ad5dce3`.
   Corresponde a Dirección/ownership limpiar o reparar ese registro; no se tocó.
-- Brechas ya documentadas en la propuesta y el modelo actual que no se
-  cambiaron: CxP sin discriminación de IVA (el reporte lo advierte y no lo
-  fabrica), `supplier_credit_notes` no incorporado al motor, aging central con
-  4 tramos vs 5 en el detalle, fecha de referencia de IVA por `created_at`,
-  mayor incompleto (avisos en el P&L), presupuesto sin esquema, sin vínculos
-  QBO, y posibles diferencias de conciliación cuando una CxP no tiene vínculo
-  con su gasto (el reporte muestra origen y vinculados aparte).
+- `resolverEmbarquesDeFactura` (Fase 1, preexistente) también omite líneas con
+  `subtotal === true` al calcular pesos por embarque; la revisión lo señala y
+  queda fuera de alcance de SDD-0749 (SDD aparte), no se tocó.
+- Observaciones no bloqueantes de la revisión no incluidas en este encargo:
+  borde de `billsConGasto` con CxP anuladas (evaluar si el flujo de anulación
+  puede dejar una CxP anulada referenciando un gasto) y selector de
+  proveedor/cuenta editable en páginas de detalle (cosmético). Brechas ya
+  documentadas que no se cambiaron: CxP sin IVA discriminado, `supplier_credit_notes`
+  no incorporado, aging central 4 vs 5 tramos, fecha de IVA por `created_at`,
+  mayor incompleto, presupuesto sin esquema y sin vínculos QBO.
 - Cualquier importación/sincronización QBO, libros (3A), flujo de caja (3B),
   presupuesto (4), cambios de RLS/permisos o migraciones quedan fuera de este
   SDD.
 
 ## HANDOFF AL DIRECTOR
 
-- Listo para revisión independiente. Revisar especialmente:
-  1. Criterio de `cobrado` de ventas por cliente (recibos vivos + créditos de
-     referido aplicados + reportes de pago legados; saldo = total − cobrado,
-     nunca negativo) y su relación con `paid_amount` de la factura.
-  2. Conciliación de ingresos por cliente contra cuentas tipo I del mayor y el
-     tratamiento de filtros activos (se desactiva la conciliación global).
-  3. Agrupación de ventas por producto: grupo separado «Descuentos» y
-     reconciliación con `base_amount` (diferencia explicada en avisos).
-  4. Deduplicación gasto–CxP (tres señales de vínculo) y tratamiento de gastos
-     vinculados a CxP annuladas/ausentes; jerarquía de cuentas con respaldo por
-     categoría.
-  5. Degradación conocida de lectores (columnas opcionales 0580/0604 e
-     `invoice_catalog`) y fallo cerrado ante errores desconocidos.
-- Impacto documental: spec SDD-0749 + índice de specs + entrada diaria
-  `2026.12.23.9`; sin documentación de gobernanza modificada.
-- Evidencia: pruebas focales y suite relacionada en verde con `--maxWorkers=2`;
-  lint/typecheck y `docs:check`/`sdd:check`/`governance:check`/`components:check`
-  en verde; CI y revisión pendientes.
+- Listo para re-revisión independiente. Revisar especialmente:
+  1. H1: línea con `subtotal: true` contada una sola vez y reconciliación con
+     `draftToLines` (Despacho 25 + Flete 120 − descuento 12 = 133).
+  2. H2: documentos propios por grupo y deduplicación por tipo/id en detalle,
+     CSV y PDF, con jerarquía `6`/`6.1`/`6.2` sin documentos repetidos.
+  3. H3: enlaces de detalle de producto conservan cliente y contenedor.
+  4. H4: Ingresos por cliente con filtros devuelve conciliación `null` y
+     pantalla/CSV/PDF muestran «No aplica con filtros activos».
+- Impacto documental: spec SDD-0749 actualizada + handoff; índice y versión
+  diaria `2026.12.23.9` sin cambios; sin documentación de gobernanza modificada.
+- Evidencia: pruebas focales 38/38, suite relacionada 33 archivos/251 pruebas,
+  lint/typecheck y checks documentales/SDD/gobernanza/componentes en verde.
 - Ownership: claim liberado al cerrar la escritura con
   `node scripts/harness-worktree.mjs release --owner orca-3d0bcf38-b246-4b68-8359-09d7c9368933`.

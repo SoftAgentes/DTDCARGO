@@ -19,6 +19,7 @@ import {
   buildGastosProveedorCsv,
 } from "@/lib/studio/reports/contables/export";
 import {
+  documentosUnicosGastos,
   hrefDetalleGastosCuenta,
   hrefDetalleGastosProveedor,
   hrefPdfGastosCuenta,
@@ -73,10 +74,7 @@ export function GastosReporteView({
     esCuenta ? hrefDetalleGastosCuenta(key, f) : hrefDetalleGastosProveedor(key, f);
   const urlResumen = `${basePath}?${queryFiltrosGastos({ ...f, proveedor: null, cuenta: null })}`;
   const t = resultado.totales;
-  const cxp = resultado.grupos.flatMap((g) => g.cxp);
-  const pagos = resultado.grupos.flatMap((g) => g.pagos);
-  const gastosDirectos = resultado.grupos.flatMap((g) => g.gastosDirectos);
-  const vinculados = resultado.grupos.flatMap((g) => g.vinculados);
+  const { cxp, pagos, gastosDirectos, vinculados } = documentosUnicosGastos(resultado.grupos);
   const titulo = esCuenta ? "Gastos por cuenta / categoría" : "Gastos por proveedor";
 
   return (

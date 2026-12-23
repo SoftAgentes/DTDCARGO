@@ -83,7 +83,7 @@ export function hrefDetalleVentasCliente(key: string, f: FiltrosVentas): string 
 }
 
 export function hrefDetalleVentasProducto(grupo: string, f: FiltrosVentas): string {
-  const sp = new URLSearchParams(filtrosAQuery({ ...f, cliente: null }));
+  const sp = new URLSearchParams(filtrosAQuery(f));
   return `/studio/reportes/ventas-producto/${encodeURIComponent(grupo)}?${sp.toString()}`;
 }
 
@@ -757,12 +757,13 @@ export type IngresosPorClienteReporte = {
   ingresoPnlUsd: number;
   ingresoPnlAnteriorUsd: number;
   variacionPnl: Variacion;
-  sinClienteUsd: number;
-  sinClienteAnteriorUsd: number;
+  /** null cuando `conciliado` es false (con filtros no aplica conciliación global). */
+  sinClienteUsd: number | null;
+  sinClienteAnteriorUsd: number | null;
   /** true solo sin filtro de cliente ni contenedor (se compara contra todo el P&L). */
   conciliado: boolean;
-  totalConciliadoUsd: number;
-  diferenciaUsd: number;
+  totalConciliadoUsd: number | null;
+  diferenciaUsd: number | null;
   advertencias: string[];
   notaBase: string;
 };
@@ -799,33 +800,39 @@ export function calcularIngresosPorCliente(input: IngresosPorClienteInput): Ingr
 
   const sinClienteUsd = conciliado
     ? round2(Math.max(0, ingresoPnlUsd - totalAtribuidoUsd))
-    : 0;
+    : null;
   const sinClienteAnteriorUsd = conciliado
     ? round2(Math.max(0, ingresoPnlAnteriorUsd - totalAtribuidoAnteriorUsd))
-    : 0;
-  const totalConciliadoUsd = round2(totalAtribuidoUsd + sinClienteUsd);
-  const diferenciaUsd = conciliado ? round2(ingresoPnlUsd - totalConciliadoUsd) : 0;
+    : null;
+  const totalConciliadoUsd = conciliado
+    ? round2(totalAtribuidoUsd + (sinClienteUsd ?? 0))
+    : null;
+  const diferenciaUsd = conciliado
+    ? round2(ingresoPnlUsd - (totalConciliadoUsd ?? 0))
+    : null;
 
   const advertencias: string[] = [];
   if (!conciliado) {
     advertencias.push(
-      "La conciliación contra el ingreso del P&L se muestra solo sin filtro de cliente ni contenedor; con filtros, las cifras son del subconjunto seleccionado.",
+      "La conciliación contra el ingreso del P&L no aplica con filtros activos de cliente o contenedor; las cifras mostradas son del subconjunto seleccionado y no se comparan contra el ingreso global del P&L.",
     );
   } else {
-    if (Math.abs(diferenciaUsd) > 0.01) {
+    const diferencia = diferenciaUsd ?? 0;
+    const sinCliente = sinClienteUsd ?? 0;
+    if (Math.abs(diferencia) > 0.01) {
       if (ingresoPnlUsd === 0 && totalAtribuidoUsd > 0) {
         advertencias.push(
           "El ingreso del P&L (mayor) está en cero o incompleto mientras hay facturas del período; la diferencia no se asigna a clientes. Revisa el control del ingreso oficial en el estado de resultados.",
         );
       } else {
         advertencias.push(
-          `Lo facturado por cliente supera el ingreso del P&L del mayor en ${Math.abs(diferenciaUsd).toFixed(2)} USD; revisa el mayor o la base documento contra mayor.`,
+          `Lo facturado por cliente supera el ingreso del P&L del mayor en ${Math.abs(diferencia).toFixed(2)} USD; revisa el mayor o la base documento contra mayor.`,
         );
       }
     }
-    if (sinClienteUsd > 0.004) {
+    if (sinCliente > 0.004) {
       advertencias.push(
-        `Hay ${sinClienteUsd.toFixed(2)} USD de ingreso del P&L sin cliente atribuible (asientos manuales u otros ingresos).`,
+        `Hay ${sinCliente.toFixed(2)} USD de ingreso del P&L sin cliente atribuible (asientos manuales u otros ingresos).`,
       );
     }
   }
@@ -922,7 +929,8 @@ export type VentasPorProductoReporte = {
   baseFacturasUsd: number;
   /** base_amount − suma de líneas; se explica si no es cero. */
   diferenciaReconciliacionUsd: number;
-  lineasSubtotalIgnoradas: number;
+  /** Líneas con marca de cierre `subtotal` que se contaron una sola vez. */
+  lineasConMarcaSubtotal: number;
   lineasSinItem: number;
   lineasDescuento: number;
   conciliado: boolean;
@@ -962,7 +970,7 @@ type ResultadoRangoProducto = {
   grupos: Map<string, AcumuladoProducto>;
   sumaLineasUsd: number;
   baseFacturasUsd: number;
-  lineasSubtotalIgnoradas: number;
+  lineasConMarcaSubtotal: number;
   lineasSinItem: number;
   lineasDescuento: number;
 };
@@ -977,7 +985,7 @@ function agregarRangoProducto(
   const catalogo = new Map((input.catalogo ?? []).map((c) => [c.id, c]));
   let sumaLineasUsd = 0;
   let baseFacturasUsd = 0;
-  let lineasSubtotalIgnoradas = 0;
+  let lineasConMarcaSubtotal = 0;
   let lineasSinItem = 0;
   let lineasDescuento = 0;
 
@@ -1029,10 +1037,8 @@ function agregarRangoProducto(
 
     for (const l of lineas) {
       if (!l) continue;
-      if (l.subtotal === true) {
-        lineasSubtotalIgnoradas += 1;
-        continue;
-      }
+      // `subtotal: true` es la marca de cierre del grupo sobre la última línea
+      // facturable: esa línea suma una sola vez (no es una fila marcador aparte).
       const esDescuento = l.descuento != null;
       const qty = num(l.qty);
       const unitPrice = num(l.unitPrice);
@@ -1045,6 +1051,7 @@ function agregarRangoProducto(
       let itemId: string | null = null;
       let codigo: string | null = null;
       let nombre: string;
+      if (l.subtotal === true) lineasConMarcaSubtotal += 1;
       if (esDescuento) {
         key = GRUPO_DESCUENTO;
         tipo = "descuento";
@@ -1119,19 +1126,20 @@ function agregarRangoProducto(
     grupos,
     sumaLineasUsd,
     baseFacturasUsd,
-    lineasSubtotalIgnoradas,
+    lineasConMarcaSubtotal,
     lineasSinItem,
     lineasDescuento,
   };
 }
 
 export const NOTA_BASE_VENTAS_PRODUCTO =
-  "Ventas por producto/servicio = líneas de facturas emitidas, parciales, pagadas o vencidas (sin borradores, anuladas ni borradas), por fecha de referencia issued_at ?? created_at. Las líneas marcador «subtotal» no suman; los descuentos van en el grupo separado «Descuentos». La suma de líneas se reconcilia con base_amount de las mismas facturas.";
+  "Ventas por producto/servicio = líneas de facturas emitidas, parciales, pagadas o vencidas (sin borradores, anuladas ni borradas), por fecha de referencia issued_at ?? created_at. La marca «subtotal» es cierre de grupo sobre la última línea facturable: esa línea suma una sola vez. Los descuentos van en el grupo separado «Descuentos». La suma de líneas se reconcilia con base_amount de las mismas facturas.";
 
 /**
  * Ventas por producto/servicio agrupadas por `itemId` del catálogo, con grupo
- * explícito «Sin ítem / descripción libre» y grupo «Descuentos». Ignora las
- * líneas marcador `subtotal` y reconcilia la suma de líneas con `base_amount`.
+ * explícito «Sin ítem / descripción libre» y grupo «Descuentos». Trata
+ * `subtotal` como marca de cierre sobre la propia línea (sin fila adicional) y
+ * reconcilia la suma de líneas con `base_amount`.
  */
 export function calcularVentasPorProducto(input: VentasProductoInput): VentasPorProductoReporte {
   const filtros = input.filtros;
@@ -1186,9 +1194,9 @@ export function calcularVentasPorProducto(input: VentasProductoInput): VentasPor
       `La suma de líneas (${actual.sumaLineasUsd.toFixed(2)} USD) no coincide con la base facturada (${actual.baseFacturasUsd.toFixed(2)} USD): diferencia de ${diferenciaReconciliacionUsd.toFixed(2)} USD. Puede deberse a facturas legadas con líneas incompletas o redondeos; revisa el detalle por factura.`,
     );
   }
-  if (actual.lineasSubtotalIgnoradas > 0) {
+  if (actual.lineasConMarcaSubtotal > 0) {
     advertencias.push(
-      `Se ignoraron ${actual.lineasSubtotalIgnoradas} línea(s) marcador «subtotal» para no inflar las ventas.`,
+      `${actual.lineasConMarcaSubtotal} línea(s) con marca de cierre «subtotal» se contaron una sola vez como línea facturable.`,
     );
   }
   if (actual.lineasSinItem > 0) {
@@ -1216,7 +1224,7 @@ export function calcularVentasPorProducto(input: VentasProductoInput): VentasPor
     sumaLineasUsd: actual.sumaLineasUsd,
     baseFacturasUsd: actual.baseFacturasUsd,
     diferenciaReconciliacionUsd,
-    lineasSubtotalIgnoradas: actual.lineasSubtotalIgnoradas,
+    lineasConMarcaSubtotal: actual.lineasConMarcaSubtotal,
     lineasSinItem: actual.lineasSinItem,
     lineasDescuento: actual.lineasDescuento,
     conciliado,

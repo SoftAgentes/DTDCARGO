@@ -122,8 +122,8 @@ export function VentasProductoView({
           sub={resultado.conciliado ? "Conciliado" : "Diferencia explicada en avisos"}
         />
         <KpiCard
-          value={String(resultado.lineasSubtotalIgnoradas)}
-          label="Líneas subtotal ignoradas"
+          value={String(resultado.lineasConMarcaSubtotal)}
+          label="Líneas con marca subtotal (cierre)"
           sub={`${resultado.lineasSinItem} sin ítem · ${resultado.lineasDescuento} descuento(s)`}
         />
       </div>
