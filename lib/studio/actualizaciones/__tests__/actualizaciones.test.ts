@@ -397,12 +397,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.4",
       "2026.12.23.5",
       "2026.12.23.6",
+      "2026.12.23.7",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.7",
         "2026.12.23.6",
         "2026.12.23.5",
         "2026.12.23.4",
@@ -508,7 +510,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioFinanzas.descripcion.trim().length).toBeGreaterThan(0);
   });
 
-  it("registra 2026.12.23.5 de SDD-0745/#943 sin alterar .1 a .4, y conserva .6 de SDD-0746/#944", () => {
+  it("registra 2026.12.23.5 de SDD-0745/#943 sin alterar .1 a .4, conserva .6 de SDD-0746/#944 y registra .7 de SDD-0747/#945", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
@@ -520,6 +522,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.4",
       "2026.12.23.5",
       "2026.12.23.6",
+      "2026.12.23.7",
     ]);
 
     const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
@@ -547,5 +550,33 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioMovil.enlace).toBeNull();
     expect(cambioMovil.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/944");
     expect(cambioMovil.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("registra 2026.12.23.7 de SDD-0747/#945 sin alterar .1 a .6", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
+      "2026.12.23.6",
+      "2026.12.23.7",
+    ]);
+
+    const v7 = hoy!.versiones.find((v) => v.version === "2026.12.23.7");
+    expect(v7).toBeDefined();
+    expect(v7!.fecha).toBe("2026-12-23");
+    expect(v7!.cambios).toHaveLength(1);
+    const [cambioAviso] = v7!.cambios;
+    expect(cambioAviso.titulo).toBe("Aviso compartido sin desborde en pantallas estrechas");
+    expect(cambioAviso.tipo).toBe("correccion");
+    expect(cambioAviso.modulo).toBe("Studio");
+    expect(cambioAviso.enlace).toBeNull();
+    expect(cambioAviso.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/945");
+    expect(cambioAviso.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
