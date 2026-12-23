@@ -188,6 +188,46 @@ describe("sección en Mi perfil", () => {
       .closest("li");
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
+
+    const diaHoy = within(panel)
+      .getByRole("heading", { level: 3, name: /23 de diciembre de 2026/i })
+      .closest("section");
+    expect(diaHoy).not.toBeNull();
+    const cabeceraHoy = diaHoy!.querySelector("header");
+    expect(cabeceraHoy).not.toBeNull();
+    expect(within(cabeceraHoy!).getByText("v2026.12.23.1")).toBeTruthy();
+    expect(within(cabeceraHoy!).getByText("v2026.12.23.2")).toBeTruthy();
+    const filasHoy: Array<[string, string, string | null]> = [
+      ["Sistema visual compartido de Studio", "v2026.12.23.1", null],
+      ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", null],
+      ["Administración y Ajustes con la cabecera compartida", "v2026.12.23.1", "/studio/admin"],
+      ["CRM sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/crm"],
+      ["Almacén VE con tabla y KPIs adaptables", "v2026.12.23.1", "/studio/ve"],
+      ["Campanita de notificaciones completa en móvil", "v2026.12.23.1", null],
+      ["Bandeja sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/bandeja"],
+      ["Auditoría visual de web pública y móvil", "v2026.12.23.2", null],
+    ];
+    for (const [titulo, version, enlace] of filasHoy) {
+      const fila = within(diaHoy!).getByText(titulo).closest("li");
+      expect(fila, titulo).not.toBeNull();
+      expect(within(fila!).getByText(version)).toBeTruthy();
+      const prEsperada = version.endsWith(".1") ? "#940" : "#939";
+      expect(
+        within(fila!).getByRole("link", { name: `Ver PR ${prEsperada}` }).getAttribute("href"),
+        titulo,
+      ).toBe(`https://github.com/SoftAgentes/DTDCARGO/pull/${prEsperada.slice(1)}`);
+      if (enlace) {
+        const enlaceStudio = within(fila!).getByRole("link", {
+          name: /Abrir en el Studio:/,
+        });
+        expect(enlaceStudio.getAttribute("href"), titulo).toBe(enlace);
+      } else {
+        expect(
+          within(fila!).queryByRole("link", { name: /Abrir en el Studio:/ }),
+          titulo,
+        ).toBeNull();
+      }
+    }
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {

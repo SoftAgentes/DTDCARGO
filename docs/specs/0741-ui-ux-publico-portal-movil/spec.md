@@ -80,7 +80,25 @@ integrar.
 - El drawer móvil conserva su focus trap, Escape y retorno de foco; el cierre
   del FAB no cambia su comportamiento.
 - Los estados autenticados del Portal y de `/m` no se declaran auditados
-  visualmente: quedan documentados como NO DISPONIBLE.
+  visualmente: quedan documentados como NO DISPONIBLE. La cobertura autenticada
+  de Portal y `/m` sigue **pendiente de preview sintético** y no se declara
+  auditada ni terminada.
+
+## Versionado diario
+
+- `docs/actualizaciones/2026-12-23.json` incluye la versión **2026.12.23.2**
+  de SDD-0741 / PR #939 y conserva la versión **2026.12.23.1** de SDD-0742 /
+  PR #940 con sus siete cambios intactos; no se alteró `2026-12-22.json` ni
+  otro día.
+- `lib/studio/actualizaciones/registro.ts` importa el archivo del día.
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` valida el
+  registro, las dos versiones del día y el contenido/PR de cada una.
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
+  y `UltimasActualizaciones.test.tsx` localizan la cabecera del día y cada fila
+  dentro del `tabpanel` por título, versión (`v2026.12.23.1` /
+  `v2026.12.23.2`), PR (#940 / #939) y enlace de Studio cuando aplica.
+- Estos archivos de `app/studio` se tocan solo por pedido explícito de
+  Dirección para el versionado diario; no cambian comportamiento del Studio.
 
 ## Allowlist
 
@@ -102,11 +120,17 @@ integrar.
 - `docs/specs/0741-ui-ux-publico-portal-movil/`
 - `docs/specs/README.md`
 - `.agents/handoffs/task_c41ad178e4cb.md`
+- `docs/actualizaciones/2026-12-23.json`
+- `lib/studio/actualizaciones/registro.ts`
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
 
 ## Verificación
 
 - `pnpm test app/__tests__/ui-publico-0741.test.tsx app/__tests__/ui-publico-0741-estilos.test.ts` - pasa (26 pruebas: 9 de markup/copy y 17 de estilos/contraste).
 - Contrato SDD-0686 y pruebas relacionadas (`color-accion-fase3b2c-paginas-contract`, `Nav.drawer-inert`, `LlenadoCalculator.cifras`, `AvisoEntornoPrueba`, `noticias/__tests__/revalidate`, `entrar-dos-filas`, `register-error-summary`, `register-atribucion-oculta`, `FichaCuerpo.test`): pasan (11 archivos, 89 pruebas en la corrida focal).
+- Pruebas de versionado (`actualizaciones.test.ts`, `UltimasActualizaciones.menu.test.tsx`, `UltimasActualizaciones.test.tsx`): pasan (3 archivos, 25 pruebas) con localizadores por fila y versión dentro del `tabpanel`.
 - Barrido de overflow horizontal 1440/768/390/360 en las 29 rutas públicas y `/m`, `/m/cn/login`, `/m/ve/login`: sin desbordes; logs `final-overflow-{1440,768,390,360}.txt` guardados tras el último arreglo.
 - Contraste medido en navegador (390 y 1440) y pruebas de contraste de texto/borde sobre fondo: sin hallazgos en `final-contrast-390.txt` y `final-contrast-1440.txt`; `/contacto` deja fuera del cálculo automático los textos sobre foto con scrim (8 nodos), revisados visualmente en las capturas.
 - Evidencia AFTER recapturada tras el último arreglo en `...\ui0741-audit\after` (77 PNG: 19 rutas × 4 tamaños + drawer 390; las fichas muestran los tramos sólidos visibles). La evidencia anterior quedó apartada en `...\ui0741-audit\historico`.

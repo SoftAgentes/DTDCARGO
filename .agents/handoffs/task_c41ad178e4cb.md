@@ -7,7 +7,7 @@
 - **Rama:** `codex/ui-ux-publico-portal-movil-0741`
 - **Base:** `origin/main` = `d8ff5497ee438181e0bf4c8707827854b57046c5`
 - **Spec:** `docs/specs/0741-ui-ux-publico-portal-movil/spec.md` (in-progress)
-- **Estado de tarea:** lista para revisión (hallazgos de la revisión independiente corregidos)
+- **Estado de tarea:** lista para revisión (hallazgos de la revisión independiente corregidos; versión diaria 2026.12.23.2 registrada)
 
 ## OBJETIVO ORIGINAL
 
@@ -66,6 +66,15 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
   Escape y devuelve foco a «Abrir menú».
 - Validación de `/registro` (paso 1): errores bajo los campos con `aria-invalid` y
   texto «Campo obligatorio» (sin cambios de comportamiento).
+- Versionado diario: `docs/actualizaciones/2026-12-23.json` registra
+  `2026.12.23.2` (SDD-0741 / PR #939) y conserva `2026.12.23.1` de #940;
+  `lib/studio/actualizaciones/registro.ts` importa el día y las pruebas de
+  módulo/menú/sección localizan cada fila dentro del `tabpanel` por versión
+  (`v2026.12.23.1` / `v2026.12.23.2`), PR (#940 / #939) y enlace. No se tocó
+  ningún otro día. Estos archivos de `app/studio` se editaron solo por pedido
+  explícito de Dirección para el versionado.
+- Cobertura autenticada de Portal y `/m`: **pendiente de preview sintético**;
+  por ahora sigue **NO DISPONIBLE** y no se declara auditada.
 
 ## VALIDACIÓN
 
@@ -74,6 +83,7 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
 | `pnpm install --frozen-lockfile` | PASÓ | 817 paquetes reutilizados; lockfile congelado |
 | `pnpm test app/__tests__/ui-publico-0741.test.tsx app/__tests__/ui-publico-0741-estilos.test.ts` | PASÓ | 2 archivos, 26 pruebas (9 markup/copy + 17 estilos/contraste) |
 | Contrato SDD-0686 y pruebas relacionadas (`color-accion-fase3b2c-paginas-contract`, `Nav.drawer-inert`, `LlenadoCalculator.cifras`, `AvisoEntornoPrueba`, `noticias/revalidate`, `entrar-dos-filas`, `register-error-summary`, `register-atribucion-oculta`, `FichaCuerpo`) | PASÓ | 11 archivos, 89 pruebas en la corrida focal |
+| Pruebas de versionado (`actualizaciones.test.ts`, `UltimasActualizaciones.menu.test.tsx`, `UltimasActualizaciones.test.tsx`) | PASÓ | 3 archivos, 25 pruebas; filas .1/.2 localizadas por versión y PR dentro del `tabpanel` |
 | ESLint focal de los TSX/TS tocados | PASÓ | exit 0, sin avisos |
 | `pnpm typecheck` | PASÓ | `tsc --noEmit` sin errores |
 | `pnpm docs:index` / `pnpm docs:check` | PASÓ | índice con 722 specs sincronizado |
@@ -89,7 +99,8 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
 - `ec951fab6` - `fix(ui): SDD-0741 auditoría visual pública, Portal y móvil`: implementación, pruebas, spec, índice y handoff inicial.
 - `eafb53a21` - `docs(ui): SDD-0741 registra PR #939 en el handoff`.
 - `eaeb2df7a` - `fix(ui): SDD-0741 borde de tarjeta estrella en azul de accion`: ajuste para el contrato SDD-0686.
-- Commit que contiene esta actualización: `fix(ui): SDD-0741 corrige contraste y evidencia de revisión` (incluye el arreglo de `.f2route .seg.you`, pruebas de contraste borde/fondo y opacidad 0.70, barrido final y esta actualización documental).
+- `cb179fa0a` - `fix(ui): SDD-0741 corrige contraste y evidencia de revision`: `.f2route .seg.you`, pruebas de contraste borde/fondo y opacidad 0.70, barrido final y contraste residual.
+- Commit que contiene esta actualización: `fix(ui): SDD-0741 registra version diaria 2026.12.23.2` (entrada diaria `.2` conservando `.1` de #940, registro, pruebas de módulo/menú/sección, spec y handoff).
 
 ## PR / BRANCH
 
