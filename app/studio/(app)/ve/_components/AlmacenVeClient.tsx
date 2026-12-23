@@ -14,6 +14,7 @@ import { formatCbm } from "@/lib/shared/cbm";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
+import { TableFrame } from "@/app/studio/_components/ui/DataTable";
 import type { VeFilters } from "@/lib/studio/warehouse-ve-queries";
 import type { VeReceiptRow } from "@/lib/studio/warehouse-ve-types";
 import { VE_STATUS_OPTIONS } from "@/lib/studio/warehouse-ve-types";
@@ -132,7 +133,6 @@ function AlmacenVeView({ rows }: Props) {
           <button
             type="button"
             className="studio-btn studio-btn-ghost studio-btn-sm"
-            style={{ height: 38 }}
             onClick={() => {
               setQ("");
               setPort("");
@@ -171,48 +171,45 @@ function AlmacenVeView({ rows }: Props) {
 // Tabla
 // ─────────────────────────────────────────────────────────────
 
+const VE_TABLE_COLUMNS =
+  "118px minmax(140px, 1.4fr) 110px minmax(150px, 1.6fr) 64px 82px 92px 150px 44px";
+
 function VeReceiptsTable({ rows }: { rows: VeReceiptRow[] }) {
   return (
-    <div
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "130px minmax(160px, 1.4fr) 130px minmax(180px, 1.6fr) 70px 90px 100px 160px 60px",
-          gap: "var(--s-3)",
-          padding: "12px 18px",
-          background: "var(--bg-elevated)",
-          borderBottom: "1px solid var(--border)",
-          font: "700 10px/1 var(--f-sans)",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: "var(--ink-soft)",
-          alignItems: "center",
-        }}
-      >
-        <span>Embarque</span>
-        <span>Cliente</span>
-        <span>Puerto</span>
-        <span>Dirección final</span>
-        <span style={{ textAlign: "right" }}>Peso (kg)</span>
-        <span style={{ textAlign: "right" }}>CBM</span>
-        <span>Entregado</span>
-        <span>Estado</span>
-        <span style={{ textAlign: "right" }}>·</span>
-      </div>
+    <TableFrame style={{ borderRadius: "var(--r-lg)" }}>
+      <div style={{ minWidth: 1080 }}>
+        {/* Header */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: VE_TABLE_COLUMNS,
+            gap: "var(--s-3)",
+            padding: "12px 18px",
+            background: "var(--bg-elevated)",
+            borderBottom: "1px solid var(--border)",
+            font: "700 var(--t-piso)/1 var(--f-sans)",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "var(--ink-soft)",
+            alignItems: "center",
+          }}
+        >
+          <span>Embarque</span>
+          <span>Cliente</span>
+          <span>Puerto</span>
+          <span>Dirección final</span>
+          <span style={{ textAlign: "right" }}>Peso (kg)</span>
+          <span style={{ textAlign: "right" }}>CBM</span>
+          <span>Entregado</span>
+          <span>Estado</span>
+          <span style={{ textAlign: "right" }}>·</span>
+        </div>
 
-      {rows.map((r, i) => (
-        <VeRow key={r.id} row={r} hasBorderTop={i > 0} />
-      ))}
-    </div>
+        {rows.map((r, i) => (
+          <VeRow key={r.id} row={r} hasBorderTop={i > 0} />
+        ))}
+      </div>
+    </TableFrame>
   );
 }
 
@@ -232,11 +229,10 @@ function VeRow({
 
   return (
     <div
-      className="studio-tracking-row"
+      className="studio-row-hover"
       style={{
         display: "grid",
-        gridTemplateColumns:
-          "130px minmax(160px, 1.4fr) 130px minmax(180px, 1.6fr) 70px 90px 100px 160px 60px",
+        gridTemplateColumns: VE_TABLE_COLUMNS,
         gap: "var(--s-3)",
         padding: "14px 18px",
         borderTop: hasBorderTop ? "1px solid var(--border)" : 0,

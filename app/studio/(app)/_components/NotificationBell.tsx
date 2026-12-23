@@ -232,6 +232,7 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
             top: "calc(100% + 8px)",
             right: 0,
             width: 340,
+            maxWidth: "calc(100vw - 16px)",
             maxHeight: 440,
             display: "flex",
             flexDirection: "column",

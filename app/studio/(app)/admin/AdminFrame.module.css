@@ -11,7 +11,8 @@
 
 .menu {
   position: sticky;
-  top: 16px;
+  /* Debajo del topbar sticky: antes se ocultaba bajo él al hacer scroll. */
+  top: calc(var(--topbar-h) + var(--s-4));
 }
 
 .menu .toggle {

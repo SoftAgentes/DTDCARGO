@@ -512,8 +512,33 @@ interface CalendarPopoverProps {
 function CalendarPopover({ id, mode, selected, initialFocus, min, max, onPick, onClose }: CalendarPopoverProps) {
   const [focusIso, setFocusIso] = useState(initialFocus);
   const gridRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [desplazamiento, setDesplazamiento] = useState(0);
   const today = todayIso(mode);
   const headingId = `${id}-titulo`;
+
+  // Si el campo está cerca del borde derecho, el calendario se corre hacia
+  // adentro del viewport en vez de recortarse (SDD-0742). Se mide en layout y
+  // en resize; en jsdom (rects en cero) no mueve nada.
+  useLayoutEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    const medir = () => {
+      const actual = Number.parseFloat(el.style.left) || 0;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) return;
+      const margen = 8;
+      const baseLeft = r.left - actual;
+      const baseRight = r.right - actual;
+      let dx = 0;
+      if (baseRight > window.innerWidth - margen) dx = window.innerWidth - margen - baseRight;
+      if (baseLeft + dx < margen) dx = margen - baseLeft;
+      setDesplazamiento(Math.abs(dx) > 0.5 ? dx : 0);
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [mode]);
 
   // El campo sigue siendo la fuente: si cambia lo escrito, el calendario lo sigue.
   useEffect(() => {
@@ -612,6 +637,7 @@ function CalendarPopover({ id, mode, selected, initialFocus, min, max, onPick, o
 
   return (
     <div
+      ref={dialogRef}
       id={id}
       role="dialog"
       aria-modal="true"
@@ -620,7 +646,7 @@ function CalendarPopover({ id, mode, selected, initialFocus, min, max, onPick, o
       style={{
         position: "absolute",
         top: "calc(100% + 4px)",
-        left: 0,
+        left: desplazamiento,
         zIndex: 60,
         width: 284,
         maxWidth: "calc(100vw - 32px)",

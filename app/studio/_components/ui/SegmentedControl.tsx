@@ -102,6 +102,8 @@ export function SegmentedControl<T extends string>({
         className={className}
         style={{
           display: "inline-flex",
+          flexWrap: "wrap",
+          maxWidth: "100%",
           alignItems: "stretch",
           padding: "var(--s-1)",
           background: "var(--bg-elevated)",
@@ -165,17 +167,17 @@ export function SegmentedControl<T extends string>({
   const gridStyle: React.CSSProperties =
     columns === "auto"
       ? { display: "flex", gap: 10, flexWrap: "wrap" }
-      : {
+      : ({
           display: "grid",
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          "--segmentos-cols": String(columns),
           gap: 10,
-        };
+        } as React.CSSProperties);
 
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={className}
+      className={[columns === "auto" ? null : "studio-segmentado-cards", className].filter(Boolean).join(" ") || undefined}
       style={gridStyle}
     >
       {options.map((opt, i) => {
