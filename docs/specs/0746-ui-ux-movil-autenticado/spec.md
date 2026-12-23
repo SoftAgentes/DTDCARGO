@@ -40,8 +40,9 @@ y los resultados de las pruebas deterministas.
   contratos de datos. El guardia de cookie solo valida formato y absorbe el
   error conocido de mutación de cookie durante el render de un Server
   Component; no acepta sesiones inválidas.
-- No se agrega entrada de versionado diario: Dirección asignará el correlativo
-  al integrar.
+- La versión diaria `2026.12.23.6` de SDD-0746/#944 se registra en
+  `docs/actualizaciones/2026-12-23.json`, conservando `.1` de #940, `.2` de
+  #939, `.3` de #941, `.4` de #942 y `.5` de #943; no se alteran otros días.
 
 ### Inventario tocado de `/m`
 
@@ -78,6 +79,9 @@ y los resultados de las pruebas deterministas.
   superficie `/m`.
 - Las observaciones de encabezados `<h1>` faltantes en rutas de `/m` no eran
   bloqueantes en SDD-0741 y no se abordan aquí.
+- Observación no bloqueante (revisión de #944): el ítem de push dentro del
+  menú de opciones (`app/m/_components/PushOptIn.tsx`, `minHeight: 40`)
+  conserva su altura preexistente; no se amplía alcance en esta entrega.
 - Realtime del stub no es concluyente; no se usa como prueba de permisos ni RLS.
 
 ## Reglas que se conservan
@@ -126,6 +130,10 @@ y los resultados de las pruebas deterministas.
 - `app/m/ve/modos/_components/ModosClient.a11y-0746.test.tsx` (nuevo)
 - `app/m/erp/bitacora/_components/PushOptInBanner.a11y-0746.test.tsx` (nuevo)
 - `app/m/erp/bitacora/tarea/[id]/_components/TareaDetailClient.a11y-0746.test.tsx` (nuevo)
+- `docs/actualizaciones/2026-12-23.json`
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
 - `docs/specs/0746-ui-ux-movil-autenticado/`
 - `docs/specs/README.md`
 - `.agents/handoffs/task_6e422d609b88.md`
@@ -173,6 +181,16 @@ y los resultados de las pruebas deterministas.
 - `pnpm build`, `pnpm verify` y e2e completos: NO EJECUTADO por turno acotado;
   CI y revisión independiente los cubren.
 
+## Versionado diario
+
+- `docs/actualizaciones/2026-12-23.json` suma la versión **2026.12.23.6**
+  (SDD-0746 / PR #944, un cambio en `App móvil`) y conserva `.1` de #940, `.2`
+  de #939, `.3` de #941, `.4` de #942 y `.5` de #943, sin tocar otros días.
+- El registro ya importa el archivo del día; no se agregó un archivo nuevo.
+- Las pruebas de actualizaciones, menú y sección usan localizadores por fila
+  (título → `li` dentro del `tabpanel`) y comprueban versión y PR de cada
+  cambio del día.
+
 ## Criterios de aceptación
 
 1. D2, D3, D4, D6, D8, D9, D10 (`/m`) y D11 quedan corregidos con prueba
@@ -181,5 +199,7 @@ y los resultados de las pruebas deterministas.
    nunca autentica; una cookie válida sigue renderizando la pantalla.
 3. Los controles citados miden al menos 44 px y se pueden operar por teclado.
 4. Contraste AA recomputado con los tokens vigentes en los pares corregidos.
-5. La PR se conserva para revisión de Dirección; sin merge, publicación,
-   migraciones ni versionado diario.
+5. La versión diaria `2026.12.23.6` queda registrada conservando `.1`–`.5` y
+   sin alterar otros días.
+6. La PR se conserva para revisión de Dirección; sin merge ni publicación ni
+   migraciones.

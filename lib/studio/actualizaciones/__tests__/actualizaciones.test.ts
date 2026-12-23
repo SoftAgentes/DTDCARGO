@@ -393,12 +393,23 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.23.1",
       "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
+      "2026.12.23.6",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
-      versiones: ["2026.12.23.2", "2026.12.23.1"],
+      versiones: [
+        "2026.12.23.6",
+        "2026.12.23.5",
+        "2026.12.23.4",
+        "2026.12.23.3",
+        "2026.12.23.2",
+        "2026.12.23.1",
+      ],
     });
     expect(agrupadas[1]).toMatchObject({
       fecha: "2026-12-22",
@@ -412,7 +423,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     });
   });
 
-  it("conserva 2026.12.23.1 de #940 y registra 2026.12.23.2 de SDD-0741/#939", () => {
+  it("conserva 2026.12.23.1 de #940, .2 de #939, .3 de #941, .4 de #942 y .5 de #943, y registra .6 de SDD-0746/#944", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
@@ -464,5 +475,47 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.enlace).toBeNull();
     expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/939");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+
+    const esperadas = [
+      {
+        version: "2026.12.23.3",
+        titulo: "Auditoría visual de operaciones de Studio",
+        modulo: "Operaciones",
+        pr: "https://github.com/SoftAgentes/DTDCARGO/pull/941",
+      },
+      {
+        version: "2026.12.23.4",
+        titulo: "Auditoría visual y de accesibilidad de finanzas en Studio",
+        modulo: "Finanzas",
+        pr: "https://github.com/SoftAgentes/DTDCARGO/pull/942",
+      },
+      {
+        version: "2026.12.23.5",
+        titulo: "Portal del cliente con mejor accesibilidad visual",
+        modulo: "Portal del cliente",
+        pr: "https://github.com/SoftAgentes/DTDCARGO/pull/943",
+      },
+      {
+        version: "2026.12.23.6",
+        titulo: "Accesibilidad visual y resiliencia de la app móvil",
+        modulo: "App móvil",
+        pr: "https://github.com/SoftAgentes/DTDCARGO/pull/944",
+      },
+    ];
+    for (const esperada of esperadas) {
+      const version = hoy!.versiones.find(
+        (v) => v.version === esperada.version,
+      );
+      expect(version, esperada.version).toBeDefined();
+      expect(version!.fecha).toBe("2026-12-23");
+      expect(version!.cambios).toHaveLength(1);
+      const [cambioVersion] = version!.cambios;
+      expect(cambioVersion.titulo).toBe(esperada.titulo);
+      expect(cambioVersion.tipo).toBe("correccion");
+      expect(cambioVersion.modulo).toBe(esperada.modulo);
+      expect(cambioVersion.enlace).toBeNull();
+      expect(cambioVersion.pr).toBe(esperada.pr);
+      expect(cambioVersion.descripcion.trim().length).toBeGreaterThan(0);
+    }
   });
 });

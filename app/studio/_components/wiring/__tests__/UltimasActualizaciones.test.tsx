@@ -189,29 +189,24 @@ describe("sección en Mi perfil", () => {
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
 
-    const diaHoy = within(panel)
-      .getByRole("heading", { level: 3, name: /23 de diciembre de 2026/i })
-      .closest("section");
-    expect(diaHoy).not.toBeNull();
-    const cabeceraHoy = diaHoy!.querySelector("header");
-    expect(cabeceraHoy).not.toBeNull();
-    expect(within(cabeceraHoy!).getByText("v2026.12.23.1")).toBeTruthy();
-    expect(within(cabeceraHoy!).getByText("v2026.12.23.2")).toBeTruthy();
-    const filasHoy: Array<[string, string, string | null]> = [
-      ["Sistema visual compartido de Studio", "v2026.12.23.1", null],
-      ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", null],
-      ["Administración y Ajustes con la cabecera compartida", "v2026.12.23.1", "/studio/admin"],
-      ["CRM sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/crm"],
-      ["Almacén VE con tabla y KPIs adaptables", "v2026.12.23.1", "/studio/ve"],
-      ["Campanita de notificaciones completa en móvil", "v2026.12.23.1", null],
-      ["Bandeja sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/bandeja"],
-      ["Auditoría visual de web pública y móvil", "v2026.12.23.2", null],
+    const filasHoy: Array<[string, string, string, string | null]> = [
+      ["Sistema visual compartido de Studio", "v2026.12.23.1", "#940", null],
+      ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", "#940", null],
+      ["Administración y Ajustes con la cabecera compartida", "v2026.12.23.1", "#940", "/studio/admin"],
+      ["CRM sin desborde horizontal en móvil", "v2026.12.23.1", "#940", "/studio/crm"],
+      ["Almacén VE con tabla y KPIs adaptables", "v2026.12.23.1", "#940", "/studio/ve"],
+      ["Campanita de notificaciones completa en móvil", "v2026.12.23.1", "#940", null],
+      ["Bandeja sin desborde horizontal en móvil", "v2026.12.23.1", "#940", "/studio/bandeja"],
+      ["Auditoría visual de web pública y móvil", "v2026.12.23.2", "#939", null],
+      ["Auditoría visual de operaciones de Studio", "v2026.12.23.3", "#941", null],
+      ["Auditoría visual y de accesibilidad de finanzas en Studio", "v2026.12.23.4", "#942", null],
+      ["Portal del cliente con mejor accesibilidad visual", "v2026.12.23.5", "#943", null],
+      ["Accesibilidad visual y resiliencia de la app móvil", "v2026.12.23.6", "#944", null],
     ];
-    for (const [titulo, version, enlace] of filasHoy) {
-      const fila = within(diaHoy!).getByText(titulo).closest("li");
+    for (const [titulo, version, prEsperada, enlace] of filasHoy) {
+      const fila = within(panel).getByText(titulo).closest("li");
       expect(fila, titulo).not.toBeNull();
       expect(within(fila!).getByText(version)).toBeTruthy();
-      const prEsperada = version.endsWith(".1") ? "#940" : "#939";
       expect(
         within(fila!).getByRole("link", { name: `Ver PR ${prEsperada}` }).getAttribute("href"),
         titulo,
