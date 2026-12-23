@@ -10,10 +10,29 @@
  */
 
 export type ReporteContableItem = {
-  id: "pl-contenedor" | "aging" | "pl" | "balance" | "comprobacion" | "libro-mayor" | "diario";
+  id:
+    | "pl-contenedor"
+    | "aging"
+    | "aging-cxc"
+    | "aging-cxp"
+    | "pl"
+    | "balance"
+    | "comprobacion"
+    | "ventas-cliente"
+    | "ingresos-cliente"
+    | "ventas-producto"
+    | "gastos-proveedor"
+    | "gastos-cuenta"
+    | "libro-mayor"
+    | "diario";
   titulo: string;
   descripcion: string;
-  categoria: "Contabilidad operativa" | "Estados financieros" | "Libros contables";
+  categoria:
+    | "Contabilidad operativa"
+    | "Estados financieros"
+    | "Ventas y clientes"
+    | "Compras y gastos"
+    | "Libros contables";
   fase: 1 | 2 | 3;
   estado: "disponible" | "planificado";
   href?: string;
@@ -39,6 +58,26 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 1,
     estado: "disponible",
     href: "/studio/reportes/aging",
+  },
+  {
+    id: "aging-cxc",
+    titulo: "Aging CxC (cuentas por cobrar)",
+    descripcion:
+      "Entrada propia del lado por cobrar: mismo cálculo del Aging detallado, solo navegación y exportación CxC.",
+    categoria: "Contabilidad operativa",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/aging?lado=cxc",
+  },
+  {
+    id: "aging-cxp",
+    titulo: "Aging CxP (cuentas por pagar)",
+    descripcion:
+      "Entrada propia del lado por pagar: mismo cálculo del Aging detallado, solo navegación y exportación CxP.",
+    categoria: "Contabilidad operativa",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/aging?lado=cxp",
   },
   {
     id: "pl",
@@ -69,6 +108,56 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 2,
     estado: "disponible",
     href: "/studio/reportes/balance-comprobacion",
+  },
+  {
+    id: "ventas-cliente",
+    titulo: "Ventas por cliente",
+    descripcion:
+      "Facturado base sin IVA, IVA informativo, cobrado y saldo por cobrar; comparativo, clientes fusionados y drill-down a factura y recibo.",
+    categoria: "Ventas y clientes",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/ventas-cliente",
+  },
+  {
+    id: "ingresos-cliente",
+    titulo: "Ingresos por cliente",
+    descripcion:
+      "Base sin IVA por cliente conciliada contra el ingreso del P&L, con «Sin cliente / no atribuible».",
+    categoria: "Ventas y clientes",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/ingresos-cliente",
+  },
+  {
+    id: "ventas-producto",
+    titulo: "Ventas por producto / servicio",
+    descripcion:
+      "Agrupación por ítem de catálogo, «Sin ítem / descripción libre» y descuentos separados; reconciliación con base_amount.",
+    categoria: "Ventas y clientes",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/ventas-producto",
+  },
+  {
+    id: "gastos-proveedor",
+    titulo: "Gastos por proveedor",
+    descripcion:
+      "Causado (CxP), pagado (pagos) y gasto directo separados; deduplicación gasto–CxP y drill-down a documento.",
+    categoria: "Compras y gastos",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/gastos-proveedor",
+  },
+  {
+    id: "gastos-cuenta",
+    titulo: "Gastos por cuenta / categoría",
+    descripcion:
+      "Gastos por cuenta con jerarquía, respaldo por categoría y la misma deduplicación gasto–CxP.",
+    categoria: "Compras y gastos",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/gastos-cuenta",
   },
   {
     id: "libro-mayor",

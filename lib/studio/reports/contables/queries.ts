@@ -58,6 +58,34 @@ import {
   rangoAnterior,
   sumarDias,
 } from "./types";
+import {
+  calcularIngresosPorCliente,
+  calcularVentasPorCliente,
+  calcularVentasPorProducto,
+  opcionesDeClientesVentas,
+  type CatalogoItemRow,
+  type FiltrosVentas,
+  type IngresosPorClienteReporte,
+  type VentasPorClienteReporte,
+  type VentasPorProductoReporte,
+  type VentasInput,
+  type VentasProductoInput,
+} from "./ventas";
+import {
+  calcularGastosPorCuenta,
+  calcularGastosPorProveedor,
+  opcionesDeGastos,
+  type CxpGastosRow,
+  type CuentaGastos,
+  type FiltrosGastos,
+  type GastoGastosRow,
+  type GastosInput,
+  type GastosReporte,
+  type OpcionesGastos,
+  type PagoGastosRow,
+  type ProveedorRow,
+} from "./gastos";
+import { profitAndLoss } from "@/lib/studio/accounting/reports";
 
 export type ConsultaPyl = {
   resultado: PylResultado;
@@ -1304,3 +1332,459 @@ export async function consultarCuentaReporte(
   };
 }
 
+
+// ── SDD-0749 · Lectores de ventas y gastos (Fase 2B) ─────────────
+
+function esColumnaAusenteConocida(
+  e: unknown,
+  tabla: string,
+  columnas: readonly string[],
+): boolean {
+  const detalle = e as { code?: unknown; message?: unknown } | null;
+  const code = typeof detalle?.code === "string" ? detalle.code : "";
+  const message = typeof detalle?.message === "string" ? detalle.message : "";
+  if (!CODIGOS_COLUMNA_AUSENTE.has(code)) return false;
+  if (!mencionaIdentificador(message, tabla)) return false;
+  return columnas.some((col) => mencionaIdentificador(message, col));
+}
+
+async function leerCatalogoItemsReporte(
+  supabase: SupabaseClient,
+): Promise<CatalogoItemRow[]> {
+  return leerConAusenciaConocida<CatalogoItemRow>(
+    "Catálogo de ítems",
+    {
+      tabla: "invoice_catalog",
+      columnas: ["id", "code", "name", "kind", "unit", "account_id", "deactivated_at"],
+    },
+    (from, to) =>
+      supabase
+        .from("invoice_catalog")
+        .select("id, code, name, kind, unit, account_id, deactivated_at")
+        .order("id", { ascending: true })
+        .range(from, to),
+  );
+}
+
+async function leerProveedoresReporte(
+  supabase: SupabaseClient,
+): Promise<ProveedorRow[]> {
+  return leerConAusenciaConocida<ProveedorRow>(
+    "Proveedores",
+    { tabla: "suppliers", columnas: ["id", "supplier_code", "name", "deleted_at"] },
+    (from, to) =>
+      supabase
+        .from("suppliers")
+        .select("id, supplier_code, name, deleted_at")
+        .order("id", { ascending: true })
+        .range(from, to),
+  );
+}
+
+const CXP_GASTOS_BASE =
+  "id, bill_code, supplier_id, supplier_name, concept, expense_account_id, currency, fx_rate, total_amount, paid_amount, status, issue_date, due_date, shipment_id, journal_entry_id, created_at, deleted_at";
+
+async function leerCxpGastosReporte(
+  supabase: SupabaseClient,
+): Promise<{ rows: CxpGastosRow[]; disponibles: boolean }> {
+  const intentar = (columnas: string) =>
+    leerCompleto<CxpGastosRow>("Cuentas por pagar", async (from, to) => {
+      const respuesta = await supabase
+        .from("supplier_bills")
+        .select(columnas)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+
+  try {
+    const rows = await intentar(`${CXP_GASTOS_BASE}, consolidation_id, cost_category, expense_id`);
+    return { rows, disponibles: true };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "supplier_bills", [
+        "consolidation_id",
+        "cost_category",
+        "expense_id",
+      ])
+    ) {
+      throw contextoLectura("Cuentas por pagar", "supplier_bills", e);
+    }
+  }
+  try {
+    const rows = await intentar(`${CXP_GASTOS_BASE}, consolidation_id, cost_category`);
+    return {
+      rows: rows.map((r) => ({ ...r, expense_id: null })),
+      disponibles: true,
+    };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "supplier_bills", ["consolidation_id", "cost_category"])
+    ) {
+      throw contextoLectura("Cuentas por pagar", "supplier_bills", e);
+    }
+  }
+  const rows = await intentar(CXP_GASTOS_BASE);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      consolidation_id: null,
+      cost_category: null,
+      expense_id: null,
+    })),
+    disponibles: false,
+  };
+}
+
+const GASTOS_REPORTE_BASE =
+  "id, expense_code, amount, currency, amount_usd, fx_rate, category, scope, shipment_id, account_id, occurred_at, deleted_at";
+
+async function leerGastosReporte(
+  supabase: SupabaseClient,
+): Promise<{ rows: GastoGastosRow[]; disponibles: boolean }> {
+  const intentar = (columnas: string) =>
+    leerCompleto<GastoGastosRow>("Gastos", async (from, to) => {
+      const respuesta = await supabase
+        .from("expenses")
+        .select(columnas)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+
+  const conContenedor = ", expense_consolidation_id, expense_client_id";
+  const conLiquidacion = ", supplier_id, supplier_bill_id, billing_mode";
+
+  try {
+    return {
+      rows: await intentar(`${GASTOS_REPORTE_BASE}${conContenedor}${conLiquidacion}`),
+      disponibles: true,
+    };
+  } catch (e) {
+    const opcionales = [
+      "expense_consolidation_id",
+      "expense_client_id",
+      "supplier_id",
+      "supplier_bill_id",
+      "billing_mode",
+    ];
+    if (!esColumnaAusenteConocida(e, "expenses", opcionales)) {
+      throw contextoLectura("Gastos", "expenses", e);
+    }
+  }
+  try {
+    const rows = await intentar(`${GASTOS_REPORTE_BASE}${conContenedor}`);
+    return {
+      rows: rows.map((r) => ({
+        ...r,
+        supplier_id: null,
+        supplier_bill_id: null,
+        billing_mode: null,
+      })),
+      disponibles: false,
+    };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "expenses", [
+        "expense_consolidation_id",
+        "expense_client_id",
+      ])
+    ) {
+      throw contextoLectura("Gastos", "expenses", e);
+    }
+  }
+  try {
+    const rows = await intentar(`${GASTOS_REPORTE_BASE}${conLiquidacion}`);
+    return {
+      rows: rows.map((r) => ({
+        ...r,
+        expense_consolidation_id: null,
+        expense_client_id: null,
+      })),
+      disponibles: false,
+    };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "expenses", [
+        "supplier_id",
+        "supplier_bill_id",
+        "billing_mode",
+      ])
+    ) {
+      throw contextoLectura("Gastos", "expenses", e);
+    }
+  }
+  const rows = await intentar(GASTOS_REPORTE_BASE);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      expense_consolidation_id: null,
+      expense_client_id: null,
+      supplier_id: null,
+      supplier_bill_id: null,
+      billing_mode: null,
+    })),
+    disponibles: false,
+  };
+}
+
+async function leerPagosGastos(supabase: SupabaseClient): Promise<PagoGastosRow[]> {
+  return leerCompleto<PagoGastosRow>("Órdenes de pago", (from, to) =>
+    supabase
+      .from("supplier_payments")
+      .select(
+        "id, payment_code, bill_id, supplier_id, supplier_name, amount, currency, fx_rate, paid_at, deleted_at, journal_entry_id",
+      )
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+export type OpcionesVentasReporte = OpcionesReporte;
+
+export type ConsultaVentasReporte<T> = {
+  resultado: T;
+  opciones: OpcionesVentasReporte;
+};
+
+type DatosVentas = {
+  contenedores: ContenedorRow[];
+  items: ItemRow[];
+  embarques: EmbarqueRow[];
+  facturas: FacturaRow[];
+  recibos: ReciboRow[];
+  referidos: CreditoReferidoRow[];
+  reportesPago: ReportePagoRow[];
+  vinculosReporteRecibo: string[];
+  clientes: ClienteRow[];
+  asientos: AsientoRow[];
+};
+
+async function leerDatosVentas(supabase: SupabaseClient): Promise<DatosVentas> {
+  const [
+    contenedores,
+    items,
+    embarques,
+    facturas,
+    recibos,
+    referidos,
+    reportesPago,
+    vinculosReporteRecibo,
+    clientes,
+  ] = await Promise.all([
+    leerContenedores(supabase),
+    leerItems(supabase),
+    leerEmbarques(supabase),
+    leerFacturas(supabase),
+    leerRecibos(supabase),
+    leerCreditosReferido(supabase),
+    leerReportesPago(supabase),
+    leerVinculosReporteRecibo(supabase),
+    leerClientes(supabase),
+  ]);
+  const asientos = await cargarAsientosDeDocumentos(supabase, {
+    facturaIds: facturas.map((f) => f.id),
+    reciboIds: recibos.map((r) => r.id),
+  });
+  return {
+    contenedores,
+    items,
+    embarques,
+    facturas,
+    recibos,
+    referidos,
+    reportesPago,
+    vinculosReporteRecibo,
+    clientes,
+    asientos,
+  };
+}
+
+function opcionesVentasDe(datos: DatosVentas): OpcionesVentasReporte {
+  const base = opcionesDe(
+    datos.contenedores,
+    datos.embarques,
+    datos.facturas,
+    datos.clientes,
+  );
+  return {
+    clientes: opcionesDeClientesVentas(datos.facturas, datos.clientes),
+    contenedores: base.contenedores,
+  };
+}
+
+function ventasInputDe(datos: DatosVentas, filtros: FiltrosVentas): VentasInput {
+  return {
+    filtros,
+    facturas: datos.facturas,
+    recibos: datos.recibos,
+    referidos: datos.referidos,
+    reportesPago: datos.reportesPago,
+    vinculosReporteRecibo: datos.vinculosReporteRecibo,
+    clientes: datos.clientes,
+    embarques: datos.embarques,
+    items: datos.items,
+    contenedores: datos.contenedores,
+    asientos: datos.asientos,
+  };
+}
+
+/** Ventas por cliente (resumen/detalle) con sesión y RLS. */
+export async function consultarVentasPorCliente(
+  supabase: SupabaseClient,
+  filtros: FiltrosVentas,
+): Promise<ConsultaVentasReporte<VentasPorClienteReporte>> {
+  const datos = await leerDatosVentas(supabase);
+  return {
+    resultado: calcularVentasPorCliente(ventasInputDe(datos, filtros)),
+    opciones: opcionesVentasDe(datos),
+  };
+}
+
+/**
+ * Ingresos por cliente: misma base de ventas conciliada contra el ingreso de
+ * cuentas tipo I del P&L del mayor (saldos del mayor actual y anterior).
+ */
+export async function consultarIngresosPorCliente(
+  supabase: SupabaseClient,
+  filtros: FiltrosVentas,
+): Promise<ConsultaVentasReporte<IngresosPorClienteReporte>> {
+  const [datos, cuentas] = await Promise.all([
+    leerDatosVentas(supabase),
+    listAccountsComplete(supabase),
+  ]);
+  const rango = { desde: filtros.desde, hasta: filtros.hasta };
+  const previo = rangoAnterior(rango);
+  const [saldosActual, saldosAnterior] = await Promise.all([
+    accountBalances(supabase, { fromDate: rango.desde, upToDate: rango.hasta }, cuentas),
+    accountBalances(supabase, { fromDate: previo.desde, upToDate: previo.hasta }, cuentas),
+  ]);
+  const ingresoPnlUsd = profitAndLoss(cuentas, saldosActual).income;
+  const ingresoPnlAnteriorUsd = profitAndLoss(cuentas, saldosAnterior).income;
+  const input = ventasInputDe(datos, filtros);
+  return {
+    resultado: calcularIngresosPorCliente({
+      ...input,
+      ingresoPnlUsd,
+      ingresoPnlAnteriorUsd,
+    }),
+    opciones: opcionesVentasDe(datos),
+  };
+}
+
+/** Ventas por producto/servicio con catálogo de ítems y sesión/RLS. */
+export async function consultarVentasPorProducto(
+  supabase: SupabaseClient,
+  filtros: FiltrosVentas,
+): Promise<ConsultaVentasReporte<VentasPorProductoReporte>> {
+  const [datos, catalogo] = await Promise.all([
+    leerDatosVentas(supabase),
+    leerCatalogoItemsReporte(supabase),
+  ]);
+  const input: VentasProductoInput = {
+    ...ventasInputDe(datos, filtros),
+    catalogo,
+  };
+  return {
+    resultado: calcularVentasPorProducto(input),
+    opciones: opcionesVentasDe(datos),
+  };
+}
+
+export type ConsultaGastosReporte = {
+  resultado: GastosReporte;
+  opciones: OpcionesGastos;
+};
+
+type DatosGastos = {
+  input: GastosInput;
+  cxpDisponibles: boolean;
+  gastosDisponibles: boolean;
+};
+
+async function leerDatosGastos(
+  supabase: SupabaseClient,
+  filtros: FiltrosGastos,
+): Promise<DatosGastos> {
+  const [
+    contenedores,
+    items,
+    embarques,
+    cxpRes,
+    gastosRes,
+    pagos,
+    proveedores,
+    cuentas,
+  ] = await Promise.all([
+    leerContenedores(supabase),
+    leerItems(supabase),
+    leerEmbarques(supabase),
+    leerCxpGastosReporte(supabase),
+    leerGastosReporte(supabase),
+    leerPagosGastos(supabase),
+    leerProveedoresReporte(supabase),
+    listAccountsComplete(supabase),
+  ]);
+  const asientos = await cargarAsientosDeDocumentos(supabase, {
+    cxpIds: cxpRes.rows.map((b) => b.id),
+    pagoIds: pagos.map((p) => p.id),
+    gastoIds: gastosRes.rows.map((g) => g.id),
+  });
+  const cuentasGastos: CuentaGastos[] = cuentas.map((c) => ({
+    id: c.id,
+    code: c.code,
+    name: c.name,
+    type: c.type,
+    is_postable: Boolean(c.is_postable),
+  }));
+  return {
+    input: {
+      filtros,
+      cxp: cxpRes.rows,
+      gastos: gastosRes.rows,
+      pagos,
+      proveedores,
+      cuentas: cuentasGastos,
+      contenedores,
+      items,
+      embarques,
+      asientos,
+    },
+    cxpDisponibles: cxpRes.disponibles,
+    gastosDisponibles: gastosRes.disponibles,
+  };
+}
+
+function advertenciaDegradacionGastos(datos: DatosGastos): string | null {
+  if (datos.gastosDisponibles && datos.cxpDisponibles) return null;
+  return "Algunas columnas opcionales de liquidación o contenedor de gastos no existen en esta base: los gastos se leen sin ese vínculo y la deduplicación se aplica con lo disponible.";
+}
+
+/** Gastos por proveedor (resumen/detalle) con sesión y RLS. */
+export async function consultarGastosPorProveedor(
+  supabase: SupabaseClient,
+  filtros: FiltrosGastos,
+): Promise<ConsultaGastosReporte> {
+  const datos = await leerDatosGastos(supabase, filtros);
+  const resultado = calcularGastosPorProveedor(datos.input);
+  const aviso = advertenciaDegradacionGastos(datos);
+  if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
+  return { resultado, opciones: opcionesDeGastos(datos.input) };
+}
+
+/** Gastos por cuenta/categoría (resumen/detalle) con sesión y RLS. */
+export async function consultarGastosPorCuenta(
+  supabase: SupabaseClient,
+  filtros: FiltrosGastos,
+): Promise<ConsultaGastosReporte> {
+  const datos = await leerDatosGastos(supabase, filtros);
+  const resultado = calcularGastosPorCuenta(datos.input);
+  const aviso = advertenciaDegradacionGastos(datos);
+  if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
+  return { resultado, opciones: opcionesDeGastos(datos.input) };
+}

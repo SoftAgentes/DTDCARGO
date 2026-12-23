@@ -160,6 +160,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/946"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.9",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Ventas y gastos estilo QuickBooks en Reportes",
+          "descripcion": "El Módulo Reportes suma ventas por cliente, ingresos por cliente, ventas por producto/servicio, gastos por proveedor y gastos por cuenta/categoría con comparativos, filtros, CSV/PDF con marca y drill-down a factura, recibo, CxP, pago y asiento; Aging CxC y CxP quedan como entradas propias sin recalcular.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=ventas-cliente",
+          "pr": null
+        }
+      ]
     }
   ]
 }

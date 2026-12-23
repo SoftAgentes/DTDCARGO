@@ -18,17 +18,31 @@ import {
 const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "pl-contenedor": "pl-contenedor",
   aging: "aging",
+  "aging-cxc": "aging-cxc",
+  "aging-cxp": "aging-cxp",
   "estado-resultados": "pl",
   "balance-general": "balance",
   "balance-comprobacion": "comprobacion",
+  "ventas-cliente": "ventas-cliente",
+  "ingresos-cliente": "ingresos-cliente",
+  "ventas-producto": "ventas-producto",
+  "gastos-proveedor": "gastos-proveedor",
+  "gastos-cuenta": "gastos-cuenta",
 };
 
 const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   "pl-contenedor": "Abrir P&L por contenedor →",
   aging: "Abrir aging detallado →",
+  "aging-cxc": "Abrir Aging CxC →",
+  "aging-cxp": "Abrir Aging CxP →",
   pl: "Abrir estado de resultados →",
   balance: "Abrir balance general →",
   comprobacion: "Abrir balance de comprobación →",
+  "ventas-cliente": "Abrir ventas por cliente →",
+  "ingresos-cliente": "Abrir ingresos por cliente →",
+  "ventas-producto": "Abrir ventas por producto →",
+  "gastos-proveedor": "Abrir gastos por proveedor →",
+  "gastos-cuenta": "Abrir gastos por cuenta →",
 };
 
 function Tarjeta({
@@ -81,10 +95,11 @@ export function ModuloReportesView({ rep }: { rep: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
       <Aviso tono="info" compacto>
-        Módulo Reportes · Fases 1 y 2A: P&amp;L por contenedor, Aging CxC/CxP y estados
-        financieros base (estado de resultados, balance general y balance de comprobación)
-        con comparativos, drill-down a documento, asiento y mayor. Exporta CSV y PDF con
-        marca y filtros aplicados.
+        Módulo Reportes · Fases 1, 2A y 2B: P&amp;L por contenedor, Aging CxC/CxP,
+        estados financieros base y reportes de ventas y gastos (ventas por cliente,
+        ingresos por cliente, ventas por producto/servicio, gastos por proveedor y por
+        cuenta/categoría) con comparativos, drill-down a documento y asiento. Exporta
+        CSV y PDF con marca y filtros aplicados.
       </Aviso>
       {activo && (
         <Tarjeta
@@ -109,6 +124,8 @@ export function ModuloReportesView({ rep }: { rep: string }) {
           <li>Excluyen borradores, anulados y borrados, respetan RLS y el permiso de Reportes (solo quien ya ve dinero).</li>
           <li>Estado de resultados muestra aparte la cifra oficial de ingreso y su control contra la cuenta 4.5.</li>
           <li>El balance general presenta el resultado acumulado sin cierre contra la cuenta 3.4.</li>
+          <li>Ventas por cliente e ingresos usan base sin IVA e IVA informativo; los gastos separan causado (CxP), pagado y directo sin contar dos veces un gasto vinculado a CxP.</li>
+          <li>Aging CxC y Aging CxP tienen entradas propias que abren el mismo cálculo del Aging detallado por lado.</li>
         </ul>
       </Tarjeta>
       <Tarjeta eyebrow="Hoja de ruta" title="Fases siguientes del módulo">

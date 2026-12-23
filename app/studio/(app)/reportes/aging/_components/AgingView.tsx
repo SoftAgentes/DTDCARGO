@@ -211,20 +211,31 @@ function LadoAging({
 export function AgingView({
   resultado,
   opciones,
+  ladoVisible = null,
 }: {
   resultado: AgingResultado;
   opciones: OpcionesReporte;
+  ladoVisible?: "cxc" | "cxp" | null;
 }) {
   const f = resultado.filtros;
-  const csv = useMemo(() => buildAgingCsv(resultado, opciones), [resultado, opciones]);
-  const pdfHref = hrefExportPdf("/studio/reportes/aging/pdf", f);
+  const csv = useMemo(
+    () => buildAgingCsv(resultado, opciones, undefined, { lado: ladoVisible }),
+    [resultado, opciones, ladoVisible],
+  );
+  const pdfHref = hrefExportPdf(
+    "/studio/reportes/aging/pdf",
+    f,
+    ladoVisible ? { lado: ladoVisible } : undefined,
+  );
   const pdfCxc = hrefExportPdf("/studio/reportes/aging/pdf", f, { lado: "cxc" });
   const pdfCxp = hrefExportPdf("/studio/reportes/aging/pdf", f, { lado: "cxp" });
+  const esLado = ladoVisible !== null;
+  const repVolver = ladoVisible ? `aging-${ladoVisible}` : "aging";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)", minWidth: 0 }}>
       <Link
-        href="/studio/reportes?cat=mod&rep=aging"
+        href={`/studio/reportes?cat=mod&rep=${repVolver}`}
         className="studio-btn studio-btn-ghost studio-btn-sm"
         style={{ alignSelf: "flex-start" }}
       >
@@ -232,10 +243,17 @@ export function AgingView({
       </Link>
       <header>
         <span className="studio-eyebrow">Módulo Reportes · Fase 1 · Contabilidad operativa</span>
-        <h1 className="studio-display" style={{ margin: "var(--s-2) 0" }}>Aging CxC / CxP</h1>
+        <h1 className="studio-display" style={{ margin: "var(--s-2) 0" }}>
+          {ladoVisible === "cxc"
+            ? "Aging CxC (cuentas por cobrar)"
+            : ladoVisible === "cxp"
+              ? "Aging CxP (cuentas por pagar)"
+              : "Aging CxC / CxP"}
+        </h1>
         <p style={{ color: "var(--ink-soft)", margin: 0, maxWidth: "78ch" }}>
           Resumen y detalle por cliente y proveedor con tramos de antigüedad (al día, 1-30, 31-60,
           61-90 y 90+). Saldo y pagos calculados a la fecha de corte; sin borradores ni anulados.
+          {esLado && " Esta entrada muestra solo el lado elegido; el cálculo es el mismo del Aging detallado."}
         </p>
       </header>
 
@@ -260,8 +278,8 @@ export function AgingView({
         ))}
       </div>
 
-      <LadoAging lado={resultado.cxc} f={f} hrefPdf={pdfCxc} />
-      <LadoAging lado={resultado.cxp} f={f} hrefPdf={pdfCxp} />
+      {ladoVisible !== "cxp" && <LadoAging lado={resultado.cxc} f={f} hrefPdf={pdfCxc} />}
+      {ladoVisible !== "cxc" && <LadoAging lado={resultado.cxp} f={f} hrefPdf={pdfCxp} />}
 
       <p style={{ font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
         Drill-down: nombre o tramo → documentos y pagos → asiento contable → ficha de la factura,
