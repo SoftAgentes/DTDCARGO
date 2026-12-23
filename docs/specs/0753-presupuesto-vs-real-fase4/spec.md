@@ -143,9 +143,9 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 
 ### 1.5 Versión diaria y fuera de alcance
 
-- Versión diaria `2026.12.23.13` en `docs/actualizaciones/2026-12-23.json`
-  conservando `.1` a `.12` y su expectativa en
-  `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`.
+- **Versión diaria:** esta PR no modifica `docs/actualizaciones/` ni su prueba;
+  por instrucción de Dirección, la versión diaria la asigna Dirección al
+  integrar.
 - **Fuera de alcance**: integración QBO, cambios de RLS de lectura de dinero
   existentes, modificar fases previas (2A/2B/3A/3B/3C), P&L por contenedor,
   Aging, nómina e inventario. La migración no se aplica en producción: la
@@ -190,8 +190,6 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 | `app/studio/(app)/reportes/__tests__/presupuesto-acceso.test.tsx` | pruebas de acceso, validación y filtros normalizados del reporte y la captura |
 | `app/studio/(app)/reportes/_components/ReportesClient.tsx` | tab y contador de la categoría `mod` |
 | `app/studio/(app)/reportes/_components/ModuloReportesView.tsx` | tarjeta/enlace del reporte, enlace a captura y texto de reglas |
-| `docs/actualizaciones/2026-12-23.json` | versión diaria `2026.12.23.13` (conserva `.1` a `.12`) |
-| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectativa de `.13` sin alterar `.1` a `.12` |
 
 ## 4. Criterios de aceptación
 
@@ -216,8 +214,8 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
    RLS, acceso y 403, rutas PDF, CSV/PDF y estado vacío; lint, typecheck,
    `docs:check`, `sdd:check`, `governance:check`, `components:check` y gate de
    símbolos pendientes en verde.
-8. Versión diaria `2026.12.23.13` conservando `.1` a `.12`; una sola PR sin
-   merge ni publicación.
+8. No se toca `docs/actualizaciones/` (la versión diaria la asigna Dirección
+   al integrar); una sola PR sin merge ni publicación.
 
 ## 5. Gobernanza
 
