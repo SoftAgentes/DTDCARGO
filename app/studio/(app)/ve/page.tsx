@@ -17,6 +17,7 @@ import {
 } from "@/lib/studio/warehouse-ve-queries";
 import { AlmacenVeClient } from "./_components/AlmacenVeClient";
 import { VeKpis } from "./_components/VeKpis";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 
 export const metadata = { title: "Almacén VE" };
 
@@ -38,51 +39,32 @@ export default async function VePage({
 
   return (
     <div style={{ maxWidth: 1480 }}>
-      {/* Header */}
-      <div
-        style={{
-          marginBottom: "var(--s-6)",
-        }}
-      >
-        <span className="studio-eyebrow">Operación · Venezuela</span>
-        <h1
-          className="studio-display"
-          style={{
-            fontSize: 30,
-            margin: "8px 0 8px",
-            color: "var(--ink)",
-          }}
-        >
-          Almacén VE
-        </h1>
-        <p
-          style={{
-            font: "400 13px/1.4 var(--f-sans)",
-            color: "var(--ink-soft)",
-            margin: 0,
-            maxWidth: "72ch",
-          }}
-        >
-          Recepción de containers en puertos VE, trámites{" "}
-          <strong style={{ color: "var(--ink)" }}>aduana SENIAT</strong>,
-          desconsolidación y entrega DDP final con POD firmado.{" "}
-          <span style={{ color: "var(--ink-soft)" }}>
-            Cada operación se gestiona desde el menú{" "}
-            <code
-              style={{
-                font: "700 12px/1 var(--f-mono)",
-                color: "var(--ink)",
-                padding: "0 4px",
-                background: "var(--bg-elevated)",
-                borderRadius: "var(--r-xs)",
-              }}
-            >
-              ···
-            </code>{" "}
-            de cada embarque.
-          </span>
-        </p>
-      </div>
+      <EncabezadoPagina
+        eyebrow="Operación · Venezuela"
+        titulo="Almacén VE"
+        subtitulo={
+          <>
+            Recepción de containers en puertos VE, trámites{" "}
+            <strong style={{ color: "var(--ink)" }}>aduana SENIAT</strong>,
+            desconsolidación y entrega DDP final con POD firmado.{" "}
+            <span style={{ color: "var(--ink-soft)" }}>
+              Cada operación se gestiona desde el menú{" "}
+              <code
+                style={{
+                  font: "700 12px/1 var(--f-mono)",
+                  color: "var(--ink)",
+                  padding: "0 4px",
+                  background: "var(--bg-elevated)",
+                  borderRadius: "var(--r-xs)",
+                }}
+              >
+                ···
+              </code>{" "}
+              de cada embarque.
+            </span>
+          </>
+        }
+      />
 
       <VeKpis kpis={kpis} />
 

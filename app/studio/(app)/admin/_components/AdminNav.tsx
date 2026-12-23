@@ -146,9 +146,9 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
           <div
             style={{
               padding: "12px 14px 6px",
-              font: "700 9.5px/1 var(--f-sans)",
+              font: "700 var(--t-piso)/1 var(--f-sans)",
               color: "var(--ink-soft)",
-              letterSpacing: "0.16em",
+              letterSpacing: "0.12em",
               textTransform: "uppercase",
             }}
           >
