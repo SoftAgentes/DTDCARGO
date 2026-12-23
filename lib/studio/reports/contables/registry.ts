@@ -1,14 +1,16 @@
 /**
  * SDD-0736 · Registro de reportes contables del módulo.
  *
- * La Fase 1 publica P&L por contenedor y Aging CxC/CxP con drill-down. Las
- * fases siguientes (P&L general, balance, libro mayor y diario) reutilizan el
- * mismo motor puro (`types.ts`), las consultas (`queries.ts`), las
- * exportaciones (`export.ts`) y el PDF genérico (`lib/studio/pdf`).
+ * La Fase 1 publica P&L por contenedor y Aging CxC/CxP con drill-down. La
+ * Fase 2A (SDD-0748) publica estado de resultados del período, balance general
+ * y balance de comprobación. Las fases siguientes (libro mayor y diario)
+ * reutilizan el mismo motor puro (`types.ts` / `estados.ts`), las consultas
+ * (`queries.ts`), las exportaciones (`export.ts`) y el PDF genérico
+ * (`lib/studio/pdf`).
  */
 
 export type ReporteContableItem = {
-  id: "pl-contenedor" | "aging" | "pl" | "balance" | "libro-mayor" | "diario";
+  id: "pl-contenedor" | "aging" | "pl" | "balance" | "comprobacion" | "libro-mayor" | "diario";
   titulo: string;
   descripcion: string;
   categoria: "Contabilidad operativa" | "Estados financieros" | "Libros contables";
@@ -41,18 +43,32 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
   {
     id: "pl",
     titulo: "Estado de resultados (P&L) del período",
-    descripcion: "P&L contable con comparación y drill-down al libro mayor.",
+    descripcion:
+      "Detalle por cuenta con jerarquía, ingreso oficial contra 4.5, comparación y drill-down al mayor.",
     categoria: "Estados financieros",
     fase: 2,
-    estado: "planificado",
+    estado: "disponible",
+    href: "/studio/reportes/estado-resultados",
   },
   {
     id: "balance",
     titulo: "Balance general a una fecha",
-    descripcion: "Activo, pasivo y patrimonio con detalle por cuenta y variación.",
+    descripcion:
+      "Activo, pasivo, patrimonio y resultado acumulado con verificación, comparación y detalle por cuenta.",
     categoria: "Estados financieros",
     fase: 2,
-    estado: "planificado",
+    estado: "disponible",
+    href: "/studio/reportes/balance-general",
+  },
+  {
+    id: "comprobacion",
+    titulo: "Balance de comprobación al corte",
+    descripcion:
+      "Debe, haber y saldos por cuenta con cuadre, comparativo opcional y enlace al diario CSV.",
+    categoria: "Estados financieros",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/balance-comprobacion",
   },
   {
     id: "libro-mayor",

@@ -1,16 +1,35 @@
 "use client";
 
 /**
- * SDD-0736 · Vista de la categoría «Módulo Reportes» en la central.
- * Registra los reportes de la Fase 1 y enlaza a sus páginas propias con filtros
- * y drill-down. La estructura de cálculo/PDF vive en lib/studio/reports/contables
- * y se reutiliza en las fases siguientes.
+ * SDD-0736 / SDD-0748 · Vista de la categoría «Módulo Reportes» en la central.
+ * Registra los reportes disponibles de la Fase 1 (P&L por contenedor y Aging)
+ * y de la Fase 2A (estado de resultados, balance general y balance de
+ * comprobación) y enlaza a sus páginas propias con filtros y drill-down.
  */
 
 import Link from "next/link";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { REPORTES_CONTABLES } from "@/lib/studio/reports/contables/registry";
+import {
+  REPORTES_CONTABLES,
+  type ReporteContableItem,
+} from "@/lib/studio/reports/contables/registry";
+
+const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
+  "pl-contenedor": "pl-contenedor",
+  aging: "aging",
+  "estado-resultados": "pl",
+  "balance-general": "balance",
+  "balance-comprobacion": "comprobacion",
+};
+
+const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
+  "pl-contenedor": "Abrir P&L por contenedor →",
+  aging: "Abrir aging detallado →",
+  pl: "Abrir estado de resultados →",
+  balance: "Abrir balance general →",
+  comprobacion: "Abrir balance de comprobación →",
+};
 
 function Tarjeta({
   eyebrow,
@@ -55,47 +74,46 @@ function Tarjeta({
 }
 
 export function ModuloReportesView({ rep }: { rep: string }) {
-  const esAging = rep === "aging";
+  const idActivo = REP_A_ID[rep] ?? (rep as ReporteContableItem["id"]);
+  const activo = REPORTES_CONTABLES.find((r) => r.id === idActivo && r.estado === "disponible");
+  const planificados = REPORTES_CONTABLES.filter((r) => r.estado === "planificado");
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
       <Aviso tono="info" compacto>
-        Módulo Reportes · Fase 1: P&amp;L por contenedor y Aging CxC/CxP con drill-down a documento,
-        asiento y ficha de origen. Exporta CSV y PDF con marca y filtros aplicados.
+        Módulo Reportes · Fases 1 y 2A: P&amp;L por contenedor, Aging CxC/CxP y estados
+        financieros base (estado de resultados, balance general y balance de comprobación)
+        con comparativos, drill-down a documento, asiento y mayor. Exporta CSV y PDF con
+        marca y filtros aplicados.
       </Aviso>
-      {!esAging && (
-        <Tarjeta eyebrow="Contabilidad operativa" title="P&L por contenedor">
+      {activo && (
+        <Tarjeta
+          eyebrow={`${activo.categoria} · Fase ${activo.fase}`}
+          title={activo.titulo}
+        >
           <p style={{ margin: "0 0 var(--s-3)", color: "var(--ink-soft)", maxWidth: "72ch" }}>
-            Ingresos por facturas emitidas (base sin IVA, sin borradores ni anulados), costos por CxP,
-            gastos y costos manuales sin doble conteo, utilidad y margen por contenedor. El gasto
-            externo mensual se muestra aparte.
+            {activo.descripcion}
           </p>
-          <Link href="/studio/reportes/pl-contenedor" className="studio-btn studio-btn-primary studio-btn-sm">
-            Abrir P&amp;L por contenedor →
-          </Link>
-        </Tarjeta>
-      )}
-      {esAging && (
-        <Tarjeta eyebrow="Contabilidad operativa" title="Aging CxC / CxP detallado">
-          <p style={{ margin: "0 0 var(--s-3)", color: "var(--ink-soft)", maxWidth: "72ch" }}>
-            Resumen y detalle por cliente y proveedor con tramos al día, 1-30, 31-60, 61-90 y 90+.
-            Drill-down a factura o CxP, sus pagos, el asiento contable y la ficha de origen.
-          </p>
-          <Link href="/studio/reportes/aging" className="studio-btn studio-btn-primary studio-btn-sm">
-            Abrir aging detallado →
+          <Link
+            href={activo.href ?? "/studio/reportes"}
+            className="studio-btn studio-btn-primary studio-btn-sm"
+          >
+            {TEXTO_BOTON[activo.id] ?? "Abrir reporte →"}
           </Link>
         </Tarjeta>
       )}
       <Tarjeta eyebrow="Filtros y exportación" title="Cómo leer estos reportes">
         <ul style={{ margin: 0, paddingLeft: 18, color: "var(--ink-soft)", lineHeight: 1.6 }}>
-          <li>Período por rango de fechas con comparación contra el período anterior (variación en $ y %).</li>
-          <li>Filtros por cliente, contenedor y moneda; USD es canónico y VES/CNY piden tasa explícita.</li>
-          <li>Excluyen borradores y anulados, respetan RLS y el permiso de Reportes (solo quien ya ve dinero).</li>
-          <li>La estructura de cálculo y PDF es reutilizable para las fases siguientes.</li>
+          <li>Período o corte con comparación contra el período/corte anterior (variación en monto y %; sin % si la base es 0).</li>
+          <li>Moneda USD canónica; VES/CNY solo con tasa explícita mayor que 0.</li>
+          <li>Excluyen borradores, anulados y borrados, respetan RLS y el permiso de Reportes (solo quien ya ve dinero).</li>
+          <li>Estado de resultados muestra aparte la cifra oficial de ingreso y su control contra la cuenta 4.5.</li>
+          <li>El balance general presenta el resultado acumulado sin cierre contra la cuenta 3.4.</li>
         </ul>
       </Tarjeta>
       <Tarjeta eyebrow="Hoja de ruta" title="Fases siguientes del módulo">
         <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: "var(--s-2)" }}>
-          {REPORTES_CONTABLES.filter((r) => r.estado === "planificado").map((r) => (
+          {planificados.map((r) => (
             <li key={r.id} style={{ display: "flex", gap: "var(--s-2)", alignItems: "center", flexWrap: "wrap" }}>
               <Badge tone="neutral" size="xs">Fase {r.fase}</Badge>
               <strong>{r.titulo}</strong>

@@ -145,6 +145,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       ["Portal del cliente con mejor accesibilidad visual", "v2026.12.23.5", "#943", null],
       ["Accesibilidad visual y resiliencia de la app móvil", "v2026.12.23.6", "#944", null],
       ["Aviso compartido sin desborde en pantallas estrechas", "v2026.12.23.7", "#945", null],
+      ["Estados financieros base estilo QuickBooks en Reportes", "v2026.12.23.8", "#946", "/studio/reportes?cat=mod&rep=estado-resultados"],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");
