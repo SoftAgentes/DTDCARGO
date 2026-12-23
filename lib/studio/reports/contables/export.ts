@@ -9,7 +9,19 @@
 
 import { csvCell } from "../builder-types";
 import { reportFilename, rowsToCsv, type CsvValue, type ViewCsv } from "../export-csv";
+import { ACCT_TYPE_LABEL } from "@/lib/studio/account-types";
+import { enlaceDelDiario } from "@/lib/studio/accounting/libro-control";
+import { causaDelControlI2, CUENTA_VENTAS } from "@/lib/studio/accounting/ingreso-periodo";
 import type { ReporteContablePdfInput, ReportePdfSeccion } from "./pdf-types";
+import type {
+  BalanceComprobacionReporte,
+  BalanceGeneralReporte,
+  EstadoResultadosReporte,
+  FilaEstadoCuenta,
+  FiltrosBalance,
+  FiltrosComprobacion,
+  FiltrosPeriodo,
+} from "./estados";
 import {
   etiquetaTramo,
   filtrosAQuery,
@@ -27,6 +39,7 @@ import {
   type DocumentoAging,
   type DocumentoPyl,
   type FiltrosReporte,
+  type MonedaReporte,
   type OpcionFiltro,
   type OpcionesReporte,
   type PylResultado,
@@ -759,3 +772,691 @@ export function hrefAsientoFiltrado(
 
 export { hrefDocumento, filtrosAQuery };
 export type { DocumentoAging, OpcionFiltro };
+
+// ── SDD-0748 · Fase 2A: estados financieros base ───────────────
+
+function montoCsvMoneda(
+  usd: number | null | undefined,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): number | "" {
+  const v = montoEnMoneda(usd, moneda, tasa);
+  return v === null ? "" : v;
+}
+
+function valorMoneda(
+  usd: number | null | undefined,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): string {
+  return formatearMontoReporte(usd, moneda, tasa);
+}
+
+function pctFirmado(pct: number | null | undefined): string {
+  if (pct == null || !Number.isFinite(pct)) return "—";
+  return `${pct > 0 ? "+" : ""}${String(Math.round(pct * 100) / 100).replace(".", ",")} %`;
+}
+
+function signoMoneda(
+  v: Variacion | null | undefined,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): { usd: string; pct: string } {
+  if (!v) return { usd: "—", pct: "—" };
+  const abs = valorMoneda(Math.abs(v.delta), moneda, tasa);
+  const usd = v.delta > 0 ? `+${abs}` : v.delta < 0 ? `-${abs}` : abs;
+  return { usd, pct: pctFirmado(v.pct) };
+}
+
+function metaMoneda(moneda: MonedaReporte, tasa: number | null): { label: string; value: string }[] {
+  return [
+    { label: "Moneda", value: nombreMoneda(moneda) },
+    {
+      label: "Tasa explícita",
+      value:
+        moneda === "USD"
+          ? "No aplica (USD canónico)"
+          : `${tasa ?? "—"} ${moneda} por 1 USD`,
+    },
+  ];
+}
+
+function metaPeriodo(f: FiltrosPeriodo, rangoAnterior: { desde: string; hasta: string }): { label: string; value: string }[] {
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${rangoAnterior.desde} a ${rangoAnterior.hasta}` },
+    ...metaMoneda(f.moneda, f.tasa),
+  ];
+}
+
+function metaBalance(f: FiltrosBalance, etiquetaResultado: string): { label: string; value: string }[] {
+  return [
+    { label: "Corte", value: f.corte },
+    { label: "Corte comparativo", value: f.corteAnterior },
+    ...metaMoneda(f.moneda, f.tasa),
+    { label: "Resultado", value: etiquetaResultado },
+  ];
+}
+
+function metaComprobacion(f: FiltrosComprobacion, nota: string): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [
+    { label: "Corte", value: f.corte },
+  ];
+  if (f.comparar) out.push({ label: "Corte comparativo", value: f.comparar });
+  out.push(...metaMoneda(f.moneda, f.tasa));
+  out.push({ label: "Base", value: nota });
+  return out;
+}
+
+function csvMetaDesde(titulo: string, meta: { label: string; value: string }[], nota: string, avisos: readonly string[]): string[] {
+  const lineas: string[] = [
+    csvLinea([`${MARCA} — ${titulo}`]),
+    ...meta.map((m) => csvLinea([m.label, m.value])),
+    csvLinea(["Nota", nota]),
+  ];
+  for (const a of avisos) lineas.push(csvLinea(["Aviso", a]));
+  return lineas;
+}
+
+function filaCuentaCsv(r: FilaEstadoCuenta, moneda: MonedaReporte, tasa: number | null): CsvValue[] {
+  return [
+    r.code,
+    r.name,
+    r.tipoLabel,
+    r.nivel,
+    r.esGrupo ? "Sí" : "No",
+    montoCsvMoneda(r.montoDirectoUsd, moneda, tasa),
+    montoCsvMoneda(r.montoTotalUsd, moneda, tasa),
+    montoCsvMoneda(r.montoDirectoAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(r.montoTotalAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(r.variacion.delta, moneda, tasa),
+    r.variacion.pct ?? "",
+  ];
+}
+
+function headersCuentaCsv(moneda: MonedaReporte): string[] {
+  return [
+    "Cuenta",
+    "Nombre",
+    "Tipo",
+    "Nivel",
+    "Es grupo",
+    `Saldo directo (${moneda})`,
+    `Total con hijas (${moneda})`,
+    `Directo anterior (${moneda})`,
+    `Total anterior (${moneda})`,
+    `Variación (${moneda})`,
+    "Variación %",
+  ];
+}
+
+function filaCuentaPdf(
+  r: FilaEstadoCuenta,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): string[] {
+  const prefijo = r.nivel > 0 ? `${"— ".repeat(Math.min(r.nivel, 4))}` : "";
+  const v = signoMoneda(r.variacion, moneda, tasa);
+  return [
+    `${prefijo}${r.code}`,
+    r.name,
+    valorMoneda(r.montoActualUsd, moneda, tasa),
+    valorMoneda(r.montoAnteriorUsd, moneda, tasa),
+    v.usd,
+    v.pct,
+  ];
+}
+
+function seccionCuentasPdf(
+  titulo: string,
+  filas: readonly FilaEstadoCuenta[],
+  moneda: MonedaReporte,
+  tasa: number | null,
+  total: { actual: number; anterior: number; variacion: Variacion },
+): ReportePdfSeccion {
+  const v = signoMoneda(total.variacion, moneda, tasa);
+  return {
+    titulo,
+    columnas: [
+      { label: "Cuenta", width: 0.9 },
+      { label: "Nombre", width: 2.4 },
+      { label: `Saldo ${moneda}`, width: 1.1, align: "right" },
+      { label: "Anterior", width: 1.1, align: "right" },
+      { label: "Variación", width: 1.1, align: "right" },
+      { label: "%", width: 0.7, align: "right" },
+    ],
+    filas: filas.map((f) => filaCuentaPdf(f, moneda, tasa)),
+    totales: [
+      "Total",
+      "",
+      valorMoneda(total.actual, moneda, tasa),
+      valorMoneda(total.anterior, moneda, tasa),
+      v.usd,
+      v.pct,
+    ],
+    nota:
+      "Las cuentas grupo muestran su total con hijas; cada cuenta hoja muestra su saldo directo (saldo con rollup menos hijas).",
+  };
+}
+
+// ── Estado de resultados: CSV y PDF ────────────────────────────
+
+export function buildEstadoResultadosCsv(
+  resultado: EstadoResultadosReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const t = resultado.totales;
+  const ant = resultado.anterior;
+  const v = resultado.variaciones;
+  const ing = resultado.ingreso;
+  const control = resultado.controlIngreso;
+  const d = control.descripcion;
+
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Estado de resultados del período",
+      metaPeriodo(f, resultado.rangoAnterior),
+      "Estado de resultados calculado desde el mayor en USD funcional y expresado en la moneda elegida. La cifra oficial de ingreso y su control contra la cuenta 4.5 se muestran aparte, en USD.",
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["INGRESO OFICIAL DEL PERÍODO (USD)"]),
+    rowsToCsv(
+      ["Concepto", "Valor"],
+      [
+        ["Facturado sin IVA (total)", ing.facturado.total],
+        ["Facturado sin IVA (propio)", ing.facturado.propio],
+        ["Facturado sin IVA (terceros)", ing.facturado.terceros],
+        ["Facturas que suman", ing.facturas],
+        ["Facturas sin tasa (fuera de totales)", ing.sinConvertir],
+        ["Control contra cuenta 4.5", control.etiqueta],
+        [`Saldo mayor cuenta ${CUENTA_VENTAS} (asientos de factura, USD)`, ing.mayor?.ventas ?? ""],
+        ["Ingresos del mayor (USD)", ing.mayor?.ingresos ?? ""],
+        ["Otros ingresos del mayor (USD)", ing.mayor?.otrosIngresos ?? ""],
+        ["Ajuste documental por anulaciones (USD)", ing.ajusteAnulacionesUsd ?? ""],
+        ["Base comparada (USD)", ing.baseComparacionUsd ?? ""],
+        ["Diferencia base − mayor (USD)", ing.diferenciaUsd ?? ""],
+        ["Descripción del control", d.diferenciaTexto ?? ""],
+        ["Causa del control I2", causaDelControlI2(ing) ?? ""],
+      ],
+    ),
+    ...(resultado.ingresoAnterior
+      ? [
+          "",
+          rowsToCsv(
+            ["Concepto", "Valor"],
+            [
+              ["Facturado oficial período anterior (USD)", resultado.ingresoAnterior.facturado.total],
+              ["Facturas período anterior", resultado.ingresoAnterior.facturas],
+              ["Facturas sin tasa período anterior", resultado.ingresoAnterior.sinConvertir],
+            ],
+          ),
+        ]
+      : []),
+    ...(resultado.variacionIngresoOficial
+      ? [
+          "",
+          rowsToCsv(
+            ["Ingreso oficial", "Variación (USD)", "Variación %"],
+            [[
+              "Actual vs período anterior",
+              resultado.variacionIngresoOficial.delta,
+              resultado.variacionIngresoOficial.pct ?? "",
+            ]],
+          ),
+        ]
+      : []),
+    "",
+    csvLinea(["RESUMEN DEL ESTADO DE RESULTADOS"]),
+    rowsToCsv(
+      [
+        "Concepto",
+        `Actual (${f.moneda})`,
+        `Anterior (${f.moneda})`,
+        `Variación (${f.moneda})`,
+        "Variación %",
+      ],
+      [
+        ["Ingresos", montoCsvMoneda(t.ingresos, f.moneda, f.tasa), montoCsvMoneda(ant.ingresos, f.moneda, f.tasa), montoCsvMoneda(v.ingresos.delta, f.moneda, f.tasa), v.ingresos.pct ?? ""],
+        ["Costo de ventas", montoCsvMoneda(t.costoVentas, f.moneda, f.tasa), montoCsvMoneda(ant.costoVentas, f.moneda, f.tasa), montoCsvMoneda(v.costoVentas.delta, f.moneda, f.tasa), v.costoVentas.pct ?? ""],
+        ["Utilidad bruta", montoCsvMoneda(t.utilidadBruta, f.moneda, f.tasa), montoCsvMoneda(ant.utilidadBruta, f.moneda, f.tasa), montoCsvMoneda(v.utilidadBruta.delta, f.moneda, f.tasa), v.utilidadBruta.pct ?? ""],
+        ["Gastos operativos", montoCsvMoneda(t.gastosOperativos, f.moneda, f.tasa), montoCsvMoneda(ant.gastosOperativos, f.moneda, f.tasa), montoCsvMoneda(v.gastosOperativos.delta, f.moneda, f.tasa), v.gastosOperativos.pct ?? ""],
+        ["Utilidad neta", montoCsvMoneda(t.utilidadNeta, f.moneda, f.tasa), montoCsvMoneda(ant.utilidadNeta, f.moneda, f.tasa), montoCsvMoneda(v.utilidadNeta.delta, f.moneda, f.tasa), v.utilidadNeta.pct ?? ""],
+      ],
+    ),
+    "",
+    csvLinea(["INGRESOS POR CUENTA"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.ingresos.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+    "",
+    csvLinea(["COSTO DE VENTAS POR CUENTA"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.costoVentas.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+    "",
+    csvLinea(["GASTOS OPERATIVOS POR CUENTA"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.gastosOperativos.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+  ];
+  return {
+    filename: reportFilename("estado-resultados", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildEstadoResultadosPdf(
+  resultado: EstadoResultadosReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const t = resultado.totales;
+  const ant = resultado.anterior;
+  const v = resultado.variaciones;
+  const ing = resultado.ingreso;
+  const control = resultado.controlIngreso;
+  const d = control.descripcion;
+
+  const filasOficial: string[][] = [
+    ["Facturado sin IVA (total, USD)", valorMoneda(ing.facturado.total, "USD", null)],
+    ["Facturado sin IVA (propio, USD)", valorMoneda(ing.facturado.propio, "USD", null)],
+    ["Facturado sin IVA (terceros, USD)", valorMoneda(ing.facturado.terceros, "USD", null)],
+    ["Facturas que suman", String(ing.facturas)],
+    ["Facturas sin tasa (fuera de totales)", String(ing.sinConvertir)],
+    ["Control contra cuenta 4.5", control.etiqueta],
+    [`Saldo mayor cuenta ${CUENTA_VENTAS} (USD)`, valorMoneda(ing.mayor?.ventas ?? null, "USD", null)],
+    ["Ingresos del mayor (USD)", valorMoneda(ing.mayor?.ingresos ?? null, "USD", null)],
+    ["Otros ingresos del mayor (USD)", valorMoneda(ing.mayor?.otrosIngresos ?? null, "USD", null)],
+    ["Ajuste documental por anulaciones (USD)", valorMoneda(ing.ajusteAnulacionesUsd, "USD", null)],
+    ["Base comparada (USD)", valorMoneda(ing.baseComparacionUsd, "USD", null)],
+    ["Diferencia base − mayor (USD)", valorMoneda(ing.diferenciaUsd, "USD", null)],
+  ];
+  if (d.diferenciaTexto) filasOficial.push(["Descripción del control", d.diferenciaTexto]);
+  const causa = causaDelControlI2(ing);
+  if (causa) filasOficial.push(["Causa del control I2", causa]);
+  if (resultado.ingresoAnterior) {
+    filasOficial.push([
+      "Facturado oficial período anterior (USD)",
+      valorMoneda(resultado.ingresoAnterior.facturado.total, "USD", null),
+    ]);
+  }
+  if (resultado.variacionIngresoOficial) {
+    const sv = signoMoneda(resultado.variacionIngresoOficial, "USD", null);
+    filasOficial.push([
+      "Variación del ingreso oficial vs período anterior",
+      `${sv.usd} (${sv.pct})`,
+    ]);
+  }
+
+  const seccionResumen: ReportePdfSeccion = {
+    titulo: "Resumen del estado de resultados (desde el mayor)",
+    columnas: [
+      { label: "Concepto", width: 1.8 },
+      { label: `Actual ${f.moneda}`, width: 1.2, align: "right" },
+      { label: "Anterior", width: 1.2, align: "right" },
+      { label: "Variación", width: 1.2, align: "right" },
+      { label: "%", width: 0.7, align: "right" },
+    ],
+    filas: [
+      ["Ingresos", "ingresos"],
+      ["Costo de ventas", "costoVentas"],
+      ["Utilidad bruta", "utilidadBruta"],
+      ["Gastos operativos", "gastosOperativos"],
+      ["Utilidad neta", "utilidadNeta"],
+    ].map(([label, key]) => {
+      const k = key as keyof typeof t;
+      const sv = signoMoneda(v[k], f.moneda, f.tasa);
+      return [
+        label,
+        valorMoneda(t[k], f.moneda, f.tasa),
+        valorMoneda(ant[k], f.moneda, f.tasa),
+        sv.usd,
+        sv.pct,
+      ];
+    }),
+  };
+
+  return {
+    titulo: "Estado de resultados del período",
+    subtitulo: `Detalle por cuenta desde el mayor · ${f.moneda} · cifra oficial de ingreso en USD`,
+    generadoEl,
+    filtros: metaPeriodo(f, resultado.rangoAnterior),
+    avisos: [
+      ...resultado.advertencias,
+      "El estado de resultados sale del mayor en USD funcional y se expresa en la moneda elegida; la cifra oficial de ingreso y su control contra la cuenta 4.5 se muestran en USD y no se reemplazan por el mayor.",
+    ],
+    secciones: [
+      {
+        titulo: "Ingreso oficial del período (USD) — control contra cuenta 4.5",
+        columnas: [
+          { label: "Concepto", width: 2.2 },
+          { label: "Valor", width: 2.8 },
+        ],
+        filas: filasOficial,
+      },
+      seccionResumen,
+      seccionCuentasPdf("Ingresos por cuenta", resultado.ingresos, f.moneda, f.tasa, {
+        actual: t.ingresos,
+        anterior: ant.ingresos,
+        variacion: v.ingresos,
+      }),
+      seccionCuentasPdf("Costo de ventas por cuenta", resultado.costoVentas, f.moneda, f.tasa, {
+        actual: t.costoVentas,
+        anterior: ant.costoVentas,
+        variacion: v.costoVentas,
+      }),
+      seccionCuentasPdf("Gastos operativos por cuenta", resultado.gastosOperativos, f.moneda, f.tasa, {
+        actual: t.gastosOperativos,
+        anterior: ant.gastosOperativos,
+        variacion: v.gastosOperativos,
+      }),
+    ],
+  };
+}
+
+// ── Balance general: CSV y PDF ─────────────────────────────────
+
+export function buildBalanceGeneralCsv(
+  resultado: BalanceGeneralReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const e = resultado.ecuacion;
+  const t = resultado.totales;
+  const ant = resultado.anterior;
+  const comp = resultado.comparativo;
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Balance general a una fecha",
+      metaBalance(f, resultado.etiquetaResultado),
+      `${resultado.notaResultado} Saldos en USD funcional convertidos a la moneda elegida.`,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["VERIFICACIÓN A = P + PT + R"]),
+    rowsToCsv(
+      ["Concepto", `Actual (${f.moneda})`, `Anterior (${f.moneda})`, `Variación (${f.moneda})`, "Variación %"],
+      [
+        ["Activo", montoCsvMoneda(t.assets, f.moneda, f.tasa), montoCsvMoneda(ant.assets, f.moneda, f.tasa), montoCsvMoneda(comp.activos.delta, f.moneda, f.tasa), comp.activos.pct ?? ""],
+        ["Pasivo", montoCsvMoneda(t.liabilities, f.moneda, f.tasa), montoCsvMoneda(ant.liabilities, f.moneda, f.tasa), montoCsvMoneda(comp.pasivos.delta, f.moneda, f.tasa), comp.pasivos.pct ?? ""],
+        ["Patrimonio", montoCsvMoneda(t.equity, f.moneda, f.tasa), montoCsvMoneda(ant.equity, f.moneda, f.tasa), montoCsvMoneda(comp.patrimonio.delta, f.moneda, f.tasa), comp.patrimonio.pct ?? ""],
+        [resultado.etiquetaResultado, montoCsvMoneda(t.netIncome, f.moneda, f.tasa), montoCsvMoneda(ant.netIncome, f.moneda, f.tasa), montoCsvMoneda(comp.resultadoAcumulado.delta, f.moneda, f.tasa), comp.resultadoAcumulado.pct ?? ""],
+        ["Pasivo + Patrimonio + Resultado", montoCsvMoneda(e.totalDerecho, f.moneda, f.tasa), montoCsvMoneda(totalDerechoBalance(ant), f.moneda, f.tasa), montoCsvMoneda(comp.totalDerecho.delta, f.moneda, f.tasa), comp.totalDerecho.pct ?? ""],
+        ["Diferencia Activo − derecho", montoCsvMoneda(e.diferencia, f.moneda, f.tasa), montoCsvMoneda(ant.difference, f.moneda, f.tasa), "", ""],
+      ],
+    ),
+    csvLinea(["Estado del cuadre", e.cuadra ? "Cuadra" : "Descuadre"]),
+    "",
+    csvLinea(["ACTIVO"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.activos.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+    "",
+    csvLinea(["PASIVO"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.pasivos.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+    "",
+    csvLinea(["PATRIMONIO"]),
+    rowsToCsv(headersCuentaCsv(f.moneda), resultado.patrimonio.map((r) => filaCuentaCsv(r, f.moneda, f.tasa))),
+  ];
+  return {
+    filename: reportFilename("balance-general", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+function totalDerechoBalance(b: { liabilities: number; equity: number; netIncome: number }): number {
+  return Math.round((b.liabilities + b.equity + b.netIncome + Number.EPSILON) * 100) / 100;
+}
+
+export function buildBalanceGeneralPdf(
+  resultado: BalanceGeneralReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const e = resultado.ecuacion;
+  const t = resultado.totales;
+  const ant = resultado.anterior;
+  const comp = resultado.comparativo;
+
+  const filaResumen = (
+    label: string,
+    actual: number,
+    anterior: number,
+    v: Variacion,
+  ): string[] => {
+    const sv = signoMoneda(v, f.moneda, f.tasa);
+    return [
+      label,
+      valorMoneda(actual, f.moneda, f.tasa),
+      valorMoneda(anterior, f.moneda, f.tasa),
+      sv.usd,
+      sv.pct,
+    ];
+  };
+
+  return {
+    titulo: "Balance general a una fecha",
+    subtitulo: `Activo, Pasivo, Patrimonio y resultado acumulado sin cierre contra 3.4 · ${f.moneda}`,
+    generadoEl,
+    filtros: metaBalance(f, resultado.etiquetaResultado),
+    avisos: [
+      ...resultado.advertencias,
+      resultado.notaResultado,
+    ],
+    secciones: [
+      {
+        titulo: "Verificación A = P + PT + R",
+        columnas: [
+          { label: "Concepto", width: 2.1 },
+          { label: `Actual ${f.moneda}`, width: 1.2, align: "right" },
+          { label: "Anterior", width: 1.2, align: "right" },
+          { label: "Variación", width: 1.2, align: "right" },
+          { label: "%", width: 0.7, align: "right" },
+        ],
+        filas: [
+          filaResumen("Activo", t.assets, ant.assets, comp.activos),
+          filaResumen("Pasivo", t.liabilities, ant.liabilities, comp.pasivos),
+          filaResumen("Patrimonio", t.equity, ant.equity, comp.patrimonio),
+          filaResumen(resultado.etiquetaResultado, t.netIncome, ant.netIncome, comp.resultadoAcumulado),
+          filaResumen(
+            "Pasivo + Patrimonio + Resultado",
+            e.totalDerecho,
+            totalDerechoBalance(ant),
+            comp.totalDerecho,
+          ),
+        ],
+        totales: [
+          e.cuadra ? "Cuadra: A = P + PT + R" : "Descuadre",
+          valorMoneda(e.diferencia, f.moneda, f.tasa),
+          "",
+          "",
+          "",
+        ],
+        nota: "El resultado acumulado no se cierra contra la cuenta 3.4; se muestra como resultado del ejercicio acumulado.",
+      },
+      seccionCuentasPdf("Activo", resultado.activos, f.moneda, f.tasa, {
+        actual: t.assets,
+        anterior: ant.assets,
+        variacion: comp.activos,
+      }),
+      seccionCuentasPdf("Pasivo", resultado.pasivos, f.moneda, f.tasa, {
+        actual: t.liabilities,
+        anterior: ant.liabilities,
+        variacion: comp.pasivos,
+      }),
+      seccionCuentasPdf("Patrimonio", resultado.patrimonio, f.moneda, f.tasa, {
+        actual: t.equity,
+        anterior: ant.equity,
+        variacion: comp.patrimonio,
+      }),
+    ],
+  };
+}
+
+// ── Balance de comprobación: CSV y PDF ─────────────────────────
+
+export function buildBalanceComprobacionCsv(
+  resultado: BalanceComprobacionReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const comparar = resultado.comparar;
+  const headers = [
+    "Cuenta",
+    "Nombre",
+    "Tipo",
+    "Debe",
+    "Haber",
+    "Saldo deudor",
+    "Saldo acreedor",
+    "Saldo neto",
+    ...(comparar
+      ? [
+          "Debe anterior",
+          "Haber anterior",
+          "Saldo deudor anterior",
+          "Saldo acreedor anterior",
+          "Saldo neto anterior",
+          "Variación saldo neto",
+          "Variación %",
+        ]
+      : []),
+  ];
+  const fila = (r: (typeof resultado.filas)[number]): CsvValue[] => [
+    r.code,
+    r.name,
+    ACCT_TYPE_LABEL[r.type] ?? r.type,
+    montoCsvMoneda(r.debe, f.moneda, f.tasa),
+    montoCsvMoneda(r.haber, f.moneda, f.tasa),
+    montoCsvMoneda(r.saldoDeudor, f.moneda, f.tasa),
+    montoCsvMoneda(r.saldoAcreedor, f.moneda, f.tasa),
+    montoCsvMoneda(r.saldoNeto, f.moneda, f.tasa),
+    ...(comparar
+      ? [
+          montoCsvMoneda(r.anterior?.debe ?? 0, f.moneda, f.tasa),
+          montoCsvMoneda(r.anterior?.haber ?? 0, f.moneda, f.tasa),
+          montoCsvMoneda(r.anterior?.saldoDeudor ?? 0, f.moneda, f.tasa),
+          montoCsvMoneda(r.anterior?.saldoAcreedor ?? 0, f.moneda, f.tasa),
+          montoCsvMoneda(r.anterior?.saldoNeto ?? 0, f.moneda, f.tasa),
+          montoCsvMoneda(r.variacionSaldoNeto?.delta ?? 0, f.moneda, f.tasa),
+          r.variacionSaldoNeto?.pct ?? "",
+        ]
+      : []),
+  ];
+  const filas: CsvValue[][] = resultado.filas.map(fila);
+  const filaTotal: CsvValue[] = [
+    "TOTAL",
+    `${resultado.cantidadFilas} cuenta(s) con movimiento`,
+    "",
+    montoCsvMoneda(resultado.totalDebe, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalHaber, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalDeudor, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalAcreedor, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.saldoNeto, f.moneda, f.tasa),
+    ...(comparar && resultado.anterior
+      ? [
+          montoCsvMoneda(resultado.anterior.debe, f.moneda, f.tasa),
+          montoCsvMoneda(resultado.anterior.haber, f.moneda, f.tasa),
+          montoCsvMoneda(resultado.anterior.saldoDeudor, f.moneda, f.tasa),
+          montoCsvMoneda(resultado.anterior.saldoAcreedor, f.moneda, f.tasa),
+          montoCsvMoneda(resultado.anterior.saldoNeto, f.moneda, f.tasa),
+          montoCsvMoneda(resultado.variacionTotales?.saldoNeto.delta ?? 0, f.moneda, f.tasa),
+          resultado.variacionTotales?.saldoNeto.pct ?? "",
+        ]
+      : []),
+  ];
+  filas.push(filaTotal);
+
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Balance de comprobación al corte",
+      metaComprobacion(f, resultado.notaCuentasResultado),
+      `Saldos en USD funcional convertidos a la moneda elegida. ${resultado.notaCuentasResultado} Diario CSV hasta el corte: ${enlaceDelDiario({ to: resultado.corte })}`,
+      resultado.advertencias,
+    ),
+    csvLinea(["Cuadre", resultado.cuadra ? "Cuadra" : "Descuadre"]),
+    csvLinea(["Diferencia Debe − Haber", montoCsvMoneda(resultado.diferencia, f.moneda, f.tasa)]),
+    csvLinea(["Filas exportadas", resultado.cantidadFilas]),
+    "",
+    rowsToCsv(headers, filas),
+  ];
+  return {
+    filename: reportFilename(`balance-comprobacion-${resultado.corte}`, hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildBalanceComprobacionPdf(
+  resultado: BalanceComprobacionReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const comparar = resultado.comparar;
+  const columnas: ReportePdfSeccion["columnas"] = [
+    { label: "Cuenta", width: 0.8 },
+    { label: "Nombre", width: 2.3 },
+    { label: `Debe ${f.moneda}`, width: 1, align: "right" },
+    { label: "Haber", width: 1, align: "right" },
+    { label: "Saldo deudor", width: 1, align: "right" },
+    { label: "Saldo acreedor", width: 1, align: "right" },
+    ...(comparar
+      ? [
+          { label: "Saldo neto ant.", width: 1, align: "right" as const },
+          { label: "Var. neto", width: 1, align: "right" as const },
+          { label: "%", width: 0.6, align: "right" as const },
+        ]
+      : []),
+  ];
+  const fila = (r: (typeof resultado.filas)[number]): string[] => {
+    const sv = signoMoneda(r.variacionSaldoNeto, f.moneda, f.tasa);
+    return [
+      r.code,
+      r.name,
+      valorMoneda(r.debe, f.moneda, f.tasa),
+      valorMoneda(r.haber, f.moneda, f.tasa),
+      r.saldoDeudor ? valorMoneda(r.saldoDeudor, f.moneda, f.tasa) : "—",
+      r.saldoAcreedor ? valorMoneda(r.saldoAcreedor, f.moneda, f.tasa) : "—",
+      ...(comparar
+        ? [
+            valorMoneda(r.anterior?.saldoNeto ?? 0, f.moneda, f.tasa),
+            sv.usd,
+            sv.pct,
+          ]
+        : []),
+    ];
+  };
+  const svTotal = signoMoneda(resultado.variacionTotales?.saldoNeto, f.moneda, f.tasa);
+  const totales = [
+    "Totales",
+    `${resultado.cantidadFilas} cuenta(s) con movimiento`,
+    valorMoneda(resultado.totalDebe, f.moneda, f.tasa),
+    valorMoneda(resultado.totalHaber, f.moneda, f.tasa),
+    valorMoneda(resultado.totalDeudor, f.moneda, f.tasa),
+    valorMoneda(resultado.totalAcreedor, f.moneda, f.tasa),
+    ...(comparar
+      ? [
+          valorMoneda(resultado.anterior?.saldoNeto ?? 0, f.moneda, f.tasa),
+          svTotal.usd,
+          svTotal.pct,
+        ]
+      : []),
+  ];
+
+  return {
+    titulo: "Balance de comprobación al corte",
+    subtitulo: `Movimientos acumulados por cuenta hasta el corte, antes del cierre · ${f.moneda}`,
+    generadoEl,
+    filtros: [
+      ...metaComprobacion(f, resultado.notaCuentasResultado),
+      { label: "Diario CSV hasta el corte", value: enlaceDelDiario({ to: resultado.corte }) },
+    ],
+    avisos: [
+      ...resultado.advertencias,
+      `${resultado.cuadra ? "Cuadra" : "Descuadre"}: Debe − Haber = ${valorMoneda(resultado.diferencia, f.moneda, f.tasa)}.`,
+      `${resultado.cantidadFilas} cuenta(s) con movimiento; no se recortan filas en la exportación.`,
+    ],
+    secciones: [
+      {
+        titulo: "Balance de comprobación por cuenta",
+        columnas,
+        filas: resultado.filas.map(fila),
+        totales,
+        nota: resultado.notaCuentasResultado,
+      },
+    ],
+  };
+}

@@ -97,10 +97,14 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "margin-client", label: "Margen por cliente" },
     { value: "cost-cbm", label: "Costo por CBM" },
   ],
-  // SDD-0736: módulo Reportes Fase 1 (páginas propias con filtros y drill-down).
+  // SDD-0736 / SDD-0748: módulo Reportes Fase 1 y Fase 2A (páginas propias
+  // con filtros y drill-down).
   mod: [
     { value: "pl-contenedor", label: "P&L por contenedor" },
     { value: "aging", label: "Aging CxC/CxP detallado" },
+    { value: "estado-resultados", label: "Estado de resultados" },
+    { value: "balance-general", label: "Balance general" },
+    { value: "balance-comprobacion", label: "Balance de comprobación" },
   ],
 };
 
@@ -116,7 +120,7 @@ const CATEGORIES: {
   { id: "con", label: "Contables & financieros", count: 4, slice: null },
   { id: "build", label: "Constructor", count: 2, slice: null },
   { id: "mix", label: "Combinados", count: 3, slice: null },
-  { id: "mod", label: "Módulo Reportes", count: 2, slice: null },
+  { id: "mod", label: "Módulo Reportes", count: 5, slice: null },
 ];
 
 const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
