@@ -87,7 +87,7 @@ export default function ContactoPage() {
           />
         </section>
 
-        <section className="wrap" style={{ padding: "clamp(40px, 6vw, 56px) 0 0" }}>
+        <section className="wrap" style={{ paddingTop: "clamp(40px, 6vw, 56px)" }}>
           {/* ── Canales directos (datos desde CONTACT) ── */}
           <div className="cx-inline-channels">
             <Channel

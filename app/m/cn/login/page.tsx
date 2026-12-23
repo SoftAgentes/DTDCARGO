@@ -279,7 +279,7 @@ export default function OperarioLoginPage() {
           <div
             style={{
               font: "500 12px/1 var(--f-sans)",
-              color: "var(--ink-inv-mute)",
+              color: "var(--ink-side-soft)",
             }}
           >
             {t(lang, "Verificando…", "验证中…")}
@@ -292,7 +292,7 @@ export default function OperarioLoginPage() {
         style={{
           textAlign: "center",
           font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-inv-mute)",
+          color: "var(--ink-side-soft)",
         }}
       >
         {t(lang, "Wang Hua · 王华 · YIW-A1", "Wang Hua · 王华 · YIW-A1")}
@@ -388,7 +388,7 @@ function LangSwitch({
               padding: "6px 12px",
               borderRadius: "var(--r-sm)",
               background: active ? "var(--surface-sel)" : "transparent",
-              color: active ? "var(--ink-side-strong)" : "var(--ink-side-soft)",
+              color: active ? "var(--ink-side-strong)" : "var(--ink-side)",
               border: 0,
               font: `700 12px/1 ${
                 o.cn ? '"Noto Sans SC", var(--f-sans)' : "var(--f-sans)"

@@ -132,7 +132,7 @@ export default function NosotrosPage() {
           <div className="wrap">
             <span className="eyebrow">Por qué existimos</span>
             <h2 className="h-section mt-4 max-w-[22ch]">
-              Que importar de China deje de ser caro, lento y arriesgado.
+              Qué importar de China deje de ser caro, lento y arriesgado.
             </h2>
             <p className="lead mt-6 max-w-[62ch]">
               No tiene por qué serlo. Existimos para que cualquier comercio o

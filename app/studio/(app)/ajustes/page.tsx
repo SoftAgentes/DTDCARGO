@@ -6,10 +6,11 @@
  * alertas de Telegram, agentes, rutas…). Esta ruta no está enlazada desde
  * ningún lado y se mantiene sólo para no romper un link viejo.
  *
- * Refactor visual: eyebrow con guión + H1 30px + spacing rítmico 8/12/32.
+ * Presentación con el encabezado y los tokens compartidos (SDD-0742).
  */
 
 import Link from "next/link";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 
 export const metadata = {
   title: "Ajustes",
@@ -18,27 +19,25 @@ export const metadata = {
 export default function AjustesPage() {
   return (
     <div style={{ maxWidth: 800 }}>
-      <span className="studio-eyebrow">Configuración</span>
-      <h1
-        className="studio-display"
-        style={{ fontSize: 30, margin: "8px 0 32px", color: "var(--ink)" }}
-      >
-        Ajustes.
-      </h1>
+      <EncabezadoPagina eyebrow="Configuración" titulo="Ajustes." />
 
       <div
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
-          borderRadius: 10,
-          padding: 28,
+          borderRadius: "var(--r-lg)",
+          padding: "var(--s-6)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: "var(--s-4)",
         }}
       >
         <p
           style={{
-            font: "400 14px/1.6 var(--f-sans)",
+            font: "400 var(--t-cuerpo)/1.6 var(--f-sans)",
             color: "var(--ink-soft)",
-            margin: "0 0 12px",
+            margin: 0,
           }}
         >
           La configuración del tenant vive en Administración: datos de la empresa,
@@ -47,11 +46,8 @@ export default function AjustesPage() {
         </p>
         <Link
           href="/studio/admin"
-          style={{
-            font: "600 14px/1.4 var(--f-sans)",
-            color: "var(--accion-text)",
-            textDecoration: "underline",
-          }}
+          className="studio-btn studio-btn-primary studio-btn-sm"
+          style={{ textDecoration: "none" }}
         >
           Ir a Administración &rarr;
         </Link>

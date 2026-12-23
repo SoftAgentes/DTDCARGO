@@ -53,8 +53,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Sin maximumScale/userScalable: bloquear el zoom impide cumplir WCAG 1.4.4
+  // (redimensionar texto) en la PWA del operario.
   themeColor: "#0F1E3D",
   viewportFit: "cover",
 };

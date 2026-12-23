@@ -38,6 +38,7 @@ import {
 import type { UserActionState } from "@/lib/studio/user-types";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { Badge } from "@/app/studio/_components/ui/Badge";
 import type { DiaActualizacionesAgrupado } from "@/lib/studio/actualizaciones/types";
 import { EntradaPractica } from "./EntradaPractica";
 import { UltimasActualizaciones } from "./UltimasActualizaciones";
@@ -111,7 +112,7 @@ export function ProfileModal({
         role="tablist"
         aria-label="Secciones del perfil"
         className="studio-tabs"
-        style={{ margin: "0 22px" }}
+        style={{ margin: "0 22px", maxWidth: "calc(100% - 44px)" }}
         onKeyDown={onTabKeyDown}
       >
         {PROFILE_TABS.map((t) => {
@@ -499,8 +500,9 @@ function PrefsTabContent({
       style={{ display: "flex", flexDirection: "column", gap: 14 }}
     >
       <div>
-        <label className="studio-label">Idioma</label>
+        <label className="studio-label" htmlFor="pm-locale">Idioma</label>
         <select
+          id="pm-locale"
           name="locale"
           value={locale}
           onChange={(e) => setLocale(e.target.value)}
@@ -541,12 +543,13 @@ function PrefsTabContent({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
             gap: 10,
           }}
         >
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: "1 1 180px" }}>
             <div style={{ font: "600 12.5px/1.2 var(--f-sans)", color: "var(--ink)" }}>
               HQ operativa (GPS)
             </div>
@@ -561,7 +564,7 @@ function PrefsTabContent({
               &quot;Cerca de ti&quot; del Mobile ERP en escritorio o sin permiso.
             </div>
           </div>
-          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, flexShrink: 0 }}>
             <button
               type="button"
               onClick={captureGps}
@@ -585,7 +588,7 @@ function PrefsTabContent({
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
           <div>
             <label
               className="studio-label"
@@ -839,7 +842,7 @@ function PrefsTabContent({
 // ─────────────────────────────────────────────────────────────
 
 const NOTIF_SUBLABEL: CSSProperties = {
-  font: "700 10px/1 var(--f-sans)",
+  font: "700 var(--t-piso)/1 var(--f-sans)",
   letterSpacing: "0.1em",
   textTransform: "uppercase",
   // --ink-soft (no --ink-mute): pasa WCAG AA sobre --bg-elevated y espeja el
@@ -1242,22 +1245,9 @@ function TelegramSection({
             Recibí los mismos avisos que por email, en tu chat de Telegram.
           </div>
         </div>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            height: 20,
-            padding: "0 8px",
-            background: linked ? "var(--success-bg)" : "var(--bg-base)",
-            color: linked ? "var(--success)" : "var(--ink-soft)",
-            borderRadius: 4,
-            fontSize: 11,
-            fontWeight: 700,
-            lineHeight: 1,
-          }}
-        >
+        <Badge tone={linked ? "success" : "neutral"} size="sm">
           {linked ? "conectado" : "no conectado"}
-        </span>
+        </Badge>
       </div>
 
       {linked && username && (
@@ -1360,57 +1350,20 @@ function TelegramSection({
 }
 
 function PushStatusBadge({ status }: { status: PushStatus }) {
-  const config: Record<PushStatus, { label: string; bg: string; fg: string }> = {
-    loading: { label: "…", bg: "var(--bg-base)", fg: "var(--ink-soft)" },
-    unsupported: {
-      label: "no soportado",
-      bg: "var(--bg-base)",
-      fg: "var(--ink-soft)",
-    },
-    blocked: {
-      label: "bloqueado",
-      bg: "var(--warning-bg, #FBF1DF)",
-      fg: "var(--warning, #B8893A)",
-    },
-    off: {
-      label: "inactivo",
-      bg: "var(--bg-base)",
-      fg: "var(--ink-soft)",
-    },
-    on: {
-      label: "activo",
-      bg: "var(--success-bg, #E5F4ED)",
-      fg: "var(--success, #1F8A5B)",
-    },
-    pending: {
-      label: "…",
-      bg: "var(--bg-base)",
-      fg: "var(--ink-soft)",
-    },
-    error: {
-      label: "error",
-      bg: "var(--danger-bg, #FCEDED)",
-      fg: "var(--danger, #A8323E)",
-    },
+  const config: Record<PushStatus, { label: string; tone: "neutral" | "success" | "warning" | "danger" }> = {
+    loading: { label: "…", tone: "neutral" },
+    unsupported: { label: "no soportado", tone: "neutral" },
+    blocked: { label: "bloqueado", tone: "warning" },
+    off: { label: "inactivo", tone: "neutral" },
+    on: { label: "activo", tone: "success" },
+    pending: { label: "…", tone: "neutral" },
+    error: { label: "error", tone: "danger" },
   };
   const c = config[status];
   return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        height: 20,
-        padding: "0 8px",
-        background: c.bg,
-        color: c.fg,
-        borderRadius: 4,
-        fontSize: 11,
-        fontWeight: 700,
-        lineHeight: 1,
-      }}
-    >
+    <Badge tone={c.tone} size="sm">
       {c.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -1454,11 +1407,14 @@ export function ModalShell({
         position: "fixed",
         inset: 0,
         background: "var(--scrim)",
+        backdropFilter: "var(--scrim-blur)",
+        WebkitBackdropFilter: "var(--scrim-blur)",
         zIndex: 100,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 20,
+        overscrollBehavior: "contain",
       }}
     >
       <div
@@ -1473,8 +1429,9 @@ export function ModalShell({
           maxWidth: width,
           maxHeight: "92dvh",
           overflowY: "auto",
+          overscrollBehavior: "contain",
           background: "var(--bg-surface)",
-          borderRadius: "var(--r-md)",
+          borderRadius: "var(--r-lg)",
           boxShadow: "var(--shadow-pop)",
         }}
       >
@@ -1530,6 +1487,11 @@ function Field({
   disabled?: boolean;
   hint?: string;
 }) {
+  const errorId = `pm-${name}-error`;
+  const hintId = `pm-${name}-hint`;
+  const describedBy = [hint && !error ? hintId : null, error ? errorId : null]
+    .filter(Boolean)
+    .join(" ") || undefined;
   return (
     <div>
       <label
@@ -1555,12 +1517,15 @@ function Field({
               : "off"
         }
         className="studio-input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
         style={error ? { borderColor: "var(--danger)" } : undefined}
       />
       {error && (
         <p
+          id={errorId}
           style={{
-            font: "600 11.5px/1.3 var(--f-sans)",
+            font: "600 12px/1.3 var(--f-sans)",
             color: "var(--danger)",
             margin: "6px 0 0",
           }}
@@ -1570,8 +1535,9 @@ function Field({
       )}
       {hint && !error && (
         <p
+          id={hintId}
           style={{
-            font: "500 11px/1.3 var(--f-sans)",
+            font: "500 12px/1.3 var(--f-sans)",
             color: "var(--ink-soft)",
             margin: "6px 0 0",
           }}
@@ -1702,23 +1668,9 @@ function DiscordSection() {
             ID, el aviso no te suena.
           </div>
         </div>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            height: 20,
-            padding: "0 8px",
-            background: linked ? "var(--success-bg)" : "var(--bg-base)",
-            color: linked ? "var(--success)" : "var(--ink-soft)",
-            borderRadius: 4,
-            fontSize: 11,
-            fontWeight: 700,
-            lineHeight: 1,
-            whiteSpace: "nowrap",
-          }}
-        >
+        <Badge tone={!loaded ? "neutral" : linked ? "success" : "neutral"} size="sm">
           {!loaded ? "cargando…" : linked ? "enlazado" : "sin enlazar"}
-        </span>
+        </Badge>
       </div>
 
       {loaded && !disponible ? (

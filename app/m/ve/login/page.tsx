@@ -222,7 +222,7 @@ export default function OperarioVeLoginPage() {
           <div
             style={{
               font: "500 12px/1 var(--f-sans)",
-              color: "var(--ink-inv-mute)",
+              color: "var(--ink-side-soft)",
             }}
           >
             Verificando…
@@ -235,7 +235,7 @@ export default function OperarioVeLoginPage() {
         style={{
           textAlign: "center",
           font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-inv-mute)",
+          color: "var(--ink-side-soft)",
         }}
       >
         DTD Cargo 2026 · Despacho VE

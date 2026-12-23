@@ -94,6 +94,6 @@
 .fixedSectionTitle {
   padding: var(--s-1) var(--s-3);
   color: var(--ink-side-strong);
-  font: 700 var(--studio-fs-caption)/1.35 var(--f-sans);
+  font: 700 var(--t-caption)/1.35 var(--f-sans);
   overflow-wrap: anywhere;
 }

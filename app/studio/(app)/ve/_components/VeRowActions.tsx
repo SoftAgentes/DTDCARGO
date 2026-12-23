@@ -15,9 +15,11 @@
  * módulo TMS con form completo (ya hecho).
  */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Icon } from "@/app/studio/_components/icons";
+import { ActionMenu, type ActionMenuItem } from "@/app/studio/_components/ui/ActionMenu";
+import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import {
@@ -65,7 +67,6 @@ export function VeRowActions({
   status,
 }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<PromptState>(null);
@@ -74,31 +75,11 @@ export function VeRowActions({
     requestRef: string;
   } | null>(null);
   const [deliveryError, setDeliveryError] = useState<string>();
-  const wrapRef = useRef<HTMLDivElement>(null);
 
   const actions = availableActions(status);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDocClick);
-    document.addEventListener("keydown", onEsc);
-    return () => {
-      document.removeEventListener("mousedown", onDocClick);
-      document.removeEventListener("keydown", onEsc);
-    };
-  }, [open]);
-
   const handle = (action: VeAction) => {
     setError(null);
-    setOpen(false);
 
     if (action === "view_detail") {
       router.push(`/studio/tracking/${shipmentId}`);
@@ -143,6 +124,13 @@ export function VeRowActions({
       return;
     }
   };
+
+  const menuItems: ActionMenuItem[] = actions.map((action) => ({
+    key: action,
+    label: VE_ACTION_LABELS[action],
+    role: action === "report_incident" ? "destructive" : "default",
+    onSelect: () => handle(action),
+  }));
 
   /** Confirm del modal · llama la action correspondiente. */
   const onPromptConfirm = (value: string) => {
@@ -196,155 +184,33 @@ export function VeRowActions({
   };
 
   return (
-    <div
-      ref={wrapRef}
-      style={{ position: "relative", display: "inline-block" }}
-    >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
+    <div style={{ position: "relative", display: "inline-block" }}>
+      <ActionMenu
+        items={menuItems}
+        ariaLabel="Acciones del shipment VE"
+        align="end"
+        size="sm"
         disabled={pending}
-        aria-label="Acciones del shipment VE"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        style={{
-          width: 28,
-          height: 28,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "transparent",
-          border: "1px solid var(--border)",
-          borderRadius: "var(--r-sm)",
-          color: "var(--ink-soft)",
-          cursor: pending ? "wait" : "pointer",
-        }}
-        onMouseEnter={(e) => {
-          if (!pending) {
-            e.currentTarget.style.background = "var(--bg-elevated)";
-            e.currentTarget.style.color = "var(--ink)";
-          }
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "transparent";
-          e.currentTarget.style.color = "var(--ink-soft)";
-        }}
-      >
-        {Icon.more(14)}
-      </button>
+      />
 
-      {open && (
-        <div
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            right: 0,
-            minWidth: 240,
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-strong)",
-            borderRadius: "var(--r-md)",
-            boxShadow: "var(--shadow-md)",
-            padding: "var(--s-1)",
-            zIndex: 30,
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-          }}
-        >
+      {error &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
             style={{
-              padding: "6px 10px 4px",
-              font: "700 9.5px/1 var(--f-sans)",
-              color: "var(--ink-soft)",
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
+              position: "fixed",
+              right: "var(--s-4)",
+              bottom: "var(--s-4)",
+              zIndex: 1200,
+              maxWidth: 360,
             }}
           >
-            Acciones operativas
-          </div>
-          {actions.map((action) => {
-            const isDetail = action === "view_detail";
-            const isIncident = action === "report_incident";
-            return (
-              <button
-                key={action}
-                role="menuitem"
-                type="button"
-                onClick={() => handle(action)}
-                disabled={pending}
-                style={{
-                  textAlign: "left",
-                  padding: "8px 10px",
-                  border: 0,
-                  background: "transparent",
-                  color: isIncident ? "var(--danger)" : "var(--ink)",
-                  font: "500 12.5px/1.2 var(--f-sans)",
-                  cursor: pending ? "wait" : "pointer",
-                  borderRadius: "var(--r-sm)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--s-2)",
-                }}
-                onMouseEnter={(e) => {
-                  if (!pending) {
-                    if (isIncident) {
-                      e.currentTarget.style.background = "var(--danger-bg)";
-                    } else if (isDetail) {
-                      e.currentTarget.style.background = "var(--bg-elevated)";
-                    } else {
-                      e.currentTarget.style.background = "var(--accion-tint)";
-                      e.currentTarget.style.color = "var(--accion-text)";
-                    }
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!pending) {
-                    e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = isIncident
-                      ? "var(--danger)"
-                      : "var(--ink)";
-                  }
-                }}
-              >
-                <span style={{ flex: 1 }}>{VE_ACTION_LABELS[action]}</span>
-                {isDetail && (
-                  <span style={{ color: "var(--ink-soft)" }}>
-                    {Icon.arrowR(11)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            right: 0,
-            padding: "6px 10px",
-            background: "var(--danger-bg)",
-            border: "1px solid var(--danger)",
-            borderRadius: "var(--r-sm)",
-            font: "500 11px/1.3 var(--f-sans)",
-            color: "var(--danger)",
-            whiteSpace: "nowrap",
-            zIndex: 31,
-            maxWidth: 320,
-          }}
-        >
-          {error}
-        </div>
-      )}
+            <Aviso tono="error" compacto>
+              {error}
+            </Aviso>
+          </div>,
+          document.body,
+        )}
 
       {prompt && (
         <PromptModal
@@ -414,6 +280,8 @@ function PromptModal({
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const inputId = useId();
 
   useDialogA11y(panelRef, {
     onClose: onCancel,
@@ -430,32 +298,36 @@ function PromptModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="prompt-modal-title"
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget && !pending) onCancel();
       }}
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 30, 61, 0.45)",
-        backdropFilter: "blur(2px)",
+        background: "var(--scrim)",
+        backdropFilter: "var(--scrim-blur)",
+        WebkitBackdropFilter: "var(--scrim-blur)",
         zIndex: 200,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: "var(--s-4)",
+        overscrollBehavior: "contain",
       }}
     >
       <div
         ref={panelRef}
         tabIndex={-1}
         style={{
-          background: "var(--bg-surface, #FFFFFF)",
+          background: "var(--bg-surface)",
           color: "var(--ink)",
           width: "100%",
           maxWidth: 440,
-          borderRadius: "var(--r-lg, 12px)",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
+          maxHeight: "calc(100dvh - 32px)",
+          overflowY: "auto",
+          borderRadius: "var(--r-lg)",
+          boxShadow: "var(--shadow-pop)",
           padding: "var(--s-6)",
           display: "flex",
           flexDirection: "column",
@@ -464,11 +336,10 @@ function PromptModal({
         }}
       >
         <h2
-          id="prompt-modal-title"
+          id={titleId}
           style={{
             margin: 0,
-            fontFamily: "var(--font-archivo-black, 'Archivo Black')",
-            fontSize: 18,
+            font: "800 18px/1.2 var(--f-display)",
             color: "var(--ink)",
           }}
         >
@@ -479,65 +350,40 @@ function PromptModal({
           onSubmit={submit}
           style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)" }}
         >
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <span
-              style={{
-                fontSize: 11,
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                color: "var(--ink-soft)",
-              }}
-            >
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label className="studio-label" htmlFor={inputId} style={{ margin: 0 }}>
               {label}
               {required && (
                 <span style={{ color: "var(--danger)", marginLeft: "var(--s-1)" }}>*</span>
               )}
-            </span>
+            </label>
             {multiline ? (
               <textarea
+                id={inputId}
                 ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+                className="studio-input"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder={placeholder}
                 required={required}
                 disabled={pending}
                 rows={4}
-                style={{
-                  padding: "var(--s-3)",
-                  border: "1px solid var(--border, #E8E6E2)",
-                  borderRadius: 6,
-                  background: "var(--bg-base)",
-                  color: "var(--ink)",
-                  fontFamily: "inherit",
-                  fontSize: 14,
-                  outline: "none",
-                  resize: "vertical",
-                  minHeight: 80,
-                }}
+                style={{ resize: "vertical", minHeight: 96 }}
               />
             ) : (
               <input
+                id={inputId}
                 ref={inputRef as React.RefObject<HTMLInputElement>}
                 type="text"
+                className="studio-input"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder={placeholder}
                 required={required}
                 disabled={pending}
-                style={{
-                  height: 38,
-                  padding: "0 12px",
-                  border: "1px solid var(--border, #E8E6E2)",
-                  borderRadius: 6,
-                  background: "var(--bg-base)",
-                  color: "var(--ink)",
-                  fontFamily: "inherit",
-                  fontSize: 14,
-                  outline: "none",
-                }}
               />
             )}
-          </label>
+          </div>
 
           <div
             style={{

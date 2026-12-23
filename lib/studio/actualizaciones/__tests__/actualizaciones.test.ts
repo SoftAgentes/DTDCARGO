@@ -377,24 +377,105 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect([...ARCHIVOS_ACTUALIZACIONES].map((f) => f.archivo).sort()).toEqual(archivos);
   });
 
-  it("los archivos registrados validan sin errores y traen la versión de hoy", () => {
+  it("los archivos registrados validan sin errores y conservan las versiones de cada día", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
-    const anterior = dias.find((d) => d.fecha === "2026-12-22");
-    expect(anterior).toBeDefined();
-    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
-    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
-    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.3");
-    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.4");
-    expect(anterior!.versiones.map((v) => v.version)).toContain("2026.12.22.5");
+    const ayer = dias.find((d) => d.fecha === "2026-12-22");
+    expect(ayer).toBeDefined();
+    expect(ayer!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
+    expect(ayer!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
+    expect(ayer!.versiones.map((v) => v.version)).toContain("2026.12.22.3");
+    expect(ayer!.versiones.map((v) => v.version)).toContain("2026.12.22.4");
+    expect(ayer!.versiones.map((v) => v.version)).toContain("2026.12.22.5");
+
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
     expect(hoy).toBeDefined();
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.1");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.2");
-    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.3");
-    expect(leerActualizaciones()[0]).toMatchObject({
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+      "2026.12.23.3",
+    ]);
+
+    const agrupadas = leerActualizaciones();
+    expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: ["2026.12.23.3", "2026.12.23.2", "2026.12.23.1"],
     });
+    expect(agrupadas[1]).toMatchObject({
+      fecha: "2026-12-22",
+      versiones: [
+        "2026.12.22.5",
+        "2026.12.22.4",
+        "2026.12.22.3",
+        "2026.12.22.2",
+        "2026.12.22.1",
+      ],
+    });
+  });
+
+  it("conserva 2026.12.23.1 de #940 y 2026.12.23.2 de #939, y registra 2026.12.23.3 de SDD-0743/#941", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+
+    const v1 = hoy!.versiones.find((v) => v.version === "2026.12.23.1");
+    expect(v1).toBeDefined();
+    expect(v1!.fecha).toBe("2026-12-23");
+    expect(v1!.cambios).toHaveLength(7);
+    expect(v1!.cambios.map((c) => c.titulo)).toEqual([
+      "Sistema visual compartido de Studio",
+      "Mi perfil y atajos más cómodos en móvil",
+      "Administración y Ajustes con la cabecera compartida",
+      "CRM sin desborde horizontal en móvil",
+      "Almacén VE con tabla y KPIs adaptables",
+      "Campanita de notificaciones completa en móvil",
+      "Bandeja sin desborde horizontal en móvil",
+    ]);
+    for (const cambio of v1!.cambios) {
+      expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/940");
+      expect(cambio.modulo.trim().length).toBeGreaterThan(0);
+      expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+      expect(["nueva-funcionalidad", "mejora", "correccion"]).toContain(cambio.tipo);
+      if (cambio.enlace !== null) {
+        expect(cambio.enlace.startsWith("/studio/")).toBe(true);
+      }
+    }
+    const enlaces = Object.fromEntries(
+      v1!.cambios.map((c) => [c.modulo, c.enlace]),
+    );
+    expect(enlaces).toMatchObject({
+      Studio: null,
+      "Mi perfil": null,
+      Administración: "/studio/admin",
+      CRM: "/studio/crm",
+      "Almacén VE": "/studio/ve",
+      Notificaciones: null,
+      Bandeja: "/studio/bandeja",
+    });
+
+    const v2 = hoy!.versiones.find((v) => v.version === "2026.12.23.2");
+    expect(v2).toBeDefined();
+    expect(v2!.fecha).toBe("2026-12-23");
+    expect(v2!.cambios).toHaveLength(1);
+    const [cambio] = v2!.cambios;
+    expect(cambio.titulo).toBe("Auditoría visual de web pública y móvil");
+    expect(cambio.tipo).toBe("correccion");
+    expect(cambio.modulo).toBe("Web pública");
+    expect(cambio.enlace).toBeNull();
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/939");
+    expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+
+    const v3 = hoy!.versiones.find((v) => v.version === "2026.12.23.3");
+    expect(v3).toBeDefined();
+    expect(v3!.fecha).toBe("2026-12-23");
+    expect(v3!.cambios).toHaveLength(1);
+    const [cambioOperaciones] = v3!.cambios;
+    expect(cambioOperaciones.titulo).toBe("Auditoría visual de operaciones de Studio");
+    expect(cambioOperaciones.tipo).toBe("correccion");
+    expect(cambioOperaciones.modulo).toBe("Operaciones");
+    expect(cambioOperaciones.enlace).toBeNull();
+    expect(cambioOperaciones.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/941");
+    expect(cambioOperaciones.descripcion.trim().length).toBeGreaterThan(0);
   });
 });

@@ -282,6 +282,9 @@
 .studio-sys {
   --f-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
   --f-display: var(--font-archivo-black), var(--font-archivo), sans-serif;
+  /* JetBrains Mono se monta en app/studio/layout.tsx (SDD-0742). Sin esta
+     variable, `--f-mono` caía a la mono del sistema en cada máquina. */
+  --f-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 [data-theme="dark"] {

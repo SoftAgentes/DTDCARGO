@@ -352,7 +352,7 @@
 .actual-empty,
 .actual-compact-empty { border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-surface); color: var(--ink-soft); }
 .actual-empty { padding: var(--s-12) var(--s-6); text-align: center; }
-.actual-empty > svg { width: 34px; height: 34px; color: var(--color-ink); }
+.actual-empty > svg { display: block; width: 34px; height: 34px; margin: 0 auto; color: var(--color-ink); }
 .actual-empty h2 { margin: var(--s-4) 0 var(--s-2); color: var(--ink); font: 400 26px/1.2 var(--f-brand-display); }
 .actual-empty p { margin: 0 auto var(--s-5); max-width: 52ch; line-height: 1.55; }
 .actual-compact-empty { margin: 0; padding: var(--s-6); font-size: 14px; line-height: 1.5; }
