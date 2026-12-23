@@ -127,9 +127,9 @@ integrar.
   `portal-tracking-0730.test.tsx`.
 - ESLint focal de los TSX/TS tocados: PASÓ (0 errores; CSS ignorado por la config).
 - `pnpm typecheck`: PASÓ (`tsc --noEmit` sin errores).
-- `pnpm docs:index` / `pnpm docs:check`: resultado en el handoff.
-- `pnpm sdd:check`: resultado en el handoff.
-- `pnpm governance:check` / `pnpm components:check`: resultado en el handoff.
+- `pnpm docs:index` / `pnpm docs:check`: PASÓ (índice regenerado y sincronizado, 723 specs).
+- `pnpm sdd:check`: PASÓ (numeración sin repetidos; 723 specs · 578 migraciones).
+- `pnpm governance:check` / `pnpm components:check`: PASÓ (29 políticas aprobadas, cápsula vigente; CMP-01 válido).
 - `pnpm build` / `pnpm verify` / e2e completos: NO EJECUTADO por instrucción de
   Dirección (turno acotado; CI y revisión independiente los cubren).
 - RLS real, permisos reales y producción: NO DISPONIBLE / fuera de alcance.
