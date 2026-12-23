@@ -32,6 +32,7 @@ vi.mock("@/lib/fonts", () => {
     sora: fuente,
     nunitoSans: fuente,
     jetbrainsMono: fuente,
+    jetbrainsMonoUi: fuente,
   };
 });
 // Dependen del router de Next (usePathname) y no son parte de esta prueba.

@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { WhatsAppFAB } from "@/components/WhatsAppFAB";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { ACADEMIA_CURSOS, ACADEMIA_LOGROS, type AcademiaCurso } from "@/lib/public/academia";
+import { aniosComercioChina } from "@/lib/design-tokens";
 import { AcademiaLeadForm } from "./_components/AcademiaLeadForm";
 
 const TITLE = "Academia DTD · Aprende a importar de China";
@@ -47,9 +48,9 @@ export default function AcademiaPage() {
             </h1>
             <p>
               Te enseñamos a traer tu mercancía tú mismo, paso a paso. Y cuando
-              quieras, la traemos por ti — puerta a puerta, con 16 años de
-              experiencia importando de China. Con Confianza, de China a tu
-              puerta.
+              quieras, la traemos por ti — puerta a puerta, con{" "}
+              {aniosComercioChina()} años de experiencia importando de China. Con
+              Confianza, de China a tu puerta.
             </p>
             <div className="rp-hero-actions">
               <a href="#anotate" className="btn btn-primary">
@@ -158,7 +159,9 @@ export default function AcademiaPage() {
         <section className="pb-16 lg:pb-24">
           <div className="wrap">
             <div className="card-shadow-dark bg-ink text-white rounded-[22px] p-9 lg:p-14">
-              <div className="eyebrow text-white/50">La diferencia DTD</div>
+              <div className="eyebrow" style={{ color: "var(--color-grey-100)" }}>
+                La diferencia DTD
+              </div>
               <h2
                 className="mt-4 text-[30px] lg:text-[44px] leading-[1.08] tracking-[-0.01em] max-w-[20ch]"
                 style={{ fontFamily: "var(--font-archivo-black)" }}
@@ -230,7 +233,7 @@ export default function AcademiaPage() {
 
 function CursoCard({ curso }: { curso: AcademiaCurso }) {
   const chip = curso.gratis
-    ? "border-status-success text-status-success"
+    ? "border-status-success text-grey-700"
     : "border-grey-200 text-grey-500";
   return (
     <article className="card-shadow-static bg-white border border-grey-200 rounded-[18px] p-7 lg:p-8 flex flex-col gap-3">
