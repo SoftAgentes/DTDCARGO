@@ -1,0 +1,294 @@
+/*
+ * Helpers visuales exclusivos de las pantallas financieras de Studio.
+ * No contiene lógica de negocio ni tokens nuevos: solo layout responsive
+ * para tablas, editores de líneas y grillas que antes desbordaban.
+ */
+
+.tablaScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* Rejillas de dos columnas que colapsan a una en pantallas angostas. */
+.split2a1 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.splitIgual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .split2a1,
+  .splitIgual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Editores de líneas dentro de drawers. */
+.lineaFactura {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 110px 28px;
+  gap: 8px;
+  align-items: start;
+}
+
+.lineaAsiento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 28px;
+  gap: 8px;
+  align-items: start;
+}
+
+.lineaAsientoCabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 28px;
+  gap: 8px;
+}
+
+.lineaEstado {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 110px 120px 28px;
+  gap: 8px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .lineaFactura {
+    grid-template-columns: 70px minmax(0, 1fr) 28px;
+  }
+
+  .lineaFactura > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lineaAsiento {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+  }
+
+  .lineaAsiento > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lineaAsientoCabecera {
+    display: none;
+  }
+
+  .lineaEstado {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+    grid-template-areas:
+      "fecha fecha quitar"
+      "desc desc desc"
+      "tipo monto monto";
+  }
+
+  .lineaEstado > :nth-child(1) {
+    grid-area: fecha;
+  }
+
+  .lineaEstado > :nth-child(2) {
+    grid-area: desc;
+  }
+
+  .lineaEstado > :nth-child(3) {
+    grid-area: tipo;
+  }
+
+  .lineaEstado > :nth-child(4) {
+    grid-area: monto;
+  }
+
+  .lineaEstado > :nth-child(5) {
+    grid-area: quitar;
+  }
+}
+
+/* Conciliación bancaria: filas de extracto y de movimiento. */
+.extractoFila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 14px;
+  align-items: center;
+}
+
+.extractoLink {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 160px 120px;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.movimientoFila {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 160px 140px 180px;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .extractoFila {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .extractoLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "periodo estado"
+      "banco banco"
+      "saldo saldo";
+    gap: 8px 12px;
+  }
+
+  .extractoLink > :nth-child(1) {
+    grid-area: periodo;
+  }
+
+  .extractoLink > :nth-child(2) {
+    grid-area: banco;
+  }
+
+  .extractoLink > :nth-child(3) {
+    grid-area: saldo;
+  }
+
+  .extractoLink > :nth-child(4) {
+    grid-area: estado;
+  }
+
+  .movimientoFila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "fecha monto"
+      "desc desc"
+      "sug sug"
+      "acciones acciones";
+    gap: 10px 12px;
+  }
+
+  .movimientoFila > :nth-child(1) {
+    grid-area: fecha;
+  }
+
+  .movimientoFila > :nth-child(2) {
+    grid-area: desc;
+  }
+
+  .movimientoFila > :nth-child(3) {
+    grid-area: sug;
+  }
+
+  .movimientoFila > :nth-child(4) {
+    grid-area: monto;
+  }
+
+  .movimientoFila > :nth-child(5) {
+    grid-area: acciones;
+  }
+}
+
+/* Financiero China: layout principal + panel de detalle de línea. */
+.estadoDetalleLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
+  align-items: start;
+}
+
+.estadoDetalleLayoutSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lineaDetallePanel {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.lineaEstadoRow {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1.4fr) minmax(0, 1.3fr) 110px minmax(240px, auto);
+  gap: 14px;
+  align-items: center;
+}
+
+@media (max-width: 1023px) {
+  .estadoDetalleLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lineaDetallePanel {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .lineaEstadoRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "fecha monto"
+      "desc desc"
+      "sug sug"
+      "acciones acciones";
+    gap: 10px 12px;
+  }
+
+  .lineaEstadoRow > :nth-child(1) {
+    grid-area: fecha;
+  }
+
+  .lineaEstadoRow > :nth-child(2) {
+    grid-area: desc;
+  }
+
+  .lineaEstadoRow > :nth-child(3) {
+    grid-area: sug;
+  }
+
+  .lineaEstadoRow > :nth-child(4) {
+    grid-area: monto;
+  }
+
+  .lineaEstadoRow > :nth-child(5) {
+    grid-area: acciones;
+  }
+}
+
+/* Filas del estado de resultados (Reportes > Contables). */
+.filaResultado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 70px;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 520px) {
+  .filaResultado {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label label"
+      "monto pct";
+    gap: 4px 12px;
+  }
+
+  .filaResultado > :nth-child(1) {
+    grid-area: label;
+  }
+
+  .filaResultado > :nth-child(2) {
+    grid-area: monto;
+  }
+
+  .filaResultado > :nth-child(3) {
+    grid-area: pct;
+  }
+}

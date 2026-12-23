@@ -333,13 +333,13 @@ export function AssetDrawer({ assetAccounts, onClose }: Props) {
                 <PreviewRow
                   label={`Acumulada a hoy (${preview.monthsElapsed} m)`}
                   value={preview.accumulated}
-                  color="var(--ink)"
+                  color="var(--ink-side-strong)"
                 />
                 <div style={{ height: 1, background: "var(--ink-side-soft)" }} />
                 <PreviewRow
                   label="Valor neto en libros"
                   value={preview.netBookValue}
-                  color="var(--success)"
+                  color="var(--color-status-success-on-dark)"
                   big
                 />
               </>
@@ -407,7 +407,7 @@ export function AssetDrawer({ assetAccounts, onClose }: Props) {
 function PreviewRow({
   label,
   value,
-  color = "var(--ink-inv)",
+  color = "var(--ink-side-strong)",
   big = false,
 }: {
   label: string;
@@ -422,7 +422,7 @@ function PreviewRow({
         justifyContent: "space-between",
         alignItems: "center",
         font: "500 13px/1 var(--f-sans)",
-        color: "var(--ink-inv-soft)",
+        color: "var(--ink-side)",
       }}
     >
       <span>{label}</span>

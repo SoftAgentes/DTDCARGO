@@ -174,7 +174,7 @@ export function WithholdingsView({
             →
           </button>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             type="button"
             className="studio-btn studio-btn-ghost studio-btn-sm"
@@ -263,6 +263,9 @@ export function WithholdingsView({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Comprobantes de retención"
+          tabIndex={0}
           style={{
             overflowX: "auto",
             border: "1px solid var(--border)",
@@ -294,11 +297,12 @@ export function WithholdingsView({
                   : {};
                 return (
                   <tr key={r.id}>
-                    <td style={{ ...tdStyle, ...strike }}>{r.opDate}</td>
+                    <td style={{ ...tdStyle, ...strike, whiteSpace: "nowrap" }}>{r.opDate}</td>
                     <td
                       style={{
                         ...tdStyle,
                         fontFamily: "var(--f-mono)",
+                        whiteSpace: "nowrap",
                         ...strike,
                       }}
                     >

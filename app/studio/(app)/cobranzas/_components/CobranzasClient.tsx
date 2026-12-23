@@ -143,7 +143,7 @@ export function CobranzasClient({
             historial.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
               filas que la pantalla tiene cargadas. */}
           <a
@@ -623,13 +623,18 @@ function ReceivablesTable({
 }) {
   return (
     <div
+      role="region"
+      aria-label="Cola de cobranza"
+      tabIndex={0}
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
-        overflow: "hidden",
+        overflowX: "auto",
+        overscrollBehaviorX: "contain",
       }}
     >
+      <div style={{ minWidth: 1040 }}>
       <div
         style={{
           display: "grid",
@@ -661,10 +666,10 @@ function ReceivablesTable({
         // studio-tracking-row SIEMPRE para conservar hover + focus-visible
         // (el :hover/:focus gana por especificidad sobre los modifiers).
         const rowClass = isSel
-          ? "studio-tracking-row studio-row-selected"
+          ? "studio-row-hover studio-row-selected"
           : veryOverdue
-            ? "studio-tracking-row studio-row-overdue"
-            : "studio-tracking-row";
+            ? "studio-row-hover studio-row-overdue"
+            : "studio-row-hover";
         return (
           // SDD-0603 · tramo 5c: la fila sigue abriendo con el ratón, pero
           // sale del orden de Tab; la parada de teclado es «Abrir».
@@ -805,6 +810,7 @@ function ReceivablesTable({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

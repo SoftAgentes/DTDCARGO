@@ -88,6 +88,7 @@ export function InvoiceTitularPicker({
                 display: "flex",
                 alignItems: "center",
                 gap: "var(--s-3)",
+                flexWrap: "wrap",
                 padding: "var(--s-2) var(--s-3)",
                 borderRadius: "var(--r-md)",
                 border: checked ? "2px solid var(--ink)" : "1px solid var(--border)",

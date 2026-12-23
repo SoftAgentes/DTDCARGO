@@ -63,6 +63,7 @@ import { ModuloReportesView } from "./ModuloReportesView";
 import { fmtUsd, fmtUsdCompact } from "@/lib/money";
 import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
+import finanzas from "../../_finanzas/finanzas.module.css";
 
 type Category = "op" | "com" | "con" | "build" | "mix" | "mod";
 
@@ -435,7 +436,7 @@ export function ReportesClient({
       {/* Nivel 2 · reporte dentro de la categoría (el Constructor no tiene tabs) */}
       {tabs.length > 0 && (
       <div
-        role="tablist"
+        role="group"
         aria-label="Reportes de la categoría"
         className="studio-tabs"
         style={{ marginBottom: 24 }}
@@ -446,8 +447,7 @@ export function ReportesClient({
             <button
               key={t.value}
               type="button"
-              role="tab"
-              aria-selected={on}
+              aria-pressed={on}
               data-activa={on ? "true" : undefined}
               onClick={() => navigate({ rep: t.value })}
               className="studio-tab"
@@ -558,6 +558,7 @@ function Card({
             color: "var(--ink-soft)",
             letterSpacing: "0.14em",
             textTransform: "uppercase",
+            marginBottom: title ? 0 : 12,
           }}
         >
           {eyebrow}
@@ -666,13 +667,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(360px, 2fr) minmax(260px, 1fr)",
-          gap: 16,
-        }}
-      >
+      <div className={finanzas.split2a1}>
         <Card eyebrow="Volumen mensual" title="Embarques y CBM por mes">
           <VolumeBars points={overview.monthly} />
         </Card>
@@ -767,7 +762,8 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
   const max = Math.max(1, ...routes.map((r) => r.revenue));
 
   return (
-    <Card eyebrow="Detalle por ruta" style={{ padding: 0 }}>
+    <Card eyebrow="Detalle por ruta" scrollLabel="Detalle por ruta" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: 760 }}>
       <HeaderRow
         cols="1.5fr 70px 80px 70px 1fr 90px"
         labels={["Origen → Destino", "Envíos", "CBM", "Días", "Revenue", "Tarifa"]}
@@ -816,6 +812,7 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
           </span>
         </div>
       ))}
+      </div>
     </Card>
   );
 }
@@ -834,7 +831,8 @@ function CarriersView({ carriers }: { carriers: CarrierRow[] }) {
   const maxBookings = Math.max(1, ...carriers.map((c) => c.bookings));
 
   return (
-    <Card eyebrow="Performance por naviera" style={{ padding: 0 }}>
+    <Card eyebrow="Performance por naviera" scrollLabel="Performance por naviera" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: 600 }}>
       <HeaderRow
         cols="200px 1fr 90px 90px"
         labels={["Naviera", "Volumen", "Bookings", "Itinerarios"]}
@@ -865,6 +863,7 @@ function CarriersView({ carriers }: { carriers: CarrierRow[] }) {
           </span>
         </div>
       ))}
+      </div>
     </Card>
   );
 }
@@ -891,7 +890,7 @@ function ServicesView({ services }: { services: ServiceRow[] }) {
   const maxRev = Math.max(1, ...services.map((s) => s.revenue));
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 1fr) minmax(300px, 1fr)", gap: 16 }}>
+    <div className={finanzas.splitIgual}>
       <Card eyebrow="Mix de servicios">
         <Donut data={donut} />
       </Card>
@@ -1221,7 +1220,8 @@ function RepurchaseView({ data }: { data: RepurchaseReport }) {
           description={`Ningún cliente cerrado lleva ${data.windowDays}+ días sin un embarque nuevo. Cuando la operación arranque, acá van a aparecer los clientes a recontactar antes de que se enfríen.`}
         />
       ) : (
-        <Card eyebrow="A recontactar" title={`Sin comprar hace ${data.windowDays}+ días`} style={{ padding: 0 }}>
+        <Card eyebrow="A recontactar" title={`Sin comprar hace ${data.windowDays}+ días`} scrollLabel="Clientes a recontactar" style={{ padding: 0, overflowX: "auto" }}>
+          <div style={{ minWidth: 560 }}>
           <HeaderRow
             cols="1fr 130px 90px 90px"
             labels={["Cliente", "Último embarque", "Días", "Estado"]}
@@ -1269,6 +1269,7 @@ function RepurchaseView({ data }: { data: RepurchaseReport }) {
               </div>
             </div>
           ))}
+          </div>
         </Card>
       )}
 
@@ -1332,7 +1333,8 @@ function PipelineView({ data }: { data: PipelineReport }) {
         </p>
       </Card>
 
-      <Card eyebrow="Por estado del estimado" style={{ padding: 0 }}>
+      <Card eyebrow="Por estado del estimado" scrollLabel="Por estado del estimado" style={{ padding: 0, overflowX: "auto" }}>
+        <div style={{ minWidth: 520 }}>
         <HeaderRow
           cols="1fr 80px 90px 1fr"
           labels={["Estado", "Cantidad", "CBM", "USD"]}
@@ -1376,6 +1378,7 @@ function PipelineView({ data }: { data: PipelineReport }) {
             </div>
           </div>
         ))}
+        </div>
       </Card>
     </div>
   );
@@ -1443,11 +1446,8 @@ export function IncomeStatementCard({ income }: { income: IncomeStatement }) {
         {income.rows.map((row) => (
           <div
             key={row.label}
+            className={finanzas.filaResultado}
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 130px 70px",
-              gap: 12,
-              alignItems: "center",
               padding: "13px 20px",
               borderTop: "1px solid var(--border)",
               background: row.emphasis ? "var(--bg-elevated)" : "transparent",
@@ -1508,7 +1508,7 @@ function AgingView({ aging }: { aging: AgingReport }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16 }}>
         <AgingSideCard
           eyebrow="Cuentas por cobrar"
           title="Antigüedad de CxC"

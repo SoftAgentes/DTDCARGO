@@ -147,7 +147,7 @@ export function FidelizacionClient({
             créditos.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
           {canConfigure && (
             <button
               type="button"
@@ -430,7 +430,7 @@ function DashboardTab({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
           gap: 16,
         }}
       >
@@ -711,7 +711,7 @@ function NivelesTab({ tierCounts, portfolioAvailable }: { tierCounts: TierCount[
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
         gap: 16,
       }}
     >
@@ -887,13 +887,18 @@ function ReferidosTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Referidos"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 780 }}>
           <div
             style={{
               display: "grid",
@@ -1003,6 +1008,7 @@ function ReferidosTab({
               </div>
             );
           })}
+          </div>
         </div>
       )}
     </>

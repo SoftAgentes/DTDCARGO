@@ -30,6 +30,7 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 import { textoAvisoCierre } from "@/lib/studio/accounting/cierre-excepciones";
 import { CamposExcepcionCierre, excepcionCompleta } from "./CamposExcepcionCierre";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import finanzas from "../../_finanzas/finanzas.module.css";
 
 interface Props {
   postableAccounts: Account[];
@@ -220,7 +221,11 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
           />
 
           <div
-            style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 12 }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
+              gap: 12,
+            }}
           >
             <div>
               <label className="studio-label" htmlFor="entry-date">
@@ -277,10 +282,8 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
 
             {/* Head de columnas */}
             <div
+              className={finanzas.lineaAsientoCabecera}
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 120px 120px 28px",
-                gap: 8,
                 padding: "0 2px 6px",
                 font: "700 9.5px/1 var(--f-sans)",
                 letterSpacing: "0.08em",
@@ -296,15 +299,7 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {lines.map((l, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 120px 120px 28px",
-                    gap: 8,
-                    alignItems: "start",
-                  }}
-                >
+                <div key={idx} className={finanzas.lineaAsiento}>
                   <select
                     className="studio-input"
                     value={l.account_id}
@@ -457,7 +452,7 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
                   gap: 6,
                   font: "800 14px/1 var(--f-mono)",
                   color: totals.balanced
-                    ? "var(--success)"
+                    ? "var(--color-status-success-on-dark)"
                     : "var(--warning)",
                 }}
               >

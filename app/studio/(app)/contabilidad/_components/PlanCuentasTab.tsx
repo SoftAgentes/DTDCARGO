@@ -100,13 +100,18 @@ export function PlanCuentasTab({
   return (
     <>
       <div
+        role="region"
+        aria-label="Plan de cuentas"
+        tabIndex={0}
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "var(--r-lg)",
-          overflow: "hidden",
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
         }}
       >
+        <div style={{ minWidth: 900 }}>
         {/* Head */}
         <div
           style={{
@@ -141,7 +146,7 @@ export function PlanCuentasTab({
             <div
               key={node.id}
               data-row-id={node.code}
-              className={isGroup ? undefined : "studio-tracking-row"}
+              className={isGroup ? undefined : "studio-row-hover"}
               style={{
                 display: "grid",
                 gridTemplateColumns: GRID,
@@ -275,6 +280,7 @@ export function PlanCuentasTab({
             </div>
           );
         })}
+        </div>
       </div>
 
       {(showCreate || editing) && (
