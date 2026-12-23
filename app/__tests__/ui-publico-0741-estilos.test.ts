@@ -72,7 +72,8 @@ describe("SDD-0741 · estilos", () => {
     const hover = bloque(globals, ".svp-pri:hover .go");
     expect(valor(hover, "color")).toBe("var(--color-accion-on-dark)");
     const star = bloque(globals, ".svp-pri.star");
-    expect(valor(star, "border-color")).toBe("var(--color-wine-on-dark)");
+    expect(valor(star, "border-color")).toBe("var(--color-accion-on-dark)");
+    expect(star).not.toMatch(/wine/i);
   });
 
   it("el pie de la ruta de servicio usa tinta clara sobre la banda navy", () => {

@@ -2224,8 +2224,8 @@ html.dtd-cjk-sistema {
   color: var(--color-accion-on-dark);
 }
 .svp-pri.star {
-  /* Acento de identidad sobre navy (BD-076: el vino crudo no se lee aquí). */
-  border-color: var(--color-wine-on-dark);
+  /* Acento de acción sobre navy (el contrato SDD-0686 3b-2c no admite vino aquí). */
+  border-color: var(--color-accion-on-dark);
 }
 
 /* ── Portada · momentos del viaje (4 columnas) ── */
