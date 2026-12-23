@@ -111,11 +111,15 @@ import {
   esCuentaEfectivo,
   opcionesCuentasFlujo,
   type AsientoFlujo,
-  type CuentaFlujo,
   type FiltrosFlujo,
   type FlujoCajaReporte,
   type LineaFlujoCruda,
 } from "./flujo";
+import {
+  calcularEstadoFlujosEfectivo,
+  type CuentaClasificable,
+  type EstadoFlujosEfectivoReporte,
+} from "./flujo-efectivo";
 
 export type ConsultaPyl = {
   resultado: PylResultado;
@@ -2205,12 +2209,7 @@ export async function consultarLibroDiario(
   };
 }
 
-// ── SDD-0751 · Lector del flujo de caja directo (Fase 3B inicial) ──
-
-export type ConsultaFlujoCajaDirecto = {
-  reporte: FlujoCajaReporte;
-  opciones: { cuentas: OpcionFiltro[] };
-};
+// ── SDD-0751 / SDD-0752 · Lector compartido del flujo de caja ──────────────
 
 type CabeceraFlujo = AsientoConVinculosLibro & {
   entry_code: string;
@@ -2221,26 +2220,37 @@ type CabeceraFlujo = AsientoConVinculosLibro & {
   deleted_at: string | null;
 };
 
+type InsumosFlujoCaja = {
+  cuentasFlujo: CuentaClasificable[];
+  opciones: { cuentas: OpcionFiltro[] };
+  invalido: boolean;
+  asientos: AsientoFlujo[];
+  saldosBalance: { alHastaUsd: number; alDiaAnteriorUsd: number } | null;
+  enlacesOrigenDisponibles: boolean;
+};
+
 /**
- * Flujo de caja directo de las cuentas de efectivo en alcance. Lee el plan
- * completo (cliente de sesión/RLS), las líneas de efectivo hasta `hasta` y las
- * líneas completas de los asientos del período actual y anterior para
- * clasificar contrapartes y transferencias; resuelve los documentos origen y
- * concilia el cambio neto contra `accountBalances` del Balance al `hasta` y al
- * día anterior al `desde`. Cualquier lectura que supere el tope falla en voz
- * alta; nunca usa credenciales de servicio.
+ * Lee los insumos del flujo de caja de cuentas de efectivo con el cliente de
+ * sesión/RLS: plan completo, líneas de efectivo hasta `hasta`, líneas completas
+ * de los asientos del período actual y anterior, documentos origen y
+ * `accountBalances` al `hasta` y al día anterior al `desde`. Cualquier lectura
+ * que supere el tope falla en voz alta; nunca usa credenciales de servicio.
+ * Compartido por el flujo directo (SDD-0751) y el estado de 3 secciones
+ * (SDD-0752) para que ambos partan exactamente de los mismos datos.
  */
-export async function consultarFlujoCajaDirecto(
+async function leerInsumosFlujoCaja(
   supabase: SupabaseClient,
   filtros: FiltrosFlujo,
-): Promise<ConsultaFlujoCajaDirecto> {
+  etiqueta: string,
+): Promise<InsumosFlujoCaja> {
   const cuentas = await listAccountsComplete(supabase);
-  const cuentasFlujo: CuentaFlujo[] = cuentas.map((c) => ({
+  const cuentasFlujo: CuentaClasificable[] = cuentas.map((c) => ({
     id: c.id,
     code: c.code,
     name: c.name,
     type: c.type,
     qbo_type: c.qbo_type,
+    subtype: c.subtype ?? null,
     is_postable: Boolean(c.is_postable),
   }));
   const opciones = { cuentas: opcionesCuentasFlujo(cuentasFlujo) };
@@ -2249,20 +2259,21 @@ export async function consultarFlujoCajaDirecto(
   const cuentaSel = clave ? buscarCuentaFlujo(cuentasFlujo, clave) : null;
   const hayEfectivo = cuentasFlujo.some(esCuentaEfectivo);
   if ((clave && !cuentaSel) || !hayEfectivo) {
-    const reporte = calcularFlujoCajaDirecto({
-      filtros,
-      cuentas: cuentasFlujo,
+    return {
+      cuentasFlujo,
+      opciones,
+      invalido: true,
       asientos: [],
       saldosBalance: null,
-    });
-    return { reporte, opciones };
+      enlacesOrigenDisponibles: true,
+    };
   }
 
   const cuentasEnAlcance = cuentaSel ? [cuentaSel] : cuentasFlujo.filter(esCuentaEfectivo);
   const scopeIds = cuentasEnAlcance.map((c) => c.id);
 
   const cashRows = await leerCompleto<Fila>(
-    "Flujo de caja directo · movimientos de efectivo",
+    `${etiqueta} · movimientos de efectivo`,
     (d, h) => {
       let q = supabase
         .from("journal_lines")
@@ -2345,7 +2356,7 @@ export async function consultarFlujoCajaDirecto(
     );
     if (!complete) {
       throw new Error(
-        "Flujo de caja directo · líneas de asientos del período: la lectura supera el tope; el reporte no se puede calcular completo. Acota el período.",
+        `${etiqueta} · líneas de asientos del período: la lectura supera el tope; el reporte no se puede calcular completo. Acota el período.`,
       );
     }
     for (const l of lineRows) {
@@ -2400,13 +2411,70 @@ export async function consultarFlujoCajaDirecto(
     alDiaAnteriorUsd: saldoEfectivo(balAnterior),
   };
 
-  const reporte = calcularFlujoCajaDirecto({
-    filtros,
-    cuentas: cuentasFlujo,
+  return {
+    cuentasFlujo,
+    opciones,
+    invalido: false,
     asientos,
     saldosBalance,
     enlacesOrigenDisponibles: origenes.disponible,
-  });
+  };
+}
 
-  return { reporte, opciones };
+// ── SDD-0751 · Lector del flujo de caja directo (Fase 3B inicial) ──
+
+export type ConsultaFlujoCajaDirecto = {
+  reporte: FlujoCajaReporte;
+  opciones: { cuentas: OpcionFiltro[] };
+};
+
+/**
+ * Flujo de caja directo de las cuentas de efectivo en alcance. Reutiliza los
+ * insumos leídos con sesión/RLS y calcula el motor puro de `flujo.ts`.
+ */
+export async function consultarFlujoCajaDirecto(
+  supabase: SupabaseClient,
+  filtros: FiltrosFlujo,
+): Promise<ConsultaFlujoCajaDirecto> {
+  const insumos = await leerInsumosFlujoCaja(supabase, filtros, "Flujo de caja directo");
+  const reporte = calcularFlujoCajaDirecto({
+    filtros,
+    cuentas: insumos.cuentasFlujo,
+    asientos: insumos.invalido ? [] : insumos.asientos,
+    saldosBalance: insumos.invalido ? null : insumos.saldosBalance,
+    enlacesOrigenDisponibles: insumos.enlacesOrigenDisponibles,
+  });
+  return { reporte, opciones: insumos.opciones };
+}
+
+// ── SDD-0752 · Lector del estado de flujos de efectivo (3 secciones) ──
+
+export type ConsultaEstadoFlujosEfectivo = {
+  reporte: EstadoFlujosEfectivoReporte;
+  opciones: { cuentas: OpcionFiltro[] };
+};
+
+/**
+ * Estado de flujos de efectivo de 3 secciones. Usa los mismos insumos con
+ * sesión/RLS y el cliente de efectivo del flujo directo; el motor puro
+ * `calcularEstadoFlujosEfectivo` clasifica cada movimiento por su cuenta
+ * contraparte y mantiene la conciliación contra el Balance.
+ */
+export async function consultarEstadoFlujosEfectivo(
+  supabase: SupabaseClient,
+  filtros: FiltrosFlujo,
+): Promise<ConsultaEstadoFlujosEfectivo> {
+  const insumos = await leerInsumosFlujoCaja(
+    supabase,
+    filtros,
+    "Estado de flujos de efectivo",
+  );
+  const reporte = calcularEstadoFlujosEfectivo({
+    filtros,
+    cuentas: insumos.cuentasFlujo,
+    asientos: insumos.invalido ? [] : insumos.asientos,
+    saldosBalance: insumos.invalido ? null : insumos.saldosBalance,
+    enlacesOrigenDisponibles: insumos.enlacesOrigenDisponibles,
+  });
+  return { reporte, opciones: insumos.opciones };
 }

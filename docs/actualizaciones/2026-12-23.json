@@ -202,6 +202,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/949"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.12",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Estado de flujos de efectivo de 3 secciones en Reportes",
+          "descripcion": "El Módulo Reportes suma el estado de flujos de efectivo (3 secciones): operación, inversión y financiamiento clasificados por cuenta contraparte sobre el flujo directo, con partidas no clasificadas siempre visibles, suma de las tres secciones conciliada contra el cambio neto y contra el Balance, transferencias internas neteadas, comisiones y efectivo fuera de banco documentados, comparativo contra el período anterior, CSV/PDF con marca y drill-down a asiento y documento origen.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=estado-flujos-efectivo",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/950"
+        }
+      ]
     }
   ]
 }
