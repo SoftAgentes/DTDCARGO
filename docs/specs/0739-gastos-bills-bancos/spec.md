@@ -90,6 +90,16 @@ elige el tercero (cliente o proveedor) y, si es proveedor, su liquidación:
 
 https://github.com/SoftAgentes/DTDCARGO/pull/938
 
+Integración final de `origin/main` `1eed884c2` (#937): se conservaron las
+versiones diarias .1 (#933), .2 (#936), .3 (#934) y .4 (#937); SDD-0739 pasó a
+`2026.12.22.5` en el JSON, registro, pruebas de menú/sección, spec y handoff.
+Los conflictos de `docs/actualizaciones/2026-12-22.json` y
+`lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` se resolvieron
+sin tocar la comportamiento funcional de Gastos; `docs/specs/README.md` se
+regeneró (721 specs) y `supabase/pending-migration-symbol-declarations.json` se
+actualizó con los sitios nuevos que trajo Reportes para los símbolos pendientes
+de 0604. La 0604 sigue pendiente y sin aplicar.
+
 ## Datos y privacidad
 
 No se leen filas de producción ni PII real: pruebas con fixtures sintéticos y

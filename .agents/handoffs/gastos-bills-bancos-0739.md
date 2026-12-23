@@ -117,6 +117,16 @@ Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
   `lib/studio/__tests__/expense-bill-actions.test.ts`,
   `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`,
   `app/studio/(app)/gastos/_components/ExpenseDrawer.liquidacion.test.tsx`.
+- Resultados reales (integración de origin/main #937 y versión .5):
+  - Pruebas focales/anteriores + actualizaciones/menú/sección (52 archivos): **PASÓ** (1084/1084).
+  - Migración 0604 en PGlite (12 casos): **PASÓ** (12/12, incluida en la corrida).
+  - ESLint de archivos tocados: **PASÓ**; `pnpm typecheck`: **PASÓ**.
+  - `pnpm docs:index` / `pnpm docs:check`: **PASÓ** (721 specs).
+  - `pnpm sdd:check`: **PASÓ**.
+  - `node scripts/check-pending-migration-symbols.mjs`: **PASÓ** (0 rojo, 1 amarillo declarado, con sitios nuevos de Reportes declarados).
+  - `node scripts/migrations-lock.mjs verificar`: **PASÓ** (1 espera sin sellar: 0604).
+  - `git diff --check`: **PASÓ**; `pnpm verify` completo: **NO EJECUTADO**.
+  - 0604 sigue pendiente en `pendingBelowCutoff` y **NO APLICADA**; sin cambios funcionales de 0739 en este merge.
 - Resultados reales (re-revisión punto 5):
   - Pruebas focales y anteriores de estas rutas (24 archivos): **PASÓ** (498/498).
   - Migración 0604 en PGlite (12 casos, con negativos de exclusión y persistencia separada): **PASÓ** (12/12).

@@ -229,7 +229,12 @@
             "lib/studio/expense-types.ts:402",
             "lib/studio/expense-types.ts:406",
             "lib/studio/expense-types.ts:459",
-            "lib/studio/expense-types.ts:77"
+            "lib/studio/expense-types.ts:77",
+            "lib/studio/reports/contables/queries.ts:187",
+            "lib/studio/reports/contables/types.ts:1176",
+            "lib/studio/reports/contables/types.ts:2486",
+            "lib/studio/reports/contables/types.ts:2500",
+            "lib/studio/reports/contables/types.ts:417"
           ]
         },
         {
@@ -254,7 +259,15 @@
             "lib/studio/accounting/libro-control-queries.ts:97",
             "lib/studio/accounting/libro-control.ts:216",
             "lib/studio/accounting/libro-control.ts:336",
-            "lib/studio/accounting/libro-control.ts:406"
+            "lib/studio/accounting/libro-control.ts:406",
+            "lib/studio/reports/contables/queries.ts:416",
+            "lib/studio/reports/contables/queries.ts:420",
+            "lib/studio/reports/contables/queries.ts:457",
+            "lib/studio/reports/contables/queries.ts:675",
+            "lib/studio/reports/contables/queries.ts:760",
+            "lib/studio/reports/contables/types.ts:472",
+            "lib/studio/reports/contables/types.ts:568",
+            "lib/studio/reports/contables/types.ts:569"
           ]
         },
         {
