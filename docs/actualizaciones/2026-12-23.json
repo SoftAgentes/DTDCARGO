@@ -104,6 +104,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/942"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.5",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Portal del cliente con mejor accesibilidad visual",
+          "descripcion": "El Portal del cliente corrige el cajón móvil (inerte al cerrarse, foco en la navegación y Tab atrapado), el chip «Próximamente» de Referidos ya no se recorta, los estados de éxito (incluido «Completado» de Academia), el comprobante y las etiquetas del menú lateral cumplen contraste AA, y la barra lateral con su pie se acomoda sin solapamientos en escritorio y móvil.",
+          "tipo": "correccion",
+          "modulo": "Portal del cliente",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/943"
+        }
+      ]
     }
   ]
 }

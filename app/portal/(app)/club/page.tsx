@@ -106,7 +106,9 @@ function MembershipCard({ membership }: { membership: PortalClubMembership }) {
         </div>
         <span
           className={`text-[11px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${
-            paused ? "bg-grey-100 text-grey-500" : "bg-status-success/10 text-status-success"
+            paused
+              ? "bg-grey-100 text-grey-500"
+              : "bg-status-success/10 text-[color:var(--portal-success-ink)]"
           }`}
         >
           {paused ? "Pausada" : "Activa"}

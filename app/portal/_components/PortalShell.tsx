@@ -171,6 +171,7 @@ export function PortalShell({
           soporteDot={soporteDot}
           avisos={avisos}
           vista={vista}
+          menuOpen={mobileOpen}
           onOpenMenu={() => setMobileState({ path, open: true })}
         />
 

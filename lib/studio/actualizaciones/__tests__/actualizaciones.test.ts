@@ -395,12 +395,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.2",
       "2026.12.23.3",
       "2026.12.23.4",
+      "2026.12.23.5",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.5",
         "2026.12.23.4",
         "2026.12.23.3",
         "2026.12.23.2",
@@ -502,5 +504,31 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioFinanzas.enlace).toBeNull();
     expect(cambioFinanzas.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/942");
     expect(cambioFinanzas.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("registra 2026.12.23.5 de SDD-0745/#943 sin alterar .1 a .4", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
+    ]);
+
+    const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
+    expect(v5).toBeDefined();
+    expect(v5!.fecha).toBe("2026-12-23");
+    expect(v5!.cambios).toHaveLength(1);
+    const [cambioPortal] = v5!.cambios;
+    expect(cambioPortal.titulo).toBe("Portal del cliente con mejor accesibilidad visual");
+    expect(cambioPortal.tipo).toBe("correccion");
+    expect(cambioPortal.modulo).toBe("Portal del cliente");
+    expect(cambioPortal.enlace).toBeNull();
+    expect(cambioPortal.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/943");
+    expect(cambioPortal.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
