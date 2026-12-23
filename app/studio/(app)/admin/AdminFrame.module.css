@@ -11,8 +11,16 @@
 
 .menu {
   position: sticky;
-  /* Debajo del topbar sticky: antes se ocultaba bajo él al hacer scroll. */
+  /* Debajo del topbar sticky de una fila. */
   top: calc(var(--topbar-h) + var(--s-4));
+}
+
+/* Mismo quiebre que `.studio-topbar` en studio.css: en dos filas el alto ya
+   no es `--topbar-h`, así que el menú no puede pegarse con ese cálculo. */
+@media (max-width: 860px) {
+  .menu {
+    position: static;
+  }
 }
 
 .menu .toggle {

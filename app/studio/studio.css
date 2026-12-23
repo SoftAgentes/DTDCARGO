@@ -2962,17 +2962,22 @@ a.studio-tab {
    Tope de ancho del contenido. Una pantalla que marca `[data-ancho-completo]`
    (el tablero del CRM) lo levanta: sus columnas se reparten la ventana. */
 .studio-content {
+  /* El relleno vive en variables para que las pantallas full-bleed puedan
+     anularlo con el mismo valor en cualquier quiebre (SDD-0742). */
+  --studio-content-pad-top: var(--s-6);
+  --studio-content-pad-x: var(--s-8);
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
   /* Abajo, 68 px más: el botón flotante mide 44 px y va a 24 px del borde, y
      no debe tapar lo último de la pantalla. */
-  padding: var(--s-6) var(--s-8) calc(var(--s-6) + 68px);
+  padding: var(--studio-content-pad-top) var(--studio-content-pad-x) calc(var(--studio-content-pad-top) + 68px);
 }
 .studio-content:has([data-ancho-completo]) { max-width: none; }
 @media (max-width: 767px) {
   .studio-content {
-    padding: var(--s-4) var(--s-3) calc(var(--s-4) + 68px);
+    --studio-content-pad-top: var(--s-4);
+    --studio-content-pad-x: var(--s-3);
   }
 }
 

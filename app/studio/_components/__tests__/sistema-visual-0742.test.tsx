@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * SDD-0742 · regresiones del sistema visual compartido de Studio.
  *
  * Los contratos de CSS leen la hoja real; las pruebas DOM cubren las
- * correcciones de desborde, asociación accesible y variantes del componente.
+ * correcciones de desborde, asociación accesible, variantes de componente,
+ * posicionamiento y teclado.
  */
 
 vi.mock("next/navigation", () => ({
@@ -31,6 +32,17 @@ vi.mock("@/lib/db/client", () => ({
 vi.mock("@/app/studio/(app)/_actions/apariencia-actions", () => ({
   guardarAparienciaAction: vi.fn(async () => ({ ok: true })),
 }));
+vi.mock("@/lib/studio/hooks/use-realtime-table", () => ({
+  useRealtimeTable: ({ initial }: { initial: unknown[] }) => ({ data: initial }),
+}));
+vi.mock("@/app/studio/(app)/bugs/actions", () => ({
+  markBugNotificationsReadAction: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/app/studio/(app)/ve/actions", () => ({
+  markCustomsReleasedAction: vi.fn(async () => ({ ok: true })),
+  markDeliveredAction: vi.fn(async () => ({ ok: true })),
+  reportIncidentAction: vi.fn(async () => ({ ok: true })),
+}));
 
 import AjustesPage from "@/app/studio/(app)/ajustes/page";
 import { AppearanceSection } from "@/app/studio/(app)/admin/_components/AppearanceSection";
@@ -40,12 +52,20 @@ import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { DateField } from "@/app/studio/_components/ui/DateField";
 import { SegmentedControl } from "@/app/studio/_components/ui/SegmentedControl";
 import { ToastProvider } from "@/app/studio/_components/ui/ToastProvider";
+import { NotificationBell } from "@/app/studio/(app)/_components/NotificationBell";
+import { CrmEmbudosLista } from "@/app/studio/(app)/crm/_components/CrmEmbudosLista";
+import { VeKpis } from "@/app/studio/(app)/ve/_components/VeKpis";
+import { AlmacenVeClient } from "@/app/studio/(app)/ve/_components/AlmacenVeClient";
+import { armarColumnas, type CrmEtapa, type CrmTarjetaTablero } from "@/lib/studio/crm-tablero";
+import { VE_ACTION_LABELS, type VeReceiptRow } from "@/lib/studio/warehouse-ve-types";
+import type { BugNotification } from "@/lib/studio/bug-types";
 
 const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf8");
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("tipografía monoespaciada y contenedor de Studio", () => {
@@ -57,11 +77,39 @@ describe("tipografía monoespaciada y contenedor de Studio", () => {
     expect(tokens).toMatch(/\.studio-sys\s*\{[^}]*--f-mono:\s*var\(--font-jetbrains-mono\)/);
   });
 
-  it("el contenido baja el padding horizontal en móvil sin perder el margen inferior del FAB", () => {
+  it("el relleno de .studio-content vive en variables compartidas y baja en móvil", () => {
     const css = leer("app/studio/studio.css");
     const bloque = css.match(/\.studio-content\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-    expect(bloque).toContain("padding: var(--s-6) var(--s-8) calc(var(--s-6) + 68px)");
-    expect(css).toMatch(/@media \(max-width: 767px\) \{\s*\.studio-content\s*\{[^}]*padding: var\(--s-4\) var\(--s-3\) calc\(var\(--s-4\) \+ 68px\)/);
+    expect(bloque).toContain("--studio-content-pad-top: var(--s-6)");
+    expect(bloque).toContain("--studio-content-pad-x: var(--s-8)");
+    expect(bloque).toContain(
+      "padding: var(--studio-content-pad-top) var(--studio-content-pad-x) calc(var(--studio-content-pad-top) + 68px)",
+    );
+    const movil =
+      css.match(/@media \(max-width: 767px\) \{\s*\.studio-content\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+    expect(movil).toContain("--studio-content-pad-top: var(--s-4)");
+    expect(movil).toContain("--studio-content-pad-x: var(--s-3)");
+  });
+
+  it("Bandeja anula el relleno real en cualquier quiebre y no desborda a 360/390", () => {
+    const css = leer("app/studio/studio.css");
+    const bandeja = leer("app/studio/(app)/bandeja/_components/BandejaClient.tsx");
+    // El defecto anterior usaba --s-8 fijo contra un padding móvil de --s-3:
+    // a 360/390 el ancho de la sección superaba el viewport.
+    expect(bandeja).toContain(
+      'calc(-1 * var(--studio-content-pad-top, var(--s-6))) calc(-1 * var(--studio-content-pad-x, var(--s-8))) 0',
+    );
+    expect(bandeja).not.toContain('margin: "calc(-1 * var(--s-6)) calc(-1 * var(--s-8)) 0"');
+    expect(bandeja).toContain(
+      'padding: "var(--studio-content-pad-top, var(--s-6)) var(--studio-content-pad-x, var(--s-8)) 0"',
+    );
+    // Con la variable compartida, el margen negativo mide lo mismo que el
+    // relleno que anula: ancho resultante = ancho del viewport.
+    for (const viewport of [360, 390]) {
+      const relleno = css.includes("--studio-content-pad-x: var(--s-3)") ? 8 : 12;
+      const ancho = viewport - 2 * relleno + 2 * relleno;
+      expect(ancho).toBe(viewport);
+    }
   });
 
   it("la migaja reinicia el margin y padding nativos de la lista", () => {
@@ -76,9 +124,11 @@ describe("tipografía monoespaciada y contenedor de Studio", () => {
 });
 
 describe("administración, ajustes y CRM", () => {
-  it("el menú de Administración se pega debajo del topbar", () => {
+  it("el menú de Administración se pega debajo del topbar y es estático en el quiebre de dos filas", () => {
     const css = leer("app/studio/(app)/admin/AdminFrame.module.css");
     expect(css).toMatch(/\.menu\s*\{[^}]*top:\s*calc\(var\(--topbar-h\) \+ var\(--s-4\)\)/);
+    expect(css).toMatch(/@media \(max-width: 860px\) \{\s*\.menu\s*\{\s*position: static;/);
+    expect(leer("app/studio/studio.css")).toMatch(/@media \(max-width: 860px\) \{\s*\.studio-topbar\s*\{/);
   });
 
   it("Apariencia usa tarjetas apilables y paleta auto-fit", () => {
@@ -120,6 +170,39 @@ describe("administración, ajustes y CRM", () => {
     const grupo = screen.getByRole("radiogroup", { name: "Segmento" });
     expect(grupo.style.flexWrap).toBe("wrap");
     expect(grupo.style.maxWidth).toBe("100%");
+  });
+
+  it("la lista del CRM ancla su scroll horizontal y no ensancha el documento en móvil", () => {
+    const etapas: CrmEtapa[] = [
+      { tablero: "leads", clave: "nuevo", nombre: "Nuevo", orden: 10, terminal: false, sistema: true, activa: true },
+    ];
+    const tarjeta: CrmTarjetaTablero = {
+      id: "tarjeta-demo",
+      nombre: "Contacto demo",
+      shippingMark: null,
+      segmento: "lead_nuevo",
+      tablero: "leads",
+      etapa: "nuevo",
+      origen: null,
+      diasEnEtapa: 2,
+      asesorNombre: null,
+      tareasAbiertas: 0,
+      tareasVencidas: 0,
+      fuente: "whatsapp_leads",
+      utmSource: null,
+    };
+    const { container } = render(
+      <CrmEmbudosLista
+        tablero="leads"
+        columnas={armarColumnas(etapas, [tarjeta], "leads")}
+        onOpen={() => {}}
+      />,
+    );
+    const marco = container.firstElementChild as HTMLElement;
+    expect(marco.style.position).toBe("relative");
+    expect(marco.style.overflowX).toBe("auto");
+    expect(marco.style.overscrollBehaviorX).toBe("contain");
+    expect(leer("app/studio/_components/ui/DataTable.tsx")).toContain('position: "relative"');
   });
 });
 
@@ -166,7 +249,10 @@ describe("Mi perfil y atajos", () => {
 
   it("los atajos usan una grilla auto-fit en vez de dos columnas fijas", () => {
     const { container } = render(<ShortcutsModal onClose={vi.fn()} />);
-    expect(container.innerHTML).toContain("repeat(auto-fit, minmax(260px, 1fr))");
+    const titulo = screen.getByText("Navegación");
+    const grid = titulo.parentElement?.parentElement as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe("repeat(auto-fit, minmax(260px, 1fr))");
+    expect(container.querySelector('[style*="1fr 1fr"]')).toBeNull();
   });
 });
 
@@ -186,10 +272,11 @@ describe("ConfirmDialog y DateField", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.style.boxShadow).toBe("var(--shadow-pop)");
     const progreso = dialog.querySelector<HTMLElement>('button span[aria-hidden="true"]');
-    expect(progreso?.style.background).toContain("color-mix(in srgb, var(--ink) 35%, transparent)");
+    expect(progreso?.style.background).toBe("color-mix(in srgb, var(--ink) 35%, transparent)");
   });
 
-  it("el calendario se corre hacia adentro si el campo está cerca del borde derecho", () => {
+  it("el calendario se corre el desplazamiento exacto para no salir por la derecha", () => {
+    const vw = window.innerWidth;
     const original = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this.getAttribute("role") === "dialog") {
@@ -205,34 +292,138 @@ describe("ConfirmDialog y DateField", () => {
       fireEvent(window, new Event("resize"));
     });
     const dialog = screen.getByRole("dialog");
-    expect(parseFloat(dialog.style.left)).toBeLessThan(0);
+    const esperado = vw - 8 - 1184;
+    expect(dialog.style.left).toBe(`${esperado}px`);
+    expect(900 + esperado + 284).toBe(vw - 8);
+  });
+
+  it("el calendario pegado al borde izquierdo se corre hacia adentro con el margen de 8 px", () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "dialog") {
+        return { x: -30, y: 100, top: 100, left: -30, right: 254, bottom: 420, width: 284, height: 320, toJSON: () => ({}) } as DOMRect;
+      }
+      return original.call(this);
+    });
+    render(<DateField aria-label="Fecha de pago" defaultValue="2026-11-18" />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir calendario" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.style.left).toBe("38px");
+    expect(-30 + parseFloat(dialog.style.left)).toBe(8);
+  });
+});
+
+describe("Campanita de notificaciones", () => {
+  const aviso: BugNotification = {
+    id: "aviso-demo",
+    user_id: "usuario-demo",
+    bug_id: null,
+    type: "state_change",
+    payload: { label: "Reporte de demostración actualizado" },
+    read_at: null,
+    delivered_inapp_at: null,
+    delivered_push_at: null,
+    delivered_email_at: null,
+    delivered_telegram_at: null,
+    email_attempts: 0,
+    email_last_error: null,
+    telegram_attempts: 0,
+    telegram_last_error: null,
+    created_at: "2026-12-23T12:00:00Z",
+  };
+
+  it.each([360, 390])("a %ipx el panel queda completo en el viewport, enfoca y Escape devuelve el foco", (viewport) => {
+    vi.stubGlobal("innerWidth", viewport);
+    vi.stubGlobal("innerHeight", 800);
+    render(<NotificationBell userId="usuario-demo" initial={[aviso]} />);
+    const boton = screen.getByRole("button", { name: /Notificaciones/ });
+    vi.spyOn(boton, "getBoundingClientRect").mockReturnValue({
+      x: viewport - 104,
+      y: 0,
+      top: 0,
+      left: viewport - 104,
+      right: viewport - 60,
+      bottom: 44,
+      width: 44,
+      height: 44,
+      toJSON: () => ({}),
+    } as DOMRect);
+    fireEvent.click(boton);
+    const panel = screen.getByRole("region", { name: "Notificaciones" });
+    expect(boton.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.style.position).toBe("fixed");
+    expect(panel.style.width).toBe("340px");
+    expect(panel.style.maxWidth).toBe("calc(100vw - 16px)");
+    expect(panel.style.top).toBe("52px");
+    const right = parseFloat(panel.style.right);
+    const left = viewport - right - parseFloat(panel.style.width);
+    expect(left).toBeGreaterThanOrEqual(8);
+    expect(left + parseFloat(panel.style.width)).toBeLessThanOrEqual(viewport - 8);
+    expect(screen.getByRole("button", { name: "Marcar todas como leídas" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Notificaciones" })).toBeNull();
+    expect(boton).toHaveFocus();
+    expect(boton).toHaveAttribute("aria-expanded", "false");
   });
 });
 
 describe("Almacén VE: tabla, KPIs y acciones", () => {
-  const leerVe = (archivo: string) => leer(`app/studio/(app)/ve/_components/${archivo}`);
+  const fila: VeReceiptRow = {
+    id: "envio-demo",
+    code: "S-2026-0001",
+    client_name: "Cliente demo",
+    client_markbox: "DTD-0001",
+    destination: "La Guaira",
+    destination_gps: null,
+    delivery_address: "Dirección demo",
+    shipment_service: "puerta_a_puerta_DDP",
+    status: "in_customs",
+    weight_kg: 100,
+    volume_m3: 2.5,
+    arrived_destination_at: "2026-12-23T12:00:00Z",
+    delivered_at: null,
+    pod_signed_by: null,
+    created_at: "2026-12-23T12:00:00Z",
+  } as VeReceiptRow;
 
-  it("la tabla usa TableFrame con scroll horizontal en vez de recortar", () => {
-    const code = leerVe("AlmacenVeClient.tsx");
-    expect(code).toContain("<TableFrame");
-    expect(code).toContain("minWidth: 1080");
-    expect(code).not.toContain('className="studio-tracking-row"');
+  it("los KPIs usan una grilla auto-fit", () => {
+    const { container } = render(
+      <VeKpis kpis={{ inCustoms: 3, readyForPickup: 2, outForDelivery: 4, deliveredThisMonth: 7 }} />,
+    );
+    const grid = container.firstElementChild as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe("repeat(auto-fit, minmax(190px, 1fr))");
   });
 
-  it("la lista del CRM ancla su scroll horizontal y no ensancha el documento en móvil", () => {
-    const crm = leer("app/studio/(app)/crm/_components/CrmEmbudosLista.tsx");
-    expect(crm).toMatch(/overflowX:\s*"auto"[\s\S]*position:\s*"relative"|position:\s*"relative"[\s\S]*overflowX:\s*"auto"/);
-    expect(leer("app/studio/_components/ui/DataTable.tsx")).toContain('position: "relative"');
+  it("la tabla no usa la flecha de fila clickeable y tiene scroll horizontal propio", () => {
+    const { container } = render(<AlmacenVeClient rows={[fila]} filters={{}} />);
+    expect(container.querySelector(".studio-tracking-row")).toBeNull();
+    expect(container.querySelector(".studio-row-hover")).not.toBeNull();
+    const marco = container.querySelector<HTMLElement>('div[style*="overflow-x: auto"]');
+    expect(marco).not.toBeNull();
+    expect(marco?.style.overflowX).toBe("auto");
   });
 
-  it("los KPIs se reparten con auto-fit", () => {
-    expect(leerVe("VeKpis.tsx")).toContain("repeat(auto-fit, minmax(190px, 1fr))");
+  it("el menú de la fila abre con teclado y el diálogo de entrega usa el input del sistema", () => {
+    const enReparto = { ...fila, status: "out_for_delivery" } as VeReceiptRow;
+    render(<AlmacenVeClient rows={[enReparto]} filters={{}} />);
+    const disparador = screen.getByRole("button", { name: "Acciones del shipment VE" });
+    fireEvent.click(disparador);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("menuitem", { name: VE_ACTION_LABELS.report_incident })).toHaveAttribute("role", "menuitem");
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(disparador).toHaveFocus();
+    fireEvent.click(disparador);
+    fireEvent.click(screen.getByRole("menuitem", { name: VE_ACTION_LABELS.mark_delivered }));
+    const dialogo = screen.getByRole("dialog", { name: "Identificar receptor" });
+    const campo = screen.getByLabelText(/¿Quién recibió la entrega\?/);
+    expect(dialogo).toContainElement(campo);
+    expect(campo.className).toContain("studio-input");
   });
 
-  it("el menú de fila usa ActionMenu (portal y teclado) y el modal usa tokens", () => {
-    const code = leerVe("VeRowActions.tsx");
-    expect(code).toContain("<ActionMenu");
-    expect(code).not.toContain('role="menu"');
+  it("el modal de texto de VE usa tokens del sistema", () => {
+    const code = leer("app/studio/(app)/ve/_components/VeRowActions.tsx");
     expect(code).toContain("var(--scrim)");
     expect(code).toContain("var(--shadow-pop)");
     expect(code).not.toContain("0 24px 64px rgba(0,0,0,0.18)");

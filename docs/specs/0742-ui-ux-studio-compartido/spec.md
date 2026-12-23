@@ -158,6 +158,35 @@ valores monoespaciados al piso de lectura.
   cedían espacio. El encabezado ahora envuelve y los botones bajan de línea;
   la grilla de latitud/longitud usa `auto-fit` y se apila cuando no cabe.
 
+### 12. Correcciones de la revisión independiente de la PR #940
+
+1. **Bandeja sin regresión de overflow móvil.** El padding móvil de
+   `.studio-content` pasó a vivir en variables (`--studio-content-pad-top` y
+   `--studio-content-pad-x`) y `BandejaClient` las consume en su margen negativo
+   y en el relleno del estado vacío. Medido en preview sintético: antes el
+   documento medía 376/406 px con viewport 360/390; después `scrollWidth` =
+   360/390 y la sección mide el ancho real del área de contenido (316/346 px).
+   Prueba: contrato de variables + `BandejaClient` y capturas `bandeja-*`.
+2. **Campanita completa en el viewport.** El panel pasó a un portal con
+   posición fija calculada desde el rect del botón: ancho `min(340, vw-16)`,
+   borde derecho acotado a 8 px del viewport, `top` debajo del botón y
+   `maxHeight` disponible. Se añadió `role="region"`, `aria-controls`, foco al
+   primer control al abrir, cierre por clic afuera y Escape devolviendo el foco
+   al botón. Medido a 360/390: `left=8`, `right=348`; antes se recortaba a la
+   izquierda. Prueba DOM parametrizada a 360/390 y capturas `campanita-*`.
+3. **Menú sticky de Administración alineado al shell.** El quiebre de dos
+   filas del topbar es 860 px; `AdminFrame.module.css` usa el mismo quiebre y
+   pasa el menú a `position: static` ahí (con sidebar colapsada incluida),
+   conservando `top: calc(var(--topbar-h) + var(--s-4))` en desktop de una fila.
+   Prueba de contrato CSS con ambos quiebres y capturas `admin-860x900-colapsada-scroll`.
+4. **Evidencias y pruebas reforzadas.** Evidencia nueva con copy fiel a
+   producción, rutas identificadas, tema claro real (sin `data-theme`),
+   `zoom 200%` equivalente (viewport 720x450 × scale 2) y carpeta
+   `ui0742-evidencia-rev/before|after`. `DateField` ahora comprueba el
+   desplazamiento exacto (`vw - 8 - right` y borde izquierdo con margen 8), y
+   las pruebas de campanita, VE, CRM, atajos y Bandeja usan DOM/valores
+   observables que fallan con la implementación anterior.
+
 ## Reglas que se conservan
 
 - No se cambian textos funcionales, permisos, consultas, acciones ni reglas de
@@ -179,17 +208,21 @@ valores monoespaciados al piso de lectura.
 - Sin `pnpm verify` completo ni build salvo indicación de Dirección; la CI de
   la PR corre la vía correspondiente.
 
-### Resultados de la validación local (turno de Dirección)
+### Resultados de la validación local (turno de Dirección · correcciones PR #940)
 
-- PASÓ: `vitest run` de 34 archivos / 434 pruebas de componentes y contratos
-  del Studio tocados.
-- PASÓ: `vitest run` de 5 archivos / 62 pruebas de CRM y `ActionMenu`.
-- PASÓ: ESLint de los 20 archivos TS/TSX tocados (incluida la nueva prueba).
-- PASÓ: `tsc --noEmit` sin errores.
+- PASÓ: `vitest run` de 40 archivos / 546 pruebas de componentes, contratos y
+  regresiones del Studio tocados (incluye `sistema-visual-0742.test.tsx` con
+  22 pruebas y `BandejaClient.test.tsx`).
+- PASÓ: ESLint de los 21 archivos TS/TSX tocados (incluida la prueba nueva).
+- PASÓ: `tsc --noEmit` completo sin errores.
 - PASÓ: `docs:check` (722 specs sincronizadas), `sdd:check` (sin números
   repetidos), `governance:check` (29 políticas, cápsula vigente) y
   `components:check` (14 fuentes, CMP-01 válido).
 - PASÓ: `git diff --check`.
+- Preview sintético en puerto 4312 con capturas BEFORE (worktree temporal en
+  `165a97e80`) y AFTER; mediciones: Bandeja 360/390 `scrollWidth` 376/406 →
+  360/390; campanita `left=8/right=348` dentro de 360/390; admin a 860 con
+  sidebar colapsada `position: static` al desplazarse.
 - NO EJECUTADO por instrucción de Dirección: `pnpm install`, `pnpm verify`
   completo, `next build` y e2e. El componente `ConfirmDialog` actualizó su
   registro de tokens al retirar `--bg-sidebar` del progreso HTD-01; se
@@ -216,6 +249,7 @@ valores monoespaciados al piso de lectura.
 - `app/studio/(app)/admin/_components/AdminNav.tsx`
 - `app/studio/(app)/admin/_components/AppearanceSection.tsx`
 - `app/studio/(app)/ajustes/page.tsx`
+- `app/studio/(app)/bandeja/_components/BandejaClient.tsx`
 - `app/studio/(app)/crm/_components/CrmEmbudosClient.tsx`
 - `app/studio/(app)/crm/_components/CrmEmbudosLista.tsx`
 - `app/studio/(app)/ve/_components/VeKpis.tsx`

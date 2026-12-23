@@ -13,7 +13,8 @@
  * el badge baje al instante; el UPDATE de realtime reconcilia `read_at`.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Icon } from "../../_components/icons";
 import { useRealtimeTable } from "@/lib/studio/hooks/use-realtime-table";
@@ -87,6 +88,16 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
   // prefs con sound_enabled=true. Sin fila = sin beep (no sorprende a todos).
   const [soundEnabled, setSoundEnabled] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const [caja, setCaja] = useState<{
+    top: number;
+    right: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const focoAlAbrir = useRef(false);
 
   const { data } = useRealtimeTable<BugNotification>({
     table: "bug_notifications",
@@ -109,15 +120,48 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
     [items, locallyRead],
   );
 
-  useEffect(() => {
+  // El panel se monta en un portal con posición fija: mide el botón y se
+  // mantiene completo dentro del viewport en móvil/tablet sin tapar la campana.
+  useLayoutEffect(() => {
     if (!open) return;
+    const medir = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(340, Math.max(240, vw - 16));
+      const alignRight = vw - rect.right;
+      const maxRight = Math.max(8, vw - width - 8);
+      const right = Math.min(Math.max(8, alignRight), maxRight);
+      const top = Math.min(Math.max(8, rect.bottom + 8), Math.max(8, vh - 168));
+      const maxHeight = Math.max(160, Math.min(440, vh - top - 8));
+      setCaja({ top, right, width, maxHeight });
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    window.addEventListener("scroll", medir, true);
+    return () => {
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("scroll", medir, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      focoAlAbrir.current = false;
+      return;
+    }
     const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      const target = e.target as Node;
+      if (wrapRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -126,6 +170,18 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // Al abrir, el foco entra al panel (primer control o el contenedor).
+  useEffect(() => {
+    if (!open || !caja || focoAlAbrir.current) return;
+    focoAlAbrir.current = true;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const primero = panel.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href]',
+    );
+    (primero ?? panel).focus();
+  }, [open, caja]);
 
   // Cargar el pref de sonido (conservador: sin fila → off).
   useEffect(() => {
@@ -198,6 +254,7 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
   return (
     <div ref={wrapRef} style={{ position: "relative" }}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={handleToggle}
         title={t("chrome.topbar.notifications")}
@@ -210,6 +267,7 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
             : t("chrome.topbar.notifications")
         }
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         className="studio-icono-btn"
         style={{ position: "relative" }}
       >
@@ -225,15 +283,23 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
         )}
       </button>
 
-      {open && (
+      {open &&
+        caja &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
+          ref={panelRef}
+          id={panelId}
+          role="region"
+          aria-label={t("chrome.notifications.title")}
+          tabIndex={-1}
           style={{
-            position: "absolute",
-            top: "calc(100% + 8px)",
-            right: 0,
-            width: 340,
+            position: "fixed",
+            top: caja.top,
+            right: caja.right,
+            width: caja.width,
             maxWidth: "calc(100vw - 16px)",
-            maxHeight: 440,
+            maxHeight: caja.maxHeight,
             display: "flex",
             flexDirection: "column",
             background: "var(--bg-surface)",
@@ -386,7 +452,8 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
               })}
             </div>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
