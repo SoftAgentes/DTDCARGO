@@ -3879,6 +3879,15 @@
         "fecha": "2026-12-23",
         "forma": "exacta"
       }
+    },
+    "0605_presupuesto_finanzas_0753": {
+      "sha256": "328dd242d6adb76325eace815ccb82e6b2ec258f447a52dd239ceb2aa84c8199",
+      "md5": "3c146538ed3436fa9e580667ae3160c6",
+      "bytes": 9050,
+      "ledger": {
+        "fecha": "2026-12-24",
+        "forma": "exacta"
+      }
     }
   }
 }

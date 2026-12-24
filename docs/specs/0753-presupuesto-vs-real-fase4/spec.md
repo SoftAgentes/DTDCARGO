@@ -49,12 +49,13 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
   function`, `drop policy if exists`/`create policy`, `comment on`; preflight y
   postflight verifican prerrequisitos y el resultado, y aplicar dos veces no
   falla ni pierde filas. Lleva su prueba PGlite con fixtures sintéticos.
-- **Migración pendiente**: se declara en `supabase/migrations-baseline.json ›
-  pendingBelowCutoff` (motivo: espera OK nominal de Sam y runbook; no se aplica
-  en esta PR). Los símbolos alcanzables se declaran en
-  `supabase/pending-migration-symbol-declarations.json`. Dirección la aplica en
-  producción con respaldo, lectura previa y el runbook
-  `docs/runbooks/aplicar-migraciones-prod.md`.
+- **Migración aplicada**: se declaró en `supabase/migrations-baseline.json ›
+  pendingBelowCutoff` mientras esperaba el OK nominal y el runbook; se aplicó
+  en producción el 2026-12-24T00:49:08Z (ver «Aplicación a producción y retiro
+  de espera») y se retiró de `pendingBelowCutoff` y de
+  `supabase/pending-migration-symbol-declarations.json` al sellarla en
+  `supabase/migrations.lock.json`. El código conserva la degradación para
+  entornos donde la 0605 aún no esté aplicada.
 
 ### 1.2 Motor puro (`lib/studio/reports/contables/presupuesto.ts`)
 
@@ -150,8 +151,10 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
   correspondiente en las pruebas de menú y sección de Últimas actualizaciones.
 - **Fuera de alcance**: integración QBO, cambios de RLS de lectura de dinero
   existentes, modificar fases previas (2A/2B/3A/3B/3C), P&L por contenedor,
-  Aging, nómina e inventario. La migración no se aplica en producción: la
-  aplica Dirección con respaldo y runbook.
+  Aging, nómina e inventario. La migración se aplicó en producción en la tarea
+  de cierre posterior con respaldo, lectura previa y el runbook
+  `docs/runbooks/aplicar-migraciones-prod.md` (ver «Aplicación a producción y
+  retiro de espera»).
 
 ## 2. Migración y numeración
 
@@ -163,6 +166,46 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
   tras `0604_gastos_bills_bancos_0739`; sin archivos `0605*` en refs, otros
   worktrees ni PR abiertas. Se registra en el handoff y en la PR.
 
+## 2.1 Aplicación a producción y retiro de espera (2026-12-24)
+
+La migración `0605_presupuesto_finanzas_0753.sql` se aplicó en producción
+(servidor propio `dtd-cargo`, VPS Contabo) con el runbook
+`docs/runbooks/aplicar-migraciones-prod.md` y la autorización de Sam
+transcrita en el despacho de Dirección (task `task_a803592ef07a`), sobre la
+cabeza `e110424d5135489731c58226cc4e9c20dc8deaed` (PR #952 ya fusionada):
+
+- COMMIT: 2026-12-24T00:49:08.729Z · ledger `version` `20261224004908`.
+- Archivo: blob `0be4db8308074db6cfc0d04828cbe47de5245ab7` · md5
+  `3c146538ed3436fa9e580667ae3160c6` · bytes `9050` · sha256
+  `328dd242d6adb76325eace815ccb82e6b2ec258f447a52dd239ceb2aa84c8199`.
+- Ledger: 591 filas, una sola de `0605` y sin otras migraciones nuevas;
+  `created_by` `servidor-propio:psql:SDD-0753`.
+- Lectura previa: PASÓ (`/srv/ops/evidencias/previa-0605-dtd-cargo-20261224T004812Z`),
+  ledger previo de 590 filas, `public.budgets` ausente, prerrequisitos y
+  `accounts.type` (`I`/`CGS`/`G`) OK, función `budgets_account_guard` nueva.
+- Evidencia del apply:
+  `/srv/ops/evidencias/apply-0605-dtd-cargo-20261224T004907Z`; verificación
+  PASÓ (una fila, md5 y bytes iguales al archivo, cuerpo vivo igual,
+  `SECURITY DEFINER`, `search_path` vacío, `EXECUTE` revocado a anon y
+  authenticated).
+- Respaldo previo: `pg_dump -Fc` verificado con `pg_restore -l` (10.037.957
+  bytes, sha256 `89eb707dea3bfcd379dc198ffa0519045e6bf143d909f22c6fa162a2898e70c2`),
+  copia cifrada con `age` en
+  `/srv/backups/dtd-cargo/pre-0605-20261224T004831Z.dump.age` (10.040.899
+  bytes, sha256 `6dd8a8d6183debf276d4bf5e516333789fc554e471cfc3c3ad6448e084174d19`),
+  metadatos en `RESPALDO.txt` de la evidencia.
+- Verificación posterior: metadatos de `public.budgets` (12 columnas, FKs,
+  CHECK, unique, índices, RLS activa, 4 políticas de dinero, grants), idempotencia
+  en PGlite (4/4), smoke web 14/0 y salud de contenedores y publicador.
+- La publicación automática publicó `e110424d5135` como `dtd-cargo-web-46`
+  healthy a las 2026-12-24T00:49:59Z, tras retenerla mientras faltaba `0605`
+  en el ledger.
+- Cierre: `retirar-espera.mjs 0605_presupuesto_finanzas_0753 --md5
+  3c146538ed3436fa9e580667ae3160c6` quitó la espera de `pendingBelowCutoff`,
+  quitó 1 declaración de símbolos y selló la 0605 en
+  `supabase/migrations.lock.json` (`ledger` 2026-12-24, forma exacta). La
+  fusión de la PR de cierre queda a cargo del Director.
+
 ## 3. Allowlist exacta
 
 | Archivo | Cambio |
@@ -171,8 +214,9 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
 | `.agents/handoffs/task_54df2f6240a8.md` | handoff de la tarea |
 | `supabase/migrations/0605_presupuesto_finanzas_0753.sql` | migración idempotente de `public.budgets`, triggers, RLS y permisos |
-| `supabase/migrations-baseline.json` | espera declarada de la 0605 en `pendingBelowCutoff` |
-| `supabase/pending-migration-symbol-declarations.json` | declaración de símbolos de `budgets` usados por código alcanzable mientras la 0605 está pendiente |
+| `supabase/migrations-baseline.json` | espera declarada de la 0605 en `pendingBelowCutoff` y retirada tras aplicarla |
+| `supabase/migrations.lock.json` | sello de la 0605 aplicada (`ledger` 2026-12-24, forma exacta) |
+| `supabase/pending-migration-symbol-declarations.json` | declaración de símbolos de `budgets` usados por código alcanzable mientras la 0605 está pendiente; retirada tras aplicarla |
 | `lib/studio/__tests__/presupuesto-0753.migration.test.ts` | pruebas PGlite: idempotencia, constraints, trigger, RLS/grants, aislamiento |
 | `lib/studio/reports/contables/presupuesto.ts` | motor puro, filtros, jerarquía, variaciones, % cumplimiento, CSV parser y URLs |
 | `lib/studio/reports/contables/queries.ts` | lector `consultarPresupuestoVsReal` y lectores de captura con sesión/RLS |
@@ -231,7 +275,7 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 |---|---|---|
 | Cambio de comportamiento Studio | cumplimiento | esta spec con allowlist exacta |
 | Permisos y dinero | cumplimiento | páginas con `requireModuleView("reports")` y `denegacionLecturaReportesContables`; PDF con 403; acciones con `moduleEditGate(supabase, "accounting")`; RLS de sesión; sin `createAdminClient` |
-| Base de datos y migraciones | cumplimiento | migración 0605 idempotente, `pendingBelowCutoff`, runbook y prueba PGlite; no se aplica a producción |
+| Base de datos y migraciones | cumplimiento | migración 0605 idempotente, `pendingBelowCutoff` retirada, runbook de producción, prueba PGlite, aplicada en producción el 2026-12-24 y sellada en `migrations.lock.json` |
 | Privacidad y datos personales | cumplimiento | solo lectura/escritura bajo RLS; fixtures sintéticos sin PII; el responsable es texto operativo, no dato de contacto |
 | DAT-01 | cumplimiento | fechas con `<DateField>` en filtros y captura |
 | AVS-01 / BD-037 | cumplimiento | avisos con `<Aviso>` |
