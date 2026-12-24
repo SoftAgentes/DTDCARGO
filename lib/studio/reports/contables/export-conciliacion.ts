@@ -109,9 +109,35 @@ function csvMeta(r: ConciliacionBancariaReporte): string[] {
 
 function estadoGlobal(r: ConciliacionBancariaReporte): string {
   if (r.sinExtractos) return "Sin extractos en el período";
-  if (!r.totalesConciliado) return "Con diferencia contra el extracto";
-  if (!r.totalesTodoConciliado) return "Con movimientos pendientes";
+  if (r.totales.extractos === 0) return "Sin extractos en USD en el período";
+  if (!r.totalesConciliado) return "Con extractos sin conciliar";
+  if (!r.totalesTodoConciliado) return "Conciliado con pendientes";
   return "Conciliado";
+}
+
+function extractosConDiferencia(r: ConciliacionBancariaReporte): number {
+  return r.cuentas.reduce(
+    (n, c) => n + c.extractos.filter((e) => !e.conciliado).length,
+    0,
+  );
+}
+
+function extractosConTiraDescuadrada(r: ConciliacionBancariaReporte): number {
+  return r.cuentas.reduce(
+    (n, c) => n + c.extractos.filter((e) => !e.tiraSaldosCuadra).length,
+    0,
+  );
+}
+
+/**
+ * Valor honesto para una pregunta de estado: si no hay extractos comparables
+ * en USD no se responde «Sí» ni «No», se dice que no aplica.
+ */
+function valorBooleanoHonesto(r: ConciliacionBancariaReporte, ok: boolean): string {
+  if (r.sinExtractos || r.totales.extractos === 0) {
+    return "No aplica (sin extractos en USD)";
+  }
+  return ok ? "Sí" : "No";
 }
 
 function filaResumen(
@@ -201,8 +227,22 @@ export function buildConciliacionCsv(
           `Tira de saldos: diferencia (${f.moneda})`,
           montoCsv(r.totales.tiraDiferenciaUsd, f.moneda, f.tasa),
         ],
-        ["Sin diferencia contra el extracto", r.totalesConciliado ? "Sí" : "No"],
-        ["Sin movimientos pendientes", r.totales.pendientes === 0 ? "Sí" : "No"],
+        [
+          "Extractos con diferencia o tira descuadrada",
+          extractosConDiferencia(r),
+        ],
+        [
+          "Extractos con tira de saldos descuadrada",
+          extractosConTiraDescuadrada(r),
+        ],
+        [
+          "Sin diferencia contra el extracto",
+          valorBooleanoHonesto(r, r.totalesConciliado),
+        ],
+        [
+          "Sin movimientos pendientes",
+          valorBooleanoHonesto(r, r.totales.pendientes === 0),
+        ],
       ],
     ),
     "",
@@ -233,6 +273,7 @@ export function buildConciliacionCsv(
         `Tira de saldos: diferencia (${f.moneda})`,
         "Tira de saldos cuadra",
         "Verificación identidad (debe ser 0)",
+        "Conciliado",
         "Conciliados",
         "Pendientes",
         "Ignorados",
@@ -256,6 +297,7 @@ export function buildConciliacionCsv(
           montoCsv(e.tiraSaldosDiferenciaUsd, f.moneda, f.tasa),
           e.tiraSaldosCuadra ? "Sí" : "No",
           montoCsv(e.verificacionDiferenciaUsd, f.moneda, f.tasa),
+          e.conciliado ? "Sí" : "No",
           e.resumen.conciliados,
           e.resumen.pendientes,
           e.resumen.ignorados,
@@ -431,6 +473,22 @@ export function buildConciliacionPdf(
       [`Débitos (${f.moneda})`, v(r.totales.debitosUsd)],
       ["Diferencia contra el extracto", v(r.totales.diferenciaContraExtractoUsd)],
       ["Tira de saldos: diferencia", v(r.totales.tiraDiferenciaUsd)],
+      [
+        "Extractos con diferencia o tira descuadrada",
+        String(extractosConDiferencia(r)),
+      ],
+      [
+        "Extractos con tira de saldos descuadrada",
+        String(extractosConTiraDescuadrada(r)),
+      ],
+      [
+        "Sin diferencia contra el extracto",
+        valorBooleanoHonesto(r, r.totalesConciliado),
+      ],
+      [
+        "Sin movimientos pendientes",
+        valorBooleanoHonesto(r, r.totales.pendientes === 0),
+      ],
     ],
     nota:
       "Conciliados = matched + manual; pendientes = pending; ignorados = ignored. La diferencia contra el extracto es el cierre declarado menos el saldo conciliado (apertura + créditos conciliados − débitos conciliados).",
@@ -442,7 +500,8 @@ export function buildConciliacionPdf(
       { label: "Cuenta", width: 1.7 },
       { label: "Período", width: 0.7 },
       { label: "Extracto", width: 1.3 },
-      { label: "Estado", width: 0.8 },
+      { label: "Estado extracto", width: 0.8 },
+      { label: "Conciliado", width: 0.6 },
       { label: `Inicial ${f.moneda}`, width: 0.9, align: "right" },
       { label: "Créditos", width: 0.9, align: "right" },
       { label: "Débitos", width: 0.9, align: "right" },
@@ -459,6 +518,7 @@ export function buildConciliacionPdf(
         e.periodLabel,
         e.bankName ?? e.statementRef ?? "—",
         e.statusLabel,
+        e.conciliado ? "Sí" : "No",
         v(e.openingBalanceUsd),
         v(e.totalCreditosUsd),
         v(e.totalDebitosUsd),
@@ -475,6 +535,7 @@ export function buildConciliacionPdf(
       "",
       "",
       estadoGlobal(r),
+      r.totales.extractos === 0 ? "—" : r.totalesConciliado ? "Sí" : "No",
       "",
       v(r.totales.creditosUsd),
       v(r.totales.debitosUsd),

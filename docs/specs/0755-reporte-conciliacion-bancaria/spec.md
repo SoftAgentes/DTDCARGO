@@ -59,6 +59,16 @@ existente (SDD-0105) sin modificar su motor ni sus reglas. Sin migración.
   estado y valor en rojo, y viaja en CSV, PDF y avisos; nunca se oculta. Además
   se conserva la tira de saldos del extracto (`apertura + créditos − débitos`
   contra el cierre declarado) reutilizando `computeStatementBalance`.
+- **Conciliado por extracto y por total:** un extracto está conciliado solo si
+  su diferencia contra el extracto es 0 **y** su tira de saldos cuadra. El
+  reporte solo está conciliado (y el CSV/PDF lo dicen así) si TODOS los
+  extractos en USD cuadran: diferencias que se compensan entre extractos (o
+  entre cuentas) no dejan el total en verde. Una cuenta sin extractos actuales
+  no queda marcada como conciliada. Si no hay extractos comparables en USD
+  (`totales.extractos = 0`, por ejemplo solo extractos no USD), el CSV/PDF usan
+  un estado honesto («Sin extractos en USD en el período» / «No aplica (sin
+  extractos en USD)»), nunca «Sin diferencia: No» ni «Con diferencia contra el
+  extracto».
 - **Verificación de identidad:** diferencia contra el extracto = diferencia de
   tira de saldos + neto pendiente + neto ignorado (debe ser 0; se calcula en
   centavos). Se muestra el valor de verificación por extracto y viaja en CSV.
@@ -191,7 +201,10 @@ bajo RLS de sesión.
    `computeStatementKpis` sin modificar el módulo existente.
 2. Diferencia contra el extracto = cierre declarado − saldo conciliado; se
    muestra en voz alta en pantalla, CSV y PDF cuando no es cero; la tira de
-   saldos y la identidad con pendientes/ignorados se verifican (0 exacto).
+   saldos y la identidad con pendientes/ignorados se verifican (0 exacto). Un
+   extracto está conciliado solo si diferencia 0 y tira de saldos cuadrada; el
+   total solo si todos los extractos en USD lo están; con `totales.extractos =
+   0` el CSV/PDF muestran estado honesto («No aplica» / «Sin extractos en USD»).
 3. Filtros de cuenta y período validados (fechas inválidas o rango invertido
    no calculan; moneda sin tasa no calcula); el período se evalúa por meses de
    extracto y se documenta.

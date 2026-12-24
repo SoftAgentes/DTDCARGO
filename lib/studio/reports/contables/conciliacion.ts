@@ -749,8 +749,11 @@ function calcularExtracto(
   const advertencias: string[] = [];
   const ref = `Extracto ${e.periodLabel} · ${cuenta.code} ${cuenta.name}`;
   const diferencia = deCentavos(diferenciaC);
-  const conciliado = Math.abs(diferencia) < 0.005;
-  if (!conciliado) {
+  // Un extracto solo está conciliado si la diferencia contra el extracto es 0
+  // Y su tira de saldos cuadra: un descuadre de apertura + movimientos no
+  // puede quedar oculto aunque la diferencia neta dé 0.
+  const conciliado = Math.abs(diferencia) < 0.005 && tiraSaldos.balanced;
+  if (Math.abs(diferencia) >= 0.005) {
     advertencias.push(
       `${ref}: diferencia contra el extracto de ${fmt(Math.abs(diferencia), filtros)} (cierre declarado ${fmt(e.closingBalance, filtros)} vs. saldo conciliado ${fmt(deCentavos(saldoConciliadoC), filtros)}).`,
     );
@@ -761,9 +764,13 @@ function calcularExtracto(
     );
   }
   if (e.status === "reconciled" && (!conciliado || pendientes > 0)) {
-    advertencias.push(
-      `${ref}: está marcado como Conciliado pero ${pendientes > 0 ? `tiene ${pendientes} movimiento(s) pendiente(s)` : "mantiene una diferencia contra el extracto"}.`,
-    );
+    const hayDiferencia = Math.abs(diferencia) >= 0.005;
+    const motivos: string[] = [];
+    if (pendientes > 0) motivos.push(`tiene ${pendientes} movimiento(s) pendiente(s)`);
+    if (!tiraSaldos.balanced) motivos.push("mantiene la tira de saldos descuadrada");
+    if (hayDiferencia) motivos.push("mantiene una diferencia contra el extracto");
+    if (motivos.length === 0) motivos.push("no está conciliado");
+    advertencias.push(`${ref}: está marcado como Conciliado pero ${motivos.join(" y ")}.`);
   }
   if (matchedSinAsiento > 0) {
     advertencias.push(
@@ -870,8 +877,8 @@ export function calcularConciliacionBancaria(
     totales: acumuladorVacíoResumen(),
     anterior: acumuladorVacíoResumen(),
     variaciones: variaciones(acumuladorVacíoResumen(), acumuladorVacíoResumen()),
-    totalesConciliado: true,
-    totalesTodoConciliado: true,
+    totalesConciliado: false,
+    totalesTodoConciliado: false,
     excluidosNoUsd: [],
     extractosSinPeriodo: 0,
     sinExtractos: false,
@@ -911,6 +918,8 @@ export function calcularConciliacionBancaria(
   let extractosSinPeriodo = 0;
   let extractosMonedaDistintaAnterior = 0;
   let totalExtractosActuales = 0;
+  let extractosUsdActuales = 0;
+  let todosExtractosConciliados = true;
   const cuentasAusentes = new Set<string>();
 
   const actualPorCuenta = new Map<string, ExtractoConciliacionResumen[]>();
@@ -964,6 +973,8 @@ export function calcularConciliacionBancaria(
     if (enActual) {
       totalExtractosActuales += 1;
       const calc = calcularExtracto(e, cuenta, filtros);
+      extractosUsdActuales += 1;
+      if (!calc.conciliado) todosExtractosConciliados = false;
       const resumenExtracto: ExtractoConciliacionResumen = {
         id: e.id,
         cuentaId: e.accountId,
@@ -1028,7 +1039,7 @@ export function calcularConciliacionBancaria(
     });
     const actual = aResumen(acumActualPorCuenta.get(id) ?? nuevoAcumulador());
     const anterior = aResumen(acumAnteriorPorCuenta.get(id) ?? nuevoAcumulador());
-    const conciliado = extractos.every((e) => e.conciliado);
+    const conciliado = extractos.length > 0 && extractos.every((e) => e.conciliado);
     grupos.push({
       cuenta,
       extractos,
@@ -1086,10 +1097,12 @@ export function calcularConciliacionBancaria(
   }
 
   const sinExtractos = totalExtractosActuales === 0;
+  // El total solo está conciliado si TODOS los extractos en USD cuadran
+  // (diferencia 0 y tira de saldos cuadrada). Diferencias que se compensan
+  // entre extractos no pueden dejar el total en verde.
   const totalesConciliado =
-    totales.extractos > 0 && Math.abs(totales.diferenciaContraExtractoUsd) < 0.005;
-  const totalesTodoConciliado =
-    totalesConciliado && totales.pendientes === 0 && grupos.every((g) => g.conciliado);
+    extractosUsdActuales > 0 && todosExtractosConciliados && totales.extractos > 0;
+  const totalesTodoConciliado = totalesConciliado && totales.pendientes === 0;
 
   return {
     ...base,

@@ -109,6 +109,152 @@ describe("SDD-0755 · vista de conciliación bancaria", () => {
     expect(verAsiento).toHaveLength(1);
   });
 
+  it("no muestra el total como conciliado cuando diferencias entre extractos se compensan", () => {
+    const reporte = calcularConciliacionBancaria({
+      filtros: FILTROS,
+      cuentas: [
+        ...CUENTAS,
+        { id: "a2", code: "1.1.1.2", name: "Banco Nómina USD" },
+      ],
+      extractos: [
+        {
+          id: "sc1",
+          accountId: "a1",
+          periodLabel: "2026-03",
+          openingBalance: 0,
+          closingBalance: 1100,
+          currency: "USD",
+          status: "open",
+          lines: [
+            {
+              id: "lc1",
+              statementId: "sc1",
+              lineDate: "2026-03-02",
+              description: "Cargo conciliado sintético",
+              reference: null,
+              direction: "credit",
+              amount: 1000,
+              status: "matched",
+              matchedEntryId: "e1",
+              matchedEntryCode: "A-2026-001",
+            },
+            {
+              id: "lc2",
+              statementId: "sc1",
+              lineDate: "2026-03-03",
+              description: "Pendiente sintética",
+              reference: null,
+              direction: "credit",
+              amount: 100,
+              status: "pending",
+            },
+          ],
+        },
+        {
+          id: "sc2",
+          accountId: "a2",
+          periodLabel: "2026-03",
+          openingBalance: 0,
+          closingBalance: 900,
+          currency: "USD",
+          status: "open",
+          lines: [
+            {
+              id: "lc3",
+              statementId: "sc2",
+              lineDate: "2026-03-04",
+              description: "Cargo conciliado sintético 2",
+              reference: null,
+              direction: "credit",
+              amount: 1000,
+              status: "matched",
+              matchedEntryId: "e2",
+              matchedEntryCode: "A-2026-002",
+            },
+            {
+              id: "lc4",
+              statementId: "sc2",
+              lineDate: "2026-03-05",
+              description: "Pendiente sintética 2",
+              reference: null,
+              direction: "debit",
+              amount: 100,
+              status: "pending",
+            },
+          ],
+        },
+      ],
+    });
+    render(
+      <ConciliacionBancariaView
+        resultado={reporte}
+        opciones={{ cuentas: [] }}
+        filtros={FILTROS}
+      />,
+    );
+    expect(screen.getByText("Extractos sin conciliar")).toBeInTheDocument();
+    expect(screen.getByText("2 extracto(s) sin conciliar")).toBeInTheDocument();
+    expect(
+      screen.getByText(/se compensan en la suma neta/),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra la tira de saldos descuadrada aunque la diferencia neta sea 0", () => {
+    const reporte = calcularConciliacionBancaria({
+      filtros: FILTROS,
+      cuentas: CUENTAS,
+      extractos: [
+        {
+          id: "st1",
+          accountId: "a1",
+          periodLabel: "2026-03",
+          openingBalance: 1000,
+          closingBalance: 1500,
+          currency: "USD",
+          status: "reconciled",
+          lines: [
+            {
+              id: "lt1",
+              statementId: "st1",
+              lineDate: "2026-03-02",
+              description: "Cargo conciliado sintético",
+              reference: null,
+              direction: "credit",
+              amount: 500,
+              status: "matched",
+              matchedEntryId: "e1",
+              matchedEntryCode: "A-2026-001",
+            },
+            {
+              id: "lt2",
+              statementId: "st1",
+              lineDate: "2026-03-03",
+              description: "Pendiente sintética",
+              reference: null,
+              direction: "credit",
+              amount: 100,
+              status: "pending",
+            },
+          ],
+        },
+      ],
+    });
+    render(
+      <ConciliacionBancariaView
+        resultado={reporte}
+        opciones={{ cuentas: [] }}
+        filtros={FILTROS}
+      />,
+    );
+    expect(screen.getByText("Extractos sin conciliar")).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Tira de saldos descuadrada/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/mantiene la tira de saldos descuadrada/).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("muestra estado vacío honesto sin extractos en el período", () => {
     const reporte = calcularConciliacionBancaria({
       filtros: { ...FILTROS, desde: "2026-06-01", hasta: "2026-06-30" },

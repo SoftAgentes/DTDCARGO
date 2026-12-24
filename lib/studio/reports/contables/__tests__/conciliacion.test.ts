@@ -472,7 +472,184 @@ describe("SDD-0755 · cálculo de conciliación bancaria", () => {
     expect(r.moduloNoDisponible).toBe(true);
     expect(r.sinExtractos).toBe(true);
     expect(r.cuentas).toEqual([]);
+    expect(r.totalesConciliado).toBe(false);
+    expect(r.totalesTodoConciliado).toBe(false);
     expect(r.advertencias[0]).toContain("no está disponible");
+  });
+
+  it("diferencias que se compensan entre extractos no dejan el total conciliado", () => {
+    const r = calcularConciliacionBancaria(
+      input({
+        extractos: [
+          extracto({
+            id: "sc1",
+            accountId: "a1",
+            periodLabel: "2026-03",
+            openingBalance: 0,
+            closingBalance: 1100,
+            lines: [
+              linea("lc1", "sc1", "2026-03-02", "credit", 1000, "matched", {
+                matchedEntryId: "e1",
+                matchedEntryCode: "A-2026-001",
+              }),
+              linea("lc2", "sc1", "2026-03-03", "credit", 100, "pending"),
+            ],
+          }),
+          extracto({
+            id: "sc2",
+            accountId: "a2",
+            periodLabel: "2026-03",
+            openingBalance: 0,
+            closingBalance: 900,
+            lines: [
+              linea("lc3", "sc2", "2026-03-04", "credit", 1000, "matched", {
+                matchedEntryId: "e2",
+                matchedEntryCode: "A-2026-002",
+              }),
+              linea("lc4", "sc2", "2026-03-05", "debit", 100, "pending"),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(r.cuentas).toHaveLength(2);
+    expect(r.cuentas.map((c) => c.extractos[0].diferenciaContraExtractoUsd)).toEqual([100, -100]);
+    expect(r.cuentas.every((c) => c.extractos[0].tiraSaldosCuadra)).toBe(true);
+    expect(r.cuentas.every((c) => !c.conciliado)).toBe(true);
+    expect(r.totales.diferenciaContraExtractoUsd).toBe(0);
+    expect(r.totales.extractos).toBe(2);
+    expect(r.totalesConciliado).toBe(false);
+    expect(r.totalesTodoConciliado).toBe(false);
+
+    const csv = buildConciliacionCsv(r);
+    expect(csv.content).toContain("Estado del período,Con extractos sin conciliar");
+    expect(csv.content).toContain(
+      "Extractos con diferencia o tira descuadrada,2",
+    );
+    expect(csv.content).toContain("Sin diferencia contra el extracto,No");
+
+    const pdf = buildConciliacionPdf(r);
+    const resumen = pdf.secciones[0];
+    expect(resumen.filas.find((f) => f[0] === "Estado del período")?.[1]).toBe(
+      "Con extractos sin conciliar",
+    );
+    expect(resumen.filas.find((f) => f[0] === "Sin diferencia contra el extracto")?.[1]).toBe(
+      "No",
+    );
+  });
+
+  it("un extracto con tira de saldos descuadrada no queda conciliado aunque la diferencia neta sea 0", () => {
+    const r = calcularConciliacionBancaria(
+      input({
+        extractos: [
+          extracto({
+            id: "st1",
+            accountId: "a1",
+            periodLabel: "2026-03",
+            openingBalance: 1000,
+            closingBalance: 1500,
+            status: "reconciled",
+            lines: [
+              linea("lt1", "st1", "2026-03-02", "credit", 500, "matched", {
+                matchedEntryId: "e1",
+                matchedEntryCode: "A-2026-001",
+              }),
+              linea("lt2", "st1", "2026-03-03", "credit", 100, "pending"),
+            ],
+          }),
+        ],
+      }),
+    );
+    const grupo = r.cuentas[0];
+    const s = grupo.extractos[0];
+    expect(s.diferenciaContraExtractoUsd).toBe(0);
+    expect(s.tiraSaldosDiferenciaUsd).toBe(-100);
+    expect(s.tiraSaldosCuadra).toBe(false);
+    expect(s.conciliado).toBe(false);
+    expect(s.verificacionDiferenciaUsd).toBe(0);
+    expect(s.advertencias.some((a) => /la tira de saldos no cuadra/i.test(a))).toBe(true);
+    expect(
+      s.advertencias.some((a) =>
+        /marcado como Conciliado pero .*mantiene la tira de saldos descuadrada/i.test(a),
+      ),
+    ).toBe(true);
+    expect(grupo.conciliado).toBe(false);
+    expect(grupo.todoConciliado).toBe(false);
+    expect(r.totalesConciliado).toBe(false);
+    expect(r.totalesTodoConciliado).toBe(false);
+    expect(buildConciliacionCsv(r).content).toContain(
+      "Estado del período,Con extractos sin conciliar",
+    );
+  });
+
+  it("solo extractos no USD deja totales.extractos en 0 y el CSV/PDF en «no aplica»", () => {
+    const r = calcularConciliacionBancaria(
+      input({
+        extractos: EXTRACTOS.filter((e) => e.id === "s4"),
+      }),
+    );
+    expect(r.sinExtractos).toBe(false);
+    expect(r.totales.extractos).toBe(0);
+    expect(r.totalesConciliado).toBe(false);
+    expect(r.totalesTodoConciliado).toBe(false);
+    expect(r.excluidosNoUsd).toHaveLength(1);
+
+    const csv = buildConciliacionCsv(r);
+    expect(csv.content).toContain("Estado del período,Sin extractos en USD en el período");
+    expect(csv.content).toContain(
+      "Sin diferencia contra el extracto,No aplica (sin extractos en USD)",
+    );
+    expect(csv.content).toContain(
+      "Sin movimientos pendientes,No aplica (sin extractos en USD)",
+    );
+    expect(csv.content).not.toContain("Sin diferencia contra el extracto,No\r\n");
+    expect(csv.content).not.toContain("Con diferencia contra el extracto");
+
+    const pdf = buildConciliacionPdf(r);
+    const resumen = pdf.secciones[0];
+    expect(resumen.filas.find((f) => f[0] === "Estado del período")?.[1]).toBe(
+      "Sin extractos en USD en el período",
+    );
+    expect(resumen.filas.find((f) => f[0] === "Sin diferencia contra el extracto")?.[1]).toBe(
+      "No aplica (sin extractos en USD)",
+    );
+    expect(resumen.filas.find((f) => f[0] === "Sin movimientos pendientes")?.[1]).toBe(
+      "No aplica (sin extractos en USD)",
+    );
+  });
+
+  it("sin extractos en el período el CSV/PDF usan el estado honesto", () => {
+    const r = calcularConciliacionBancaria(
+      input({
+        filtros: { ...FILTROS_MARZO, desde: "2026-06-01", hasta: "2026-06-30" },
+      }),
+    );
+    expect(r.sinExtractos).toBe(true);
+    expect(r.totales.extractos).toBe(0);
+    const csv = buildConciliacionCsv(r);
+    expect(csv.content).toContain("Estado del período,Sin extractos en el período");
+    expect(csv.content).toContain(
+      "Sin diferencia contra el extracto,No aplica (sin extractos en USD)",
+    );
+    expect(buildConciliacionPdf(r).secciones[0].filas.find((f) => f[0] === "Estado del período")?.[1]).toBe(
+      "Sin extractos en el período",
+    );
+  });
+
+  it("una cuenta sin extractos actuales no queda marcada como conciliada", () => {
+    const r = calcularConciliacionBancaria(
+      input({
+        extractos: EXTRACTOS.filter((e) => e.id === "s2"),
+      }),
+    );
+    const grupo = r.cuentas[0];
+    expect(grupo.cuenta.id).toBe("a1");
+    expect(grupo.extractos).toEqual([]);
+    expect(grupo.anterior.movimientos).toBe(1);
+    expect(grupo.conciliado).toBe(false);
+    expect(grupo.todoConciliado).toBe(false);
+    expect(r.totales.extractos).toBe(0);
+    expect(r.totalesConciliado).toBe(false);
   });
 
   it("convierte la visualización a VES con tasa explícita sin cambiar la base USD", () => {
@@ -504,7 +681,7 @@ describe("SDD-0755 · CSV y PDF del reporte de conciliación", () => {
     expect(csv.content).toContain("Diferencia contra el extracto (USD),150");
     expect(csv.content).toContain("Tira de saldos: diferencia (USD),0");
     expect(csv.content).toContain(
-      "1.1.1.1,Banco Operativo USD,2026-03,Banco sintético,Abierto,USD,1000,800,250,1550,1300,250,1550,0,Sí,0,2,1,1,50",
+      "1.1.1.1,Banco Operativo USD,2026-03,Banco sintético,Abierto,USD,1000,800,250,1550,1300,250,1550,0,Sí,0,No,2,1,1,50",
     );
     expect(csv.content).toContain("RESUMEN POR CUENTA");
     expect(csv.content).toContain("DETALLE POR EXTRACTO");

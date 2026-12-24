@@ -72,6 +72,12 @@ export function ConciliacionBancariaView({
   };
   const fmtPct = (pct: number | null) =>
     pct === null ? "—" : `${pct > 0 ? "+" : ""}${String(pct).replace(".", ",")} %`;
+  const extractosConDiferencia = resultado.cuentas.reduce(
+    (n, c) => n + c.extractos.filter((e) => !e.conciliado).length,
+    0,
+  );
+  const diferenciaNeta = resultado.totales.diferenciaContraExtractoUsd;
+  const diferenciaNetaCero = Math.abs(diferenciaNeta) < 0.005;
 
   const avisosDiferencia = resultado.advertencias.filter(esAvisoDiferencia);
   const avisosError = resultado.advertencias.filter(
@@ -208,7 +214,12 @@ export function ConciliacionBancariaView({
               />
               <KpiMini
                 label="Diferencia contra el extracto"
-                value={fmt(resultado.totales.diferenciaContraExtractoUsd)}
+                value={fmt(diferenciaNeta)}
+                sub={
+                  extractosConDiferencia > 0
+                    ? `${extractosConDiferencia} extracto(s) sin conciliar`
+                    : undefined
+                }
                 strong
               />
             </div>
@@ -259,8 +270,8 @@ export function ConciliacionBancariaView({
                   : resultado.totalesConciliado
                     ? resultado.totalesTodoConciliado
                       ? "Conciliado"
-                      : "Sin diferencia, con pendientes"
-                    : "Diferencia contra el extracto"}
+                      : "Conciliado con pendientes"
+                    : "Extractos sin conciliar"}
               </Badge>
               <Link
                 href={`/studio/reportes/balance-general?corte=${encodeURIComponent(f.hasta)}`}
@@ -274,8 +285,10 @@ export function ConciliacionBancariaView({
               {resultado.totales.extractos === 0
                 ? "No hay extractos en USD en el período seleccionado; revisa los extractos excluidos por moneda distinta de USD."
                 : resultado.totalesConciliado
-                  ? "El saldo conciliado de los extractos coincide con el cierre declarado."
-                  : `Los extractos seleccionados presentan una diferencia neta de ${fmt(resultado.totales.diferenciaContraExtractoUsd)} entre el cierre declarado y el saldo conciliado. Revisa los movimientos pendientes, ignorados o la tira de saldos en cada extracto.`}
+                  ? "El saldo conciliado de todos los extractos coincide con su cierre declarado y la tira de saldos cuadra."
+                  : diferenciaNetaCero
+                    ? `Hay ${extractosConDiferencia} extracto(s) sin conciliar (diferencia contra el extracto o tira de saldos descuadrada) cuyas diferencias se compensan en la suma neta (${fmt(diferenciaNeta)}). Revisa cada extracto.`
+                    : `Los extractos seleccionados presentan una diferencia neta de ${fmt(diferenciaNeta)} entre el cierre declarado y el saldo conciliado, con ${extractosConDiferencia} extracto(s) sin conciliar. Revisa los movimientos pendientes, ignorados o la tira de saldos en cada extracto.`}
             </p>
             <p
               style={{
@@ -507,9 +520,15 @@ function CuentaBloque({
         <h2 style={{ margin: 0, font: "900 16px/1.2 var(--f-display)" }}>
           {c.code} · {c.name}
         </h2>
-        <Badge tone={grupo.conciliado ? "success" : "danger"} size="sm">
-          {grupo.conciliado ? "Sin diferencia" : "Con diferencia"}
-        </Badge>
+        {grupo.extractos.length === 0 ? (
+          <Badge tone="neutral" size="sm">
+            Sin extractos en el período actual
+          </Badge>
+        ) : (
+          <Badge tone={grupo.conciliado ? "success" : "danger"} size="sm">
+            {grupo.conciliado ? "Sin diferencia" : "Con diferencia"}
+          </Badge>
+        )}
         <Badge tone={grupo.actual.pendientes > 0 ? "warning" : "neutral"} size="sm">
           {grupo.actual.pendientes} pendiente(s)
         </Badge>
@@ -640,7 +659,11 @@ function ExtractoBloque({
         <Badge tone={e.conciliado ? "success" : "danger"} size="sm">
           {e.conciliado
             ? "Sin diferencia contra el extracto"
-            : `Diferencia ${fmt(e.diferenciaContraExtractoUsd)}`}
+            : Math.abs(e.diferenciaContraExtractoUsd) >= 0.005
+              ? `Diferencia ${fmt(e.diferenciaContraExtractoUsd)}`
+              : !e.tiraSaldosCuadra
+                ? `Tira de saldos descuadrada ${fmt(e.tiraSaldosDiferenciaUsd)}`
+                : "Sin conciliar"}
         </Badge>
         {e.status === "reconciled" && (!e.conciliado || e.resumen.pendientes > 0) && (
           <Badge tone="warning" size="sm">Marcado conciliado con pendientes</Badge>
@@ -680,7 +703,13 @@ function ExtractoBloque({
         <Dato
           label="Diferencia contra el extracto"
           value={fmt(e.diferenciaContraExtractoUsd)}
-          color={e.conciliado ? "var(--success)" : "var(--danger)"}
+          color={
+            e.conciliado
+              ? "var(--success)"
+              : Math.abs(e.diferenciaContraExtractoUsd) >= 0.005
+                ? "var(--danger)"
+                : "var(--ink)"
+          }
           strong
         />
         <Dato
