@@ -216,6 +216,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/950"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.13",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Compras por proveedor y por producto en Reportes",
+          "descripcion": "El Módulo Reportes suma compras por proveedor y por producto a partir de órdenes de compra, cuentas por pagar y gastos conciliados sin doble conteo: ordenado, causado, pagado, pendiente y gasto directo separados, con comparativo contra el período anterior, filtros de período, proveedor, producto, contenedor y moneda, CSV/PDF con marca y drill-down a orden, CxP, gasto y asiento.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=compras-proveedor",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/951"
+        }
+      ]
     }
   ]
 }
