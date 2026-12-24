@@ -58,6 +58,11 @@ import {
   type GrupoCompras,
   type OpcionesCompras,
 } from "./compras";
+import type {
+  GrupoSaldos,
+  OpcionesSaldos,
+  SaldosReporte,
+} from "./saldos";
 import {
   etiquetaTramo,
   filtrosAQuery,
@@ -4481,4 +4486,372 @@ export function buildComprasProductoPdf(
   opts: { detalle?: boolean } = {},
 ): ReporteContablePdfInput {
   return comprasPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.producto));
+}
+
+// ── SDD-0756 · Saldos por cliente y proveedor ──────────────────
+
+function labelOpcionSaldos(
+  opciones: OpcionesSaldos | undefined,
+  tipo: "clientes" | "proveedores" | "contenedores",
+  value: string | null,
+): string {
+  if (!value) return "Todos";
+  const lista = opciones?.[tipo] ?? [];
+  const buscado = tipo === "clientes" ? value.toUpperCase() : value;
+  const opt =
+    lista.find((o) => o.value === value) ??
+    lista.find((o) => (tipo === "clientes" ? o.value.toUpperCase() === buscado : false));
+  return opt?.label ?? value;
+}
+
+function metaSaldos(
+  resultado: SaldosReporte,
+  opciones?: OpcionesSaldos,
+  opts: { grupo?: string | null } = {},
+): { label: string; value: string }[] {
+  const f = resultado.filtros;
+  const out: { label: string; value: string }[] = [
+    { label: "Corte", value: resultado.corte },
+    { label: "Corte comparativo", value: resultado.corteAnterior },
+  ];
+  if (resultado.lado === "cliente") {
+    out.push({ label: "Cliente", value: labelOpcionSaldos(opciones, "clientes", f.cliente) });
+  } else {
+    out.push({ label: "Proveedor", value: labelOpcionSaldos(opciones, "proveedores", f.proveedor) });
+  }
+  out.push(
+    { label: "Contenedor", value: labelOpcionSaldos(opciones, "contenedores", f.contenedor) },
+    { label: "Moneda", value: nombreMoneda(f.moneda) },
+    {
+      label: "Tasa explícita",
+      value:
+        f.moneda === "USD"
+          ? "No aplica (USD canónico)"
+          : `${f.tasa ?? "—"} ${f.moneda} por 1 USD`,
+    },
+  );
+  if (opts.grupo) out.push({ label: "Grupo", value: opts.grupo });
+  return out;
+}
+
+function filaGrupoSaldosCsv(
+  g: GrupoSaldos,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): CsvValue[] {
+  return [
+    g.nombre,
+    g.markbox ?? "",
+    montoCsvMoneda(g.saldoUsd, moneda, tasa),
+    montoCsvMoneda(g.anteriorUsd, moneda, tasa),
+    montoCsvMoneda(g.variacion.delta, moneda, tasa),
+    g.variacion.pct ?? "",
+    g.count,
+    g.sinTasaCount,
+  ];
+}
+
+function filaGrupoSaldosPdf(
+  g: GrupoSaldos,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): string[] {
+  const v = signoMoneda(g.variacion, moneda, tasa);
+  return [
+    g.markbox && g.markbox !== g.nombre ? `${g.nombre} · ${g.markbox}` : g.nombre,
+    valorMoneda(g.saldoUsd, moneda, tasa),
+    valorMoneda(g.anteriorUsd, moneda, tasa),
+    v.usd,
+    v.pct,
+    String(g.count),
+    String(g.sinTasaCount),
+  ];
+}
+
+function documentoSaldosCsv(
+  d: DocumentoAging,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): CsvValue[] {
+  return [
+    d.codigo,
+    d.contraparteNombre,
+    d.fechaEmision ?? "",
+    d.fechaVence ?? "",
+    d.diasVencido ?? "",
+    etiquetaTramo(d.tramo),
+    d.monedaOriginal,
+    d.montoTotalOriginal,
+    d.saldoOriginalDocumento,
+    Math.round(d.fraccionContenedor * 10000) / 100,
+    d.saldoOriginal,
+    montoCsvMoneda(d.saldoUsd, moneda, tasa),
+    d.contenedores.map((c) => `${c.ref} (${Math.round(c.fraccion * 10000) / 100} %)`).join("; "),
+    d.sinTasa ? "Sí" : "No",
+    d.pagos
+      .map((p) => `${p.codigo} ${p.fecha} ${p.montoOriginal} ${p.moneda}`)
+      .join("; "),
+    d.asientoCodigo ?? "",
+    d.origenHref,
+  ];
+}
+
+const HEADERS_DOCS_SALDOS = [
+  "Documento",
+  "Contraparte",
+  "Emisión",
+  "Vence",
+  "Días vencido",
+  "Tramo",
+  "Moneda",
+  "Total original",
+  "Saldo documento",
+  "Fracción contenedor",
+  "Saldo atribuido",
+  "Saldo convertido",
+  "Contenedores",
+  "Sin tasa",
+  "Pagos",
+  "Asiento",
+  "Origen",
+];
+
+function csvSaldos(
+  resultado: SaldosReporte,
+  opciones: OpcionesSaldos | undefined,
+  detalle: boolean,
+  hoy: Date,
+): ViewCsv {
+  const f = resultado.filtros;
+  const headers = [
+    "Contraparte",
+    "Shipping Mark / id",
+    `Saldo al corte (${f.moneda})`,
+    `Saldo corte anterior (${f.moneda})`,
+    `Variación (${f.moneda})`,
+    "Variación %",
+    "Documentos",
+    "Sin tasa",
+  ];
+  const rows: CsvValue[][] = resultado.grupos.map((g) =>
+    filaGrupoSaldosCsv(g, f.moneda, f.tasa),
+  );
+  rows.push([
+    "TOTAL",
+    "",
+    montoCsvMoneda(resultado.totales.saldoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.anteriorUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.variacion.delta, f.moneda, f.tasa),
+    resultado.totales.variacion.pct ?? "",
+    resultado.totales.count,
+    resultado.totales.sinTasaCount,
+  ]);
+  const lineas: string[] = [
+    ...csvMetaDesde(resultado.etiqueta, metaSaldos(resultado, opciones), resultado.notaBase, resultado.advertencias),
+    "",
+    csvLinea(["RESUMEN POR CONTRAPARTE"]),
+    rowsToCsv(headers, rows),
+  ];
+  if (detalle) {
+    const headersDocs = HEADERS_DOCS_SALDOS.map((h) =>
+      h === "Saldo convertido" ? `Saldo (${f.moneda})` : h,
+    );
+    for (const g of resultado.grupos) {
+      lineas.push(
+        "",
+        csvLinea([`DOCUMENTOS CON SALDO AL CORTE · ${g.nombre}`]),
+        rowsToCsv(
+          headersDocs,
+          g.documentosConTasa.map((d) => documentoSaldosCsv(d, f.moneda, f.tasa)),
+        ),
+      );
+      if (g.documentosSinTasa.length > 0) {
+        lineas.push(
+          "",
+          csvLinea([`DOCUMENTOS SIN TASA (FUERA DE LOS TOTALES EN USD) · ${g.nombre}`]),
+          rowsToCsv(
+            headersDocs,
+            g.documentosSinTasa.map((d) => documentoSaldosCsv(d, f.moneda, f.tasa)),
+          ),
+        );
+      }
+    }
+  }
+  const base = resultado.lado === "cliente" ? "saldos-por-cliente" : "saldos-por-proveedor";
+  return {
+    filename: reportFilename(detalle ? `${base}-detalle` : base, hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildSaldosClienteCsv(
+  resultado: SaldosReporte,
+  opciones?: OpcionesSaldos,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return csvSaldos(
+    resultado,
+    opciones,
+    opts.detalle ?? Boolean(resultado.filtros.cliente),
+    hoy,
+  );
+}
+
+export function buildSaldosProveedorCsv(
+  resultado: SaldosReporte,
+  opciones?: OpcionesSaldos,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return csvSaldos(
+    resultado,
+    opciones,
+    opts.detalle ?? Boolean(resultado.filtros.proveedor),
+    hoy,
+  );
+}
+
+function seccionResumenSaldos(resultado: SaldosReporte): ReportePdfSeccion {
+  const f = resultado.filtros;
+  return {
+    titulo: "Resumen por contraparte",
+    columnas: [
+      { label: "Contraparte", width: 2.2 },
+      { label: `Saldo ${f.moneda}`, width: 1.1, align: "right" },
+      { label: "Corte anterior", width: 1.1, align: "right" },
+      { label: "Variación", width: 1.1, align: "right" },
+      { label: "%", width: 0.7, align: "right" },
+      { label: "Docs", width: 0.6, align: "right" },
+      { label: "Sin tasa", width: 0.7, align: "right" },
+    ],
+    filas: resultado.grupos.map((g) => filaGrupoSaldosPdf(g, f.moneda, f.tasa)),
+    totales: (() => {
+      const v = signoMoneda(resultado.totales.variacion, f.moneda, f.tasa);
+      return [
+        "Total",
+        valorMoneda(resultado.totales.saldoUsd, f.moneda, f.tasa),
+        valorMoneda(resultado.totales.anteriorUsd, f.moneda, f.tasa),
+        v.usd,
+        v.pct,
+        String(resultado.totales.count),
+        String(resultado.totales.sinTasaCount),
+      ];
+    })(),
+    nota: resultado.notaBase,
+  };
+}
+
+function seccionDocumentosSaldos(
+  titulo: string,
+  docs: readonly DocumentoAging[],
+  resultado: SaldosReporte,
+  sinTasa: boolean,
+): ReportePdfSeccion {
+  const f = resultado.filtros;
+  return {
+    titulo,
+    columnas: [
+      { label: "Documento", width: 1.1 },
+      { label: "Contraparte", width: 1.4 },
+      { label: "Emisión", width: 0.8 },
+      { label: "Vence", width: 0.8 },
+      { label: "Días", width: 0.5, align: "right" },
+      { label: "Tramo", width: 0.7 },
+      { label: "Saldo original", width: 1.1 },
+      { label: "Contenedores", width: 1.2 },
+      { label: `Saldo ${f.moneda}`, width: 1, align: "right" },
+      { label: "Pagos", width: 1.5 },
+    ],
+    filas: docs.map((d) => [
+      d.codigo,
+      d.contraparteNombre,
+      d.fechaEmision ?? "—",
+      d.fechaVence ?? "—",
+      d.diasVencido == null ? "—" : String(d.diasVencido),
+      etiquetaTramo(d.tramo),
+      `${d.monedaOriginal} ${d.saldoOriginalDocumento.toFixed(2)}${
+        d.fraccionContenedor < 1
+          ? ` (atribuido ${d.saldoOriginal.toFixed(2)} · ${Math.round(d.fraccionContenedor * 10000) / 100} %)`
+          : ""
+      }`,
+      d.contenedores.map((c) => c.ref).join("; ") || "—",
+      sinTasa ? "Sin tasa" : valorMoneda(d.saldoUsd, f.moneda, f.tasa),
+      d.pagos.length
+        ? d.pagos.map((p) => `${p.codigo} ${p.fecha}`).join("; ")
+        : "Sin pagos",
+    ]),
+    nota: sinTasa
+      ? "Documentos sin tasa: no suman a los totales en USD; se muestran aparte."
+      : "Saldo original por documento en su moneda y tasa guardada; atribuido = saldo × fracción del contenedor.",
+  };
+}
+
+function pdfSaldos(
+  resultado: SaldosReporte,
+  opciones: OpcionesSaldos | undefined,
+  detalle: boolean,
+  generadoEl: string,
+): ReporteContablePdfInput {
+  const secciones: ReportePdfSeccion[] = [seccionResumenSaldos(resultado)];
+  if (detalle) {
+    for (const g of resultado.grupos) {
+      secciones.push(
+        seccionDocumentosSaldos(
+          `Documentos con saldo al corte · ${g.nombre}`,
+          g.documentosConTasa,
+          resultado,
+          false,
+        ),
+      );
+      if (g.documentosSinTasa.length > 0) {
+        secciones.push(
+          seccionDocumentosSaldos(
+            `Documentos sin tasa (fuera de totales) · ${g.nombre}`,
+            g.documentosSinTasa,
+            resultado,
+            true,
+          ),
+        );
+      }
+    }
+  }
+  return {
+    titulo: detalle ? `${resultado.etiqueta} · detalle` : resultado.etiqueta,
+    subtitulo: `Saldos a la fecha de corte derivados del Aging · ${resultado.filtros.moneda}`,
+    generadoEl,
+    filtros: metaSaldos(resultado, opciones, {
+      grupo: detalle && resultado.grupos.length === 1 ? resultado.grupos[0].nombre : null,
+    }),
+    avisos: resultado.advertencias,
+    secciones,
+  };
+}
+
+export function buildSaldosClientePdf(
+  resultado: SaldosReporte,
+  opciones?: OpcionesSaldos,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return pdfSaldos(
+    resultado,
+    opciones,
+    opts.detalle ?? Boolean(resultado.filtros.cliente),
+    generadoEl,
+  );
+}
+
+export function buildSaldosProveedorPdf(
+  resultado: SaldosReporte,
+  opciones?: OpcionesSaldos,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return pdfSaldos(
+    resultado,
+    opciones,
+    opts.detalle ?? Boolean(resultado.filtros.proveedor),
+    generadoEl,
+  );
 }

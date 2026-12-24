@@ -133,6 +133,16 @@ import {
   type CuentaClasificable,
   type EstadoFlujosEfectivoReporte,
 } from "./flujo-efectivo";
+import {
+  calcularSaldosPorCliente,
+  calcularSaldosPorProveedor,
+  filtrosAgingParaSaldos,
+  opcionesDeClientesSaldos,
+  opcionesDeProveedoresSaldos,
+  type FiltrosSaldos,
+  type OpcionesSaldos,
+  type SaldosReporte,
+} from "./saldos";
 
 export type ConsultaPyl = {
   resultado: PylResultado;
@@ -661,14 +671,25 @@ export async function consultarPylContenedores(
   };
 }
 
+type DatosAging = {
+  contenedores: ContenedorRow[];
+  items: ItemRow[];
+  embarques: EmbarqueRow[];
+  facturas: FacturaRow[];
+  cxp: CxpRow[];
+  recibos: ReciboRow[];
+  pagos: PagoProveedorRow[];
+  referidos: CreditoReferidoRow[];
+  reportesPago: ReportePagoRow[];
+  vinculosReporteRecibo: string[];
+  asientos: AsientoRow[];
+};
+
 /**
- * Aging CxC/CxP: el corte actual es `hasta` y el corte anterior es el día
- * anterior a `desde` (comparación contra el período previo).
+ * Lectura compartida de Aging y Saldos: todas las tablas con el cliente de
+ * sesión/RLS y paginación completa. No calcula nada.
  */
-export async function consultarAging(
-  supabase: SupabaseClient,
-  filtros: FiltrosReporte,
-): Promise<ConsultaAging> {
+async function leerDatosAging(supabase: SupabaseClient): Promise<DatosAging> {
   const [
     contenedores,
     items,
@@ -700,25 +721,145 @@ export async function consultarAging(
     pagoIds: pagos.map((p) => p.id),
   });
 
-  const input: AgingInput = {
-    filtros,
-    corte: filtros.hasta,
-    corteAnterior: sumarDias(filtros.desde, -1),
+  return {
+    contenedores,
+    items,
+    embarques,
     facturas,
-    recibos,
     cxp: cxpRes.rows,
-    pagosProveedor: pagos,
+    recibos,
+    pagos,
     referidos,
     reportesPago,
     vinculosReporteRecibo,
-    embarques,
-    items,
-    contenedores,
     asientos,
   };
+}
+
+function inputAgingDesde(
+  datos: DatosAging,
+  filtros: FiltrosReporte,
+  corte: string,
+  corteAnterior: string,
+): AgingInput {
+  return {
+    filtros,
+    corte,
+    corteAnterior,
+    facturas: datos.facturas,
+    recibos: datos.recibos,
+    cxp: datos.cxp,
+    pagosProveedor: datos.pagos,
+    referidos: datos.referidos,
+    reportesPago: datos.reportesPago,
+    vinculosReporteRecibo: datos.vinculosReporteRecibo,
+    embarques: datos.embarques,
+    items: datos.items,
+    contenedores: datos.contenedores,
+    asientos: datos.asientos,
+  };
+}
+
+/**
+ * Aging CxC/CxP: el corte actual es `hasta` y el corte anterior es el día
+ * anterior a `desde` (comparación contra el período previo).
+ */
+export async function consultarAging(
+  supabase: SupabaseClient,
+  filtros: FiltrosReporte,
+): Promise<ConsultaAging> {
+  const datos = await leerDatosAging(supabase);
+  const input = inputAgingDesde(
+    datos,
+    filtros,
+    filtros.hasta,
+    sumarDias(filtros.desde, -1),
+  );
   return {
     resultado: calcularAging(input),
-    opciones: opcionesDe(contenedores, embarques, facturas),
+    opciones: opcionesDe(datos.contenedores, datos.embarques, datos.facturas),
+  };
+}
+
+// ── SDD-0756 · Saldos por cliente y proveedor ───────────────────
+
+export type ConsultaSaldos = {
+  resultado: SaldosReporte;
+  opciones: OpcionesSaldos;
+};
+
+function agingActualYAnterior(
+  datos: DatosAging,
+  filtros: FiltrosSaldos,
+): { actual: AgingResultado; anterior: AgingResultado } {
+  const base = filtrosAgingParaSaldos(filtros);
+  const actual = calcularAging(
+    inputAgingDesde(datos, base.filtros, base.corte, base.corteAnterior),
+  );
+  const anterior = calcularAging(
+    inputAgingDesde(
+      datos,
+      {
+        ...base.filtros,
+        desde: sumarDias(filtros.corteAnterior, -1),
+        hasta: filtros.corteAnterior,
+      },
+      filtros.corteAnterior,
+      sumarDias(filtros.corteAnterior, -1),
+    ),
+  );
+  return { actual, anterior };
+}
+
+/** Saldos por cliente (resumen y detalle) derivados del Aging CxC, con RLS. */
+export async function consultarSaldosPorCliente(
+  supabase: SupabaseClient,
+  filtros: FiltrosSaldos,
+): Promise<ConsultaSaldos> {
+  const [datos, clientes] = await Promise.all([
+    leerDatosAging(supabase),
+    leerClientes(supabase),
+  ]);
+  const { actual, anterior } = agingActualYAnterior(datos, filtros);
+  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas, clientes);
+  return {
+    resultado: calcularSaldosPorCliente({
+      filtros,
+      aging: actual,
+      agingAnterior: anterior,
+      clientes,
+    }),
+    opciones: {
+      clientes: opcionesDeClientesSaldos(actual, clientes, anterior),
+      proveedores: [],
+      contenedores: base.contenedores,
+    },
+  };
+}
+
+/** Saldos por proveedor (resumen y detalle) derivados del Aging CxP, con RLS. */
+export async function consultarSaldosPorProveedor(
+  supabase: SupabaseClient,
+  filtros: FiltrosSaldos,
+): Promise<ConsultaSaldos> {
+  const [datos, proveedores] = await Promise.all([
+    leerDatosAging(supabase),
+    leerProveedoresReporte(supabase),
+  ]);
+  const { actual, anterior } = agingActualYAnterior(datos, filtros);
+  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas);
+  return {
+    resultado: calcularSaldosPorProveedor({
+      filtros,
+      aging: actual,
+      agingAnterior: anterior,
+      proveedores,
+    }),
+    opciones: {
+      clientes: [],
+      proveedores: opcionesDeProveedoresSaldos(actual, proveedores, anterior),
+      contenedores: base.contenedores,
+    },
   };
 }
 

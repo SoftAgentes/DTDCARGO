@@ -147,6 +147,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       ["Aviso compartido sin desborde en pantallas estrechas", "v2026.12.23.7", "#945", null],
       ["Estados financieros base estilo QuickBooks en Reportes", "v2026.12.23.8", "#946", "/studio/reportes?cat=mod&rep=estado-resultados"],
       ["Compras por proveedor y por producto en Reportes", "v2026.12.23.13", "#951", "/studio/reportes?cat=mod&rep=compras-proveedor"],
+      ["Saldos por cliente y por proveedor en Reportes", "v2026.12.23.14", "#953", "/studio/reportes?cat=mod&rep=saldos-cliente"],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");
