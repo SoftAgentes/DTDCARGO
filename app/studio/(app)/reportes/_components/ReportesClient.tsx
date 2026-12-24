@@ -104,6 +104,8 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "aging", label: "Aging CxC/CxP detallado" },
     { value: "aging-cxc", label: "Aging CxC" },
     { value: "aging-cxp", label: "Aging CxP" },
+    { value: "saldos-cliente", label: "Saldos por cliente" },
+    { value: "saldos-proveedor", label: "Saldos por proveedor" },
     { value: "estado-resultados", label: "Estado de resultados" },
     { value: "balance-general", label: "Balance general" },
     { value: "balance-comprobacion", label: "Balance de comprobación" },
@@ -134,7 +136,7 @@ const CATEGORIES: {
   { id: "con", label: "Contables & financieros", count: 4, slice: null },
   { id: "build", label: "Constructor", count: 2, slice: null },
   { id: "mix", label: "Combinados", count: 3, slice: null },
-  { id: "mod", label: "Módulo Reportes", count: 19, slice: null },
+  { id: "mod", label: "Módulo Reportes", count: 21, slice: null },
 ];
 
 const fmtNum = (n: number) => fmtNumero(n, { max: 0 });

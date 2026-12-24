@@ -143,9 +143,11 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 
 ### 1.5 Versión diaria y fuera de alcance
 
-- **Versión diaria:** esta PR no modifica `docs/actualizaciones/` ni su prueba;
-  por instrucción de Dirección, la versión diaria la asigna Dirección al
-  integrar.
+- **Versión diaria:** `2026.12.23.15` en `docs/actualizaciones/2026-12-23.json`
+  conservando `.1` a `.14` sin duplicar (asignada por Dirección al integrar la
+  PR #952), con su expectativa en
+  `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` y la fila
+  correspondiente en las pruebas de menú y sección de Últimas actualizaciones.
 - **Fuera de alcance**: integración QBO, cambios de RLS de lectura de dinero
   existentes, modificar fases previas (2A/2B/3A/3B/3C), P&L por contenedor,
   Aging, nómina e inventario. La migración no se aplica en producción: la
@@ -192,6 +194,10 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 | `app/studio/(app)/reportes/_components/ReportesClient.tsx` | tab y contador de la categoría `mod` |
 | `app/studio/(app)/reportes/_components/ModuloReportesView.tsx` | tarjeta/enlace del reporte, enlace a captura y texto de reglas |
 | `lib/studio/rbac-actions-guard.test.ts` | contrato RBAC: superficie 96 → 97 (`reportes/presupuesto/actions.ts`), acciones 537 → 540 y verificación de las tres acciones con `moduleEditGate` |
+| `docs/actualizaciones/2026-12-23.json` | versión diaria `2026.12.23.15` (conserva `.1` a `.14`) |
+| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectativa de `.15` sin alterar `.1` a `.14` |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | fila de `2026.12.23.15` en el menú |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | fila de `2026.12.23.15` en la sección de Mi perfil |
 
 ## 4. Criterios de aceptación
 
@@ -216,8 +222,8 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
    RLS, acceso y 403, rutas PDF, CSV/PDF y estado vacío; lint, typecheck,
    `docs:check`, `sdd:check`, `governance:check`, `components:check` y gate de
    símbolos pendientes en verde.
-8. No se toca `docs/actualizaciones/` (la versión diaria la asigna Dirección
-   al integrar); una sola PR sin merge ni publicación.
+8. Versión diaria `2026.12.23.15` conservando `.1` a `.14` sin duplicar; una
+   sola PR sin merge ni publicación.
 
 ## 5. Gobernanza
 
