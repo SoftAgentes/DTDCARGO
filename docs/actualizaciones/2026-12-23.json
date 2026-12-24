@@ -258,6 +258,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/952"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.16",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Reporte de conciliación bancaria en Reportes",
+          "descripcion": "El Módulo Reportes suma el reporte de conciliación bancaria por cuenta y período con los movimientos del extracto conciliados (matched + manual), pendientes e ignorados, la diferencia contra el extracto mostrada en voz alta junto con la tira de saldos, el comparativo contra el período anterior, filtros de cuenta, período y moneda con tasa explícita, CSV y PDF con marca, drill-down al movimiento en Contabilidad › Conciliación y al asiento, estado vacío honesto y exclusión aparte de extractos en moneda distinta de USD; no modifica el motor de conciliación existente.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=conciliacion-bancaria",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/954"
+        }
+      ]
     }
   ]
 }
