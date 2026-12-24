@@ -67,8 +67,7 @@ const ESPERADO: Record<string, Cuenta> = {
   "LineMatchDrawer.tsx": { aviso: 1, rol: 0, vivo: 0, caja: 0, contorno: 0, abrir: 0, ligar: 1, fueraDeTab: 2, vino: 0 },
   // Sin avisos a mano; «Abrir» en la cuenta postable y el nombre fuera del Tab.
   "PlanCuentasTab.tsx": { aviso: 0, rol: 0, vivo: 0, caja: 0, contorno: 0, abrir: 1, ligar: 0, fueraDeTab: 1, vino: 0 },
-  // Excepción: el error del filtro ya es texto con icono, ligado a sus campos (alert).
-  "ReportesTab.tsx": { aviso: 0, rol: 1, vivo: 0, caja: 0, contorno: 0, abrir: 0, ligar: 0, fueraDeTab: 0, vino: 0 },
+  // ReportesTab.tsx se retiró en SDD-0757: Contabilidad › Reportes redirige al Módulo Reportes.
   "StatementDrawer.tsx": CAJON,
 };
 
@@ -122,8 +121,8 @@ const fuentes = new Map<string, string>(
 const TOTAL_AVISOS = 12;
 
 describe("SDD-0603 · tramo 5b · filas y avisos de Contabilidad (BD-037)", () => {
-  it("mira los 15 archivos de la allowlist", () => {
-    expect(fuentes.size).toBe(15);
+  it("mira los 14 archivos de la allowlist", () => {
+    expect(fuentes.size).toBe(14);
   });
 
   it.each(ARCHIVOS)("%s cumple su cuenta exacta", (ruta) => {

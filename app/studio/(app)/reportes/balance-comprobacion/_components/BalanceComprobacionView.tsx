@@ -53,6 +53,9 @@ export function BalanceComprobacionView({
       tasa: f.tasa,
       volver,
     });
+  const monedaQuery = f.moneda !== "USD" ? `&moneda=${f.moneda}${f.tasa != null ? `&tasa=${f.tasa}` : ""}` : "";
+  const hrefBalance = `/studio/reportes/balance-general?corte=${encodeURIComponent(f.corte)}${monedaQuery}`;
+  const hrefEstado = `/studio/reportes/estado-resultados?hasta=${encodeURIComponent(f.corte)}${monedaQuery}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)", minWidth: 0 }}>
@@ -76,6 +79,15 @@ export function BalanceComprobacionView({
           cierre.
         </p>
       </header>
+
+      <nav aria-label="Estados financieros" style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
+        <Link href={hrefEstado} className="studio-btn studio-btn-ghost studio-btn-xs">
+          Estado de resultados →
+        </Link>
+        <Link href={hrefBalance} className="studio-btn studio-btn-ghost studio-btn-xs">
+          Balance general al corte →
+        </Link>
+      </nav>
 
       <FiltrosEstadosReportes
         key={`${f.corte}|${f.comparar ?? ""}|${f.moneda}|${f.tasa}`}

@@ -35,16 +35,10 @@ import {
 } from "@/lib/studio/accounting/cierre-queries";
 import { listTenantAdvisors } from "@/lib/studio/user-queries";
 import { createAdminClient } from "@/lib/db/admin";
-import {
-  cuadreDelLibro,
-  reportesDelLibro,
-} from "@/lib/studio/accounting/libro-control-queries";
-import {
-  pedidoDeReportes,
-  type CuadreDelLibro,
-  type FiltroReportes,
-  type ReportesDelLibro,
-} from "@/lib/studio/accounting/libro-control";
+import { cuadreDelLibro } from "@/lib/studio/accounting/libro-control-queries";
+import type { CuadreDelLibro } from "@/lib/studio/accounting/libro-control";
+import { redirect } from "next/navigation";
+import { destinoContabilidadReportes } from "@/lib/studio/reports/redirects";
 import {
   listStatements,
   statementWithLines,
@@ -65,7 +59,6 @@ type Tab =
   | "plan"
   | "diario"
   | "mayor"
-  | "reportes"
   | "subdiario"
   | "conciliacion"
   | "activos"
@@ -89,10 +82,14 @@ export default async function ContabilidadPage({
   };
 
   const tabRaw = single("tab");
+  // SDD-0757: Contabilidad › Reportes se unificó en el Módulo Reportes. La URL
+  // vieja redirige conservando desde/hasta; la página destino aplica su gate.
+  if (tabRaw === "reportes") {
+    redirect(destinoContabilidadReportes(raw));
+  }
   const tab: Tab =
     tabRaw === "diario" ||
     tabRaw === "mayor" ||
-    tabRaw === "reportes" ||
     tabRaw === "subdiario" ||
     tabRaw === "conciliacion" ||
     tabRaw === "activos" ||
@@ -149,16 +146,6 @@ export default async function ContabilidadPage({
       ? await ledgerForAccount(supabase, ledgerAccountId)
       : null;
 
-  // ── Reportes (SDD-0557): período explícito; sin rango válido no se calcula ──
-  // La decisión es pura (`pedidoDeReportes`, con prueba): acá solo se cablea.
-  let reportes: ReportesDelLibro | null = null;
-  let filtroReportes: FiltroReportes | null = null;
-  if (tab === "reportes") {
-    const pedido = pedidoDeReportes(single("desde"), single("hasta"), hoy);
-    filtroReportes = pedido.filtro;
-    if (pedido.rango) reportes = await reportesDelLibro(supabase, pedido.rango);
-  }
-
   // ── Por contabilizar (SDD-0557): sobre los saldos vivos ya leídos ──
   let cuadre: CuadreDelLibro | null = null;
   if (tab === "subdiario") {
@@ -205,8 +192,6 @@ export default async function ContabilidadPage({
       conteoDiario={conteoDiario}
       ledger={ledger}
       ledgerAccountId={ledgerAccountId}
-      reportes={reportes}
-      filtroReportes={filtroReportes}
       cuadre={cuadre}
       closingDate={accSettings.closing_date}
       canEditClosing={canEditClosing}

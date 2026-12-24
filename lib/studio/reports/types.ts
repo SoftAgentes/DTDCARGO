@@ -1,5 +1,10 @@
 import type { AnnualBillingRead } from "@/lib/shared/annual-billing";
 import type { SinTasaPorMoneda } from "@/lib/shared/montos-en-dolares";
+import {
+  clasificarTramo,
+  TRAMOS_AGING,
+  type TramoAging,
+} from "./aging-tramos";
 /**
  * Tipos + helpers PUROS del módulo Reportes & Analytics (SDD-0052 · Slice A).
  *
@@ -566,9 +571,9 @@ export function vistaDelEstado(
 
 // ── Contables · Aging CxC/CxP ──────────────────────────────────
 
-/** Un bucket de aging (corriente / 1-30 / 31-60 / 60+). */
+/** Un bucket de aging (los cinco tramos compartidos con la Fase 1). */
 export type AgingBucket = {
-  id: "current" | "b1_30" | "b31_60" | "b60_plus";
+  id: TramoAging;
   label: string;
   amount: number;
   count: number;
@@ -624,27 +629,20 @@ export type CashflowReport = {
 // ── Helpers puros (testeables) ─────────────────────────────────
 
 /** IDs y labels de los buckets de aging (orden de presentación). */
-export const AGING_BUCKETS: { id: AgingBucket["id"]; label: string }[] = [
-  { id: "current", label: "Corriente" },
-  { id: "b1_30", label: "1–30 días" },
-  { id: "b31_60", label: "31–60 días" },
-  { id: "b60_plus", label: "60+ días" },
-];
+export const AGING_BUCKETS: { id: TramoAging; label: string }[] =
+  TRAMOS_AGING.map((t) => ({ ...t }));
 
 /**
  * Clasifica un saldo en su bucket de aging según los días vencido.
- *  - daysOverdue ≤ 0 (o null = sin vencimiento) → corriente (al día).
- *  - 1–30  → b1_30
- *  - 31–60 → b31_60
- *  - 60+   → b60_plus
- * PURA — testeable sin DB.
+ *  - daysOverdue ≤ 0 (o null = sin vencimiento) → al_dia.
+ *  - 1–30  → 1_30
+ *  - 31–60 → 31_60
+ *  - 61–90 → 61_90
+ *  - 91+   → 90_plus
+ * Reutiliza la regla única de la Fase 1. PURA — testeable sin DB.
  */
-export function classifyAging(daysOverdue: number | null): AgingBucket["id"] {
-  const d = daysOverdue ?? 0;
-  if (d <= 0) return "current";
-  if (d <= 30) return "b1_30";
-  if (d <= 60) return "b31_60";
-  return "b60_plus";
+export function classifyAging(daysOverdue: number | null): TramoAging {
+  return clasificarTramo(daysOverdue);
 }
 
 /** Mínimo que el aging necesita de un saldo (CxC o CxP). */
@@ -669,7 +667,7 @@ export function buildAgingSide(items: AgingItem[]): AgingSide {
     bucket.amount += bal;
     bucket.count += 1;
     total += bal;
-    if (id !== "current") overdue += bal;
+    if (id !== "al_dia") overdue += bal;
   }
 
   total = Math.round(total * 100) / 100;

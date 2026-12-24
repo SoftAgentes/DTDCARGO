@@ -1,30 +1,36 @@
 /**
- * SDD-0557 · El estado de resultados gerencial dice cuándo el mayor mezcla monedas.
+ * SDD-0557 · El estado de resultados dice cuándo el mayor mezcla monedas.
  *
  * Con facturas en bolívares o yuanes asentadas por su nominal (B2), las cifras
- * del mayor no son todas USD. La tarjeta se titula «USD funcional», así que con
- * el control «no comparable» tiene que decirlo al lado de las cifras. Sin
- * facturas en otra moneda, no hay nota.
+ * del mayor no son todas USD. El Estado de resultados del Módulo Reportes
+ * (SDD-0757) lo advierte en `<Aviso>`; sin facturas en otra moneda, no. La
+ * unidad sin verificar conserva el diagnóstico y pide revisión.
  */
 import { createElement } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computeBalances } from "@/lib/studio/account-queries";
+import type { Account } from "@/lib/studio/account-types";
 import { resumirIngreso, type ContextoControlI2 } from "@/lib/studio/accounting/ingreso-periodo";
 import { control, RANGO_MES } from "@/lib/studio/accounting/__tests__/ingreso-fixture";
-import { vistaDelEstado, type IncomeStatement } from "@/lib/studio/reports/types";
-import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
+import {
+  calcularEstadoResultados,
+  type EstadoResultadosReporte,
+  type FiltrosPeriodo,
+} from "@/lib/studio/reports/contables/estados";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/studio/reportes/estado-resultados",
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { IncomeStatementCard } from "../_components/ReportesClient";
+import { EstadoResultadosView } from "../estado-resultados/_components/EstadoResultadosView";
 
 const VES = { id: "v1", status: "emitida", issued_at: "2025-03-05", currency: "VES", fx_rate: 36.5, base_amount: 36500, fund_class: "local_revenue" };
 const USD = { id: "u1", status: "emitida", issued_at: "2025-03-05", currency: "USD", fx_rate: null, base_amount: 1000, fund_class: "local_revenue" };
 
-/** Contexto crudo del asiento: VES conserva36500 nominales; USD conserva1000. */
+/** Contexto crudo del asiento: VES conserva 36500 nominales; USD conserva 1000. */
 function contexto(factura: typeof VES | typeof USD): ContextoControlI2 {
   const entry = `asiento-${factura.id}`;
   return {
@@ -39,48 +45,52 @@ function contexto(factura: typeof VES | typeof USD): ContextoControlI2 {
   };
 }
 
-function estado(ingreso: IncomeStatement["ingreso"]): IncomeStatement {
+const FILTROS: FiltrosPeriodo = { desde: RANGO_MES.from, hasta: RANGO_MES.to, moneda: "USD", tasa: null };
+
+function cuenta(id: string, code: string, type: Account["type"], name: string): Account {
   return {
-    rows: [{ label: "Ingresos", amount: 37500, pct: null, emphasis: false }],
-    income: 37500,
-    netIncome: 37500,
-    range: { from: RANGO_MES.from, to: RANGO_MES.to },
-    ingreso,
+    id, code, type, name, tenant_id: "t", parent_id: null, qbo_type: null, subtype: null,
+    is_postable: true, notes: null, created_at: "", updated_at: "",
   };
+}
+
+function reporte(ingreso: EstadoResultadosReporte["ingreso"]): EstadoResultadosReporte {
+  const plan = [cuenta("i4", "4", "I", "Ingresos"), cuenta("i45", "4.5", "I", "Ventas")];
+  const saldos = computeBalances(plan, [{ account_id: "i45", debit: 0, credit: 1000 }]);
+  return calcularEstadoResultados({
+    filtros: FILTROS,
+    cuentas: plan,
+    saldosActual: saldos,
+    saldosAnterior: computeBalances(plan, []),
+    ingreso,
+    ingresoAnterior: null,
+  });
 }
 
 afterEach(() => cleanup());
 
-describe("IncomeStatementCard · mayor mezclado (SDD-0557)", () => {
-  it("con una factura en VES asentada al nominal, la tarjeta avisa que las cifras no son todas USD", () => {
-    render(createElement(IncomeStatementCard, { income: estado(resumirIngreso([VES], RANGO_MES, control(36500, 36500, true, ["v1"]), contexto(VES))) }));
-    expect(screen.getByRole("status")).toHaveTextContent(/mezclan el nominal de facturas en bolívares o yuanes/);
+describe("Estado de resultados del módulo · mayor mezclado (SDD-0557)", () => {
+  it("con una factura en VES asentada al nominal, avisa que las cifras no son todas USD", () => {
+    const r = reporte(resumirIngreso([VES], RANGO_MES, control(36500, 36500, true, ["v1"]), contexto(VES)));
+    expect(r.advertencias.some((a) => /mezclan el nominal de facturas en bolívares o yuanes/.test(a))).toBe(true);
+    render(createElement(EstadoResultadosView, { resultado: r }));
+    expect(screen.getAllByRole("status").some((n) => /mezclan el nominal de facturas en bolívares o yuanes/.test(n.textContent ?? ""))).toBe(true);
   });
 
-  it("sin facturas en otra moneda no hay nota", () => {
-    render(createElement(IncomeStatementCard, { income: estado(resumirIngreso([USD], RANGO_MES, control(1000, 1000, true, ["u1"]), contexto(USD))) }));
-    expect(screen.queryByRole("status")).toBeNull();
+  it("sin facturas en otra moneda no hay nota de mezcla", () => {
+    const r = reporte(resumirIngreso([USD], RANGO_MES, control(1000, 1000, true, ["u1"]), contexto(USD)));
+    expect(r.advertencias.some((a) => /mezclan el nominal/.test(a))).toBe(false);
+    render(createElement(EstadoResultadosView, { resultado: r }));
+    expect(screen.queryByText(/mezclan el nominal/)).toBeNull();
   });
-  it("unidad desconocida con neto0 conserva diagnóstico y oculta certificación monetaria sólo en el gerencial", () => {
+
+  it("unidad sin verificar conserva diagnóstico y pide revisión sin decir que cuadra", () => {
     const ingreso = resumirIngreso([USD], RANGO_MES, control(0, 0, false));
-    const income: IncomeStatement = {
-      rows: [{ label: "Ingresos", amount: 0, pct: 0, emphasis: false }],
-      income: 0, netIncome: 0, range: RANGO_MES, ingreso,
-    };
-    expect(vistaDelEstado(income)).toBe("completo");
-    render(createElement("div", null,
-      createElement(IngresoDelPeriodoCard, { ingreso }),
-      createElement(IncomeStatementCard, { income }),
-    ));
-    const titulo = screen.getByText("Gerencial · unidad monetaria sin verificar");
-    const gerencial = titulo.parentElement;
-    expect(gerencial).not.toBeNull();
-    const tarjeta = within(gerencial!);
-    expect(tarjeta.getByRole("status")).toHaveTextContent("No se ha verificado la unidad monetaria del mayor.");
-    expect(tarjeta.getByRole("status")).toHaveTextContent("Revisa el control de Ingreso del período");
-    expect(tarjeta.getByText("No disponible")).toBeInTheDocument();
-    expect(tarjeta.getByText("—")).toBeInTheDocument();
-    expect(gerencial).not.toHaveTextContent(/\$|USD funcional|0%/);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1.000,00");
+    const r = reporte(ingreso);
+    expect(r.controlIngreso.estado).toBe("requiere_revision");
+    render(createElement(EstadoResultadosView, { resultado: r }));
+    expect(screen.getByText(/Control 4\.5: Requiere revisión/)).toBeInTheDocument();
+    expect(screen.queryByText(/Control 4\.5: Cuadra/)).toBeNull();
+    expect(screen.getAllByRole("status").some((n) => /Control del ingreso oficial|Requiere revisión|no se pudo certificar/.test(n.textContent ?? ""))).toBe(true);
   });
 });

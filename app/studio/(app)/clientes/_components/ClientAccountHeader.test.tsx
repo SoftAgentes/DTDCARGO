@@ -77,7 +77,7 @@ describe("ClientAccountHeader · con saldo", () => {
           tipo: "ok",
           cuenta: cuenta({
             saldos: [
-              saldo({ currency: "USD", abierto: 320, vencido: 270, facturasVencidas: 2, diasVencido: 40, tramo: "b31_60" }),
+              saldo({ currency: "USD", abierto: 320, vencido: 270, facturasVencidas: 2, diasVencido: 40, tramo: "31_60" }),
             ],
           }),
         }}
@@ -89,7 +89,7 @@ describe("ClientAccountHeader · con saldo", () => {
     expect(valor.style.color).toBe("var(--ink)");
     const estado = within(t).getByText("Requiere cobro");
     expect(estado.getAttribute("data-kpi-estado")).toBe("danger");
-    expect(within(t).getByText("Más antiguo: 31–60 días, en USD · 2 facturas vencidas")).toBeTruthy();
+    expect(within(t).getByText("Más antiguo: 31-60, en USD · 2 facturas vencidas")).toBeTruthy();
   });
 
   it("⭐ solo VES vencido: el valor es VES y el tramo dice VES aunque USD tenga saldo al día", () => {
@@ -101,7 +101,7 @@ describe("ClientAccountHeader · con saldo", () => {
           cuenta: cuenta({
             saldos: [
               saldo({ currency: "USD", abierto: 100, facturasAbiertas: 1 }),
-              saldo({ currency: "VES", abierto: 900, vencido: 900, facturasAbiertas: 1, facturasVencidas: 1, diasVencido: 5, tramo: "b1_30" }),
+              saldo({ currency: "VES", abierto: 900, vencido: 900, facturasAbiertas: 1, facturasVencidas: 1, diasVencido: 5, tramo: "1_30" }),
             ],
           }),
         }}
@@ -109,7 +109,7 @@ describe("ClientAccountHeader · con saldo", () => {
     );
     const t = tarjeta("Vencido");
     expect(within(t).getByText("VES 900,00")).toBeTruthy();
-    expect(within(t).getByText("Más antiguo: 1–30 días, en VES · 1 factura vencida")).toBeTruthy();
+    expect(within(t).getByText("Más antiguo: 1-30, en VES · 1 factura vencida")).toBeTruthy();
     expect(within(t).queryByText(/USD/)).toBeNull();
   });
 
@@ -121,8 +121,8 @@ describe("ClientAccountHeader · con saldo", () => {
           tipo: "ok",
           cuenta: cuenta({
             saldos: [
-              saldo({ currency: "USD", abierto: 10, vencido: 10, facturasVencidas: 1, diasVencido: 3, tramo: "b1_30" }),
-              saldo({ currency: "VES", abierto: 90, vencido: 90, facturasVencidas: 1, diasVencido: 75, tramo: "b60_plus" }),
+              saldo({ currency: "USD", abierto: 10, vencido: 10, facturasVencidas: 1, diasVencido: 3, tramo: "1_30" }),
+              saldo({ currency: "VES", abierto: 90, vencido: 90, facturasVencidas: 1, diasVencido: 75, tramo: "61_90" }),
             ],
           }),
         }}
@@ -131,7 +131,7 @@ describe("ClientAccountHeader · con saldo", () => {
     const t = tarjeta("Vencido");
     expect(within(t).getByText("USD 10,00")).toBeTruthy();
     expect(within(t).getByText("Además VES 90,00")).toBeTruthy();
-    expect(within(t).getByText("Más antiguo: 60+ días, en VES · 2 facturas vencidas")).toBeTruthy();
+    expect(within(t).getByText("Más antiguo: 61-90, en VES · 2 facturas vencidas")).toBeTruthy();
   });
 
   it("al día: «Al día» sin borde vino, y el último pago con fecha corta sin Date", () => {

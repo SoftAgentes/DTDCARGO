@@ -207,6 +207,7 @@ describe("sección en Mi perfil", () => {
       ["Saldos por cliente y por proveedor en Reportes", "v2026.12.23.14", "#953", "/studio/reportes?cat=mod&rep=saldos-cliente"],
       ["Presupuesto vs real por cuenta y mes en Reportes", "v2026.12.23.15", "#952", "/studio/reportes?cat=mod&rep=presupuesto-vs-real"],
       ["Reporte de conciliación bancaria en Reportes", "v2026.12.23.16", "#954", "/studio/reportes?cat=mod&rep=conciliacion-bancaria"],
+      ["Unificación de superficies de reportes financieros en el Módulo Reportes", "v2026.12.23.17", "#956", "/studio/reportes?cat=mod&rep=estado-resultados"],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");

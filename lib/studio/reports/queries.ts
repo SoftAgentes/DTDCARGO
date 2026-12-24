@@ -32,20 +32,6 @@ import {
 } from "@/lib/studio/kommo-analytics";
 import { listKommoUsers } from "@/lib/studio/kommo-queries";
 import type { KommoUserRow } from "@/lib/studio/kommo-types";
-import {
-  getFiscalSettings,
-  SALE_STATUSES,
-  INVOICE_COLUMNS,
-} from "@/lib/studio/fiscal/queries";
-import {
-  toSalesRow,
-  salesTotals,
-  toPurchaseRow,
-  purchaseTotals,
-  type RawInvoice,
-  type RawBill,
-} from "@/lib/studio/fiscal/types";
-import type { InvoiceIvaMode } from "@/lib/studio/fiscal/config-types";
 import { listAccounts, accountBalances } from "@/lib/studio/account-queries";
 import { profitAndLoss } from "@/lib/studio/accounting/reports";
 import {
@@ -54,7 +40,6 @@ import {
 } from "@/lib/studio/accounting/libro-control-queries";
 import { receivablesQueue } from "@/lib/studio/payment-queries";
 import { payablesQueue } from "@/lib/studio/treasury/bill-queries";
-import { invoiceKpis } from "@/lib/studio/invoice-queries";
 import {
   buildAgingSide,
   buildPipeline,
@@ -63,13 +48,11 @@ import {
   groupByService,
   incomeStatementRows,
   monthlyBuckets,
-  monthlyCashflow,
   periodRange,
   revenueOf,
   routeLabel,
   serviceLabel,
   transitDays,
-  ivaOutcome,
   type AgentRow,
   type AgingItem,
   type AgingReport,
@@ -85,7 +68,6 @@ import {
   type CommercialByClient,
   type DateRange,
   type IvaPosition,
-  type FlowItem,
   type IncomeStatement,
   type OperationalOverview,
   type PortSplitRow,
@@ -96,6 +78,10 @@ import {
   type TierDistRow,
   type TransitByPortRow,
 } from "./types";
+import {
+  consultarFacturadoContraCobrado,
+  consultarPosicionIva,
+} from "./contables/queries";
 import {
   currencyLabel,
   statusLabel as invoiceStatusLabel,
@@ -782,127 +768,31 @@ export async function cashflowReport(
   today?: Date,
 ): Promise<CashflowReport> {
   const range = periodRange(period, today);
-
-  const [invRows, recRows, kpis] = await Promise.all([
-    // Sin filtro de rango en SQL: el rango se aplica in-memory sobre
-    // `issued_at ?? created_at` (el filtro SQL por una sola columna perdería las
-    // filas cuyo issued_at cae en rango pero created_at no, o viceversa).
-    //
-    // ⚠️ Justamente por eso ésta es la lectura MÁS expuesta del módulo: no lee
-    // un período, lee la tabla ENTERA de facturas vivas. Con `.limit(20000)`
-    // devolvía las primeras 1.000 y el flujo de caja se calculaba sobre ellas.
-    filasDelReporte<Record<string, unknown>>("Flujo de caja · facturas", (d, h) =>
-      supabase
-        .from("invoices")
-        .select("id, total_amount, currency, fx_rate, status, issued_at, created_at")
-        .is("deleted_at", null)
-        .neq("status", "anulada")
-        .neq("status", "borrador")
-        .order("id", { ascending: true })
-        .range(d, h),
-    ),
-    filasDelReporte<Record<string, unknown>>("Flujo de caja · cobros", (d, h) =>
-      supabase
-        .from("payment_receipts")
-        .select("id, amount, currency, fx_rate, received_at")
-        .is("deleted_at", null)
-        .gte("received_at", range.from)
-        .lte("received_at", range.to)
-        .order("id", { ascending: true })
-        .range(d, h),
-    ),
-    invoiceKpis(supabase),
-  ]);
-  const invRes = { data: invRows, error: null };
-  const recRes = { data: recRows, error: null };
-
-  if (invRes.error) throw invRes.error;
-  if (recRes.error) throw recRes.error;
-
-  // Facturado: una fila por factura, fecha de referencia = issued_at (o
-  // created_at). El filtro de estado va en la query (.neq) y se repite en memoria
-  // por robustez. El rango se filtra por la MISMA fecha que bucketiza la serie
-  // (refDate ∈ [from, to]), de modo que el total cuadra con la suma de las barras.
-  const billed: FlowItem[] = [];
-  let totalBilled = 0;
-  let facturasSinTasa = 0;
-  let recibosSinTasa = 0;
-  for (const row of (invRes.data as Record<string, unknown>[] | null) ?? []) {
-    const status = String(row.status ?? "");
-    if (status === "anulada" || status === "borrador") continue;
-    const refDate =
-      ((row.issued_at as string | null) ?? (row.created_at as string | null)) ??
-      null;
-    const refDay = refDate?.slice(0, 10) ?? null;
-    // Filtro de rango in-memory sobre la fecha de referencia (inclusive).
-    if (!refDay || refDay < range.from || refDay > range.to) continue;
-    const usd = invoiceUsdAmount({
-      currency: row.currency as InvoiceCurrency,
-      total_amount: num(row.total_amount),
-      fx_rate: numOrNull(row.fx_rate),
-    });
-    // SDD-0572: sin tasa no suma: se cuenta aparte.
-    if (usd === null) {
-      facturasSinTasa += 1;
-      billed.push({ dateIso: refDate, usd: null });
-      continue;
-    }
-    if (usd <= 0) continue;
-    billed.push({ dateIso: refDate, usd });
-    totalBilled += usd;
-  }
-
-  // Cobrado: una fila por recibo, fecha = received_at, USD-norm (misma lógica).
-  const collected: FlowItem[] = [];
-  let totalCollected = 0;
-  for (const row of (recRes.data as Record<string, unknown>[] | null) ?? []) {
-    const usd = invoiceUsdAmount({
-      currency: row.currency as InvoiceCurrency,
-      total_amount: num(row.amount),
-      fx_rate: numOrNull(row.fx_rate),
-    });
-    // SDD-0572: el mismo conversor que Cobranzas; sin tasa no suma.
-    if (usd === null) {
-      recibosSinTasa += 1;
-      collected.push({ dateIso: (row.received_at as string | null) ?? null, usd: null });
-      continue;
-    }
-    if (usd <= 0) continue;
-    collected.push({ dateIso: (row.received_at as string | null) ?? null, usd });
-    totalCollected += usd;
-  }
-
+  const r = await consultarFacturadoContraCobrado(supabase, {
+    desde: range.from,
+    hasta: range.to,
+    moneda: "USD",
+    tasa: null,
+  });
   return {
-    series: monthlyCashflow(billed, collected, range),
-    totalBilled: Math.round(totalBilled * 100) / 100,
-    totalCollected: Math.round(totalCollected * 100) / 100,
-    outstanding: kpis.outstanding,
-    overdue: kpis.overdue,
-    outstandingSinTasa: kpis.sinTasa.outstanding,
-    overdueSinTasa: kpis.sinTasa.overdue,
-    facturasSinTasa,
-    recibosSinTasa,
+    series: r.series,
+    totalBilled: r.totalBilled,
+    totalCollected: r.totalCollected,
+    outstanding: r.outstanding,
+    overdue: r.overdue,
+    outstandingSinTasa: r.outstandingSinTasa,
+    overdueSinTasa: r.overdueSinTasa,
+    facturasSinTasa: r.facturasSinTasa,
+    recibosSinTasa: r.recibosSinTasa,
   };
 }
 
 // ── Contables · Posición de IVA (débito − crédito) ─────────────
 
-const IVA_BILL_COLUMNS =
-  "bill_code, supplier_name, reference, currency, total_amount, issue_date, created_at, status";
-
 /**
- * Posición de IVA del período. REUSA la clasificación fiscal (SDD-0073):
- *  - Débito fiscal = IVA de las ventas EMITIDAS del rango (`invoices`),
- *    clasificadas por la config del tenant vía `toSalesRow` → `salesTotals`.
- *    Con el módulo fiscal OFF (DTD hoy) las ventas caen exentas → débito 0.
- *  - Crédito fiscal = IVA de las compras (`supplier_bills`) vía `toPurchaseRow`
- *    → `purchaseTotals`. V1: `supplier_bills` no discrimina IVA (va al costo,
- *    0044) → crédito 0. NO se fabrica (regla §3.2); la UI lo advierte.
- *
- * Cuota = débito − crédito; a pagar / excedente vía `ivaOutcome` (retenciones V1
- * = 0, sin comprobantes). NO normaliza moneda (misma convención V1 que los
- * Libros fiscales, para que los números cuadren con /studio/fiscal) → devuelve
- * `currencies` para que la UI advierta si hay mezcla. Read-only, RLS por tenant.
+ * Posición de IVA del período. Delegado al lector del Módulo Reportes
+ * (`consultarPosicionIva`, SDD-0757): un solo cálculo para la pantalla, CSV y
+ * PDF del módulo. Se conserva este wrapper para los consumidores previos.
  */
 export async function ivaPosition(
   supabase: SupabaseClient,
@@ -910,111 +800,26 @@ export async function ivaPosition(
   today?: Date,
 ): Promise<IvaPosition> {
   const range = periodRange(period, today);
-  const settings = await getFiscalSettings(supabase);
-
-  // ── Ventas (débito): facturas emitidas del rango, clasificadas por config.
-  const invData = await filasDelReporte<Record<string, unknown>>(
-    "Posición de IVA · ventas",
-    (d, h) =>
-      supabase
-        .from("invoices")
-        .select(INVOICE_COLUMNS)
-        .is("deleted_at", null)
-        .in("status", SALE_STATUSES as unknown as string[])
-        .gte("created_at", range.from)
-        .lte("created_at", `${range.to}T23:59:59.999Z`)
-        .order("id", { ascending: true })
-        .range(d, h),
-  );
-
-  const salesCurrencies = new Set<string>();
-  const salesRows = ((invData as Record<string, unknown>[] | null) ?? []).map(
-    (r) => {
-      const currency = (r.currency as string | null) ?? null;
-      if (currency) salesCurrencies.add(currency);
-      const inv: RawInvoice = {
-        invoice_code: String(r.invoice_code ?? ""),
-        // El RIF/nombre no importan para los totales de IVA → null.
-        client_name: (r.client_name as string | null) ?? null,
-        rif: null,
-        iva_mode: (r.iva_mode as InvoiceIvaMode | null) ?? null,
-        base_amount: num(r.base_amount),
-        iva_amount: num(r.iva_amount),
-        iva_rate: num(r.iva_rate),
-        total_amount: num(r.total_amount),
-        issued_at: (r.issued_at as string | null) ?? null,
-        created_at: String(r.created_at ?? ""),
-        currency,
-      };
-      return toSalesRow(inv, settings);
-    },
-  );
-  const st = salesTotals(salesRows);
-
-  // ── Compras (crédito): supplier_bills del rango por issue_date. Defensivo:
-  // si la tabla no existe en un env, crédito 0 (no rompe la vista).
-  const purchaseCurrencies = new Set<string>();
-  let pt = purchaseTotals([]);
-  try {
-    const billData = await filasDelReporte<Record<string, unknown>>(
-      "Posición de IVA · compras",
-      (d, h) =>
-        supabase
-          .from("supplier_bills")
-          .select(IVA_BILL_COLUMNS)
-          .is("deleted_at", null)
-          .neq("status", "anulada")
-          .gte("issue_date", range.from)
-          .lte("issue_date", range.to)
-          .order("id", { ascending: true })
-          .range(d, h),
-    );
-    const purchaseRows = (
-      (billData as Record<string, unknown>[] | null) ?? []
-    ).map((r) => {
-      const currency = (r.currency as string | null) ?? null;
-      if (currency) purchaseCurrencies.add(currency);
-      const raw: RawBill = {
-        bill_code: String(r.bill_code ?? ""),
-        supplier_name: (r.supplier_name as string | null) ?? null,
-        reference: (r.reference as string | null) ?? null,
-        tax_id: null,
-        total_amount: num(r.total_amount),
-        issue_date: (r.issue_date as string | null) ?? null,
-        created_at: String(r.created_at ?? ""),
-        currency,
-      };
-      return toPurchaseRow(raw, settings);
-    });
-    pt = purchaseTotals(purchaseRows);
-  } catch {
-    pt = purchaseTotals([]);
-  }
-
-  const debito = st.iva;
-  const credito = pt.iva;
-  const cuota = Math.round((debito - credito) * 100) / 100;
-  const retenciones = 0; // V1: sin comprobantes de retención (columna preparada).
-  const { aPagar, excedente } = ivaOutcome(cuota, retenciones);
-
-  const currencies = [
-    ...new Set([...salesCurrencies, ...purchaseCurrencies]),
-  ].sort();
-
+  const r = await consultarPosicionIva(supabase, {
+    desde: range.from,
+    hasta: range.to,
+    moneda: "USD",
+    tasa: null,
+  });
   return {
-    enabled: settings.fiscal_module_enabled,
-    debito,
-    credito,
-    cuota,
-    retenciones,
-    aPagar,
-    excedente,
-    baseGravada: st.baseGravada,
-    baseNoGravada: Math.round((st.baseExenta + st.baseTasaCero) * 100) / 100,
-    salesRows: st.rows,
-    purchaseRows: pt.rows,
-    purchaseRowsWithIva: pt.rowsWithData,
-    currencies,
+    enabled: r.enabled,
+    debito: r.debito,
+    credito: r.credito,
+    cuota: r.cuota,
+    retenciones: r.retenciones,
+    aPagar: r.aPagar,
+    excedente: r.excedente,
+    baseGravada: r.baseGravada,
+    baseNoGravada: r.baseNoGravada,
+    salesRows: r.salesRows,
+    purchaseRows: r.purchaseRows,
+    purchaseRowsWithIva: r.purchaseRowsWithIva,
+    currencies: r.currencies,
     range,
   };
 }

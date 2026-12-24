@@ -25,6 +25,8 @@ const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "estado-resultados": "pl",
   "balance-general": "balance",
   "balance-comprobacion": "comprobacion",
+  "posicion-iva": "posicion-iva",
+  "facturado-contra-cobrado": "facturado-contra-cobrado",
   "ventas-cliente": "ventas-cliente",
   "ingresos-cliente": "ingresos-cliente",
   "ventas-producto": "ventas-producto",
@@ -50,6 +52,8 @@ const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   pl: "Abrir estado de resultados →",
   balance: "Abrir balance general →",
   comprobacion: "Abrir balance de comprobación →",
+  "posicion-iva": "Abrir Posición IVA →",
+  "facturado-contra-cobrado": "Abrir facturado contra cobrado →",
   "ventas-cliente": "Abrir ventas por cliente →",
   "ingresos-cliente": "Abrir ingresos por cliente →",
   "ventas-producto": "Abrir ventas por producto →",
@@ -117,15 +121,16 @@ export function ModuloReportesView({ rep }: { rep: string }) {
       <Aviso tono="info" compacto>
         Módulo Reportes · Fases 1, 2A, 2B, 3A, 3B inicial, 3C y 4: P&amp;L por
         contenedor, Aging CxC/CxP, saldos por cliente y por proveedor derivados
-        del Aging, estados financieros base, reportes de ventas y gastos (ventas
-        por cliente, ingresos por cliente, ventas por producto/servicio, gastos
-        por proveedor y por cuenta/categoría), libros contables (libro mayor por
-        cuenta y libro diario / lista de transacciones), flujo de caja directo de
-        cuentas de efectivo, estado de flujos de efectivo de 3 secciones
-        (operación, inversión y financiamiento), presupuesto vs real por cuenta y
-        mes y compras por proveedor y por producto (OC, CxP, pagos y gastos
-        conciliados), con comparativos, drill-down a documento, asiento y cuenta.
-        Exporta CSV y PDF con marca y filtros aplicados.
+        del Aging, estados financieros base, Posición IVA y Facturado contra
+        cobrado (unificados desde la central y Contabilidad), reportes de ventas
+        y gastos (ventas por cliente, ingresos por cliente, ventas por producto/servicio,
+        gastos por proveedor y por cuenta/categoría), libros contables (libro mayor
+        por cuenta y libro diario / lista de transacciones), flujo de caja directo de
+        cuentas de efectivo, estado de flujos de efectivo de 3 secciones (operación,
+        inversión y financiamiento), presupuesto vs real por cuenta y mes y compras
+        por proveedor y por producto (OC, CxP, pagos y gastos conciliados), con
+        comparativos, drill-down a documento, asiento y cuenta. Exporta CSV y PDF
+        con marca y filtros aplicados.
       </Aviso>
       <p style={{ margin: 0, color: "var(--ink-soft)", font: "500 12.5px/1.45 var(--f-sans)" }}>
         ¿Necesitas cargar o importar el presupuesto?{" "}
@@ -154,8 +159,11 @@ export function ModuloReportesView({ rep }: { rep: string }) {
           <li>Período o corte con comparación contra el período/corte anterior (variación en monto y %; sin % si la base es 0).</li>
           <li>Moneda USD canónica; VES/CNY solo con tasa explícita mayor que 0.</li>
           <li>Excluyen borradores, anulados y borrados, respetan RLS y el permiso de Reportes (solo quien ya ve dinero).</li>
-          <li>Estado de resultados muestra aparte la cifra oficial de ingreso y su control contra la cuenta 4.5.</li>
-          <li>El balance general presenta el resultado acumulado sin cierre contra la cuenta 3.4.</li>
+          <li>Estado de resultados muestra aparte la cifra oficial de ingreso (el mismo bloque «Ingreso del período» de Contabilidad) y su control contra la cuenta 4.5.</li>
+          <li>El balance general presenta el resultado acumulado sin cierre contra la cuenta 3.4; Estado de resultados, Balance general y Balance de comprobación enlazan entre sí conservando el período o corte.</li>
+          <li>Posición IVA reutiliza la clasificación fiscal publicada: ventas emitidas del rango, compras por fecha de emisión, sin discriminar IVA en compras en V1 y sin normalizar monedas (avisa si mezcla).</li>
+          <li>Facturado contra cobrado compara facturado con IVA contra cobrado en USD, con saldos vivos por cobrar y vencido; no es un estado de flujos de efectivo.</li>
+          <li>Las URLs antiguas de la central «Contables &amp; financieros» y de Contabilidad › Reportes redirigen aquí conservando el período/corte.</li>
           <li>Ventas por cliente e ingresos usan base sin IVA e IVA informativo; los gastos separan causado (CxP), pagado y directo sin contar dos veces un gasto vinculado a CxP.</li>
           <li>Aging CxC y Aging CxP tienen entradas propias que abren el mismo cálculo del Aging detallado por lado.</li>
           <li>Saldos por cliente y por proveedor derivan del Aging a una fecha de corte con comparativo contra el corte anterior, clientes fusionados resueltos, documentos sin tasa aparte y drill-down a documento y asiento; no recalculan el motor del Aging.</li>

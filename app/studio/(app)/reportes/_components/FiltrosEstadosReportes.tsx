@@ -36,6 +36,7 @@ export function FiltrosEstadosReportes({
   tasa,
   csv,
   pdfHref,
+  ocultarMoneda = false,
 }: {
   action: string;
   modo: "periodo" | "corte";
@@ -49,6 +50,8 @@ export function FiltrosEstadosReportes({
   tasa: number | null;
   csv?: { filename: string; content: string } | null;
   pdfHref: string;
+  /** Reportes que no normalizan monedas (Posición IVA): no ofrecen tasa. */
+  ocultarMoneda?: boolean;
 }) {
   const id = useId();
   const router = useRouter();
@@ -85,6 +88,7 @@ export function FiltrosEstadosReportes({
       }
     }
     if (
+      !ocultarMoneda &&
       monedaValor !== "USD" &&
       !(typeof tasaValor === "number" && Number.isFinite(tasaValor) && tasaValor > 0)
     ) {
@@ -100,7 +104,7 @@ export function FiltrosEstadosReportes({
       sp.set("corte", hastaValor);
       if (compararValor) sp.set("comparar", compararValor);
     }
-    if (monedaValor !== "USD") {
+    if (!ocultarMoneda && monedaValor !== "USD") {
       sp.set("moneda", monedaValor);
       sp.set("tasa", String(tasaValor));
     }
@@ -156,24 +160,26 @@ export function FiltrosEstadosReportes({
           />
         </div>
       )}
-      <div style={{ display: "grid", gap: 4, minWidth: 190 }}>
-        <label className="studio-label" htmlFor={`${id}-moneda`}>Moneda</label>
-        <select
-          id={`${id}-moneda`}
-          className="studio-input"
-          value={monedaValor}
-          onChange={(e) => {
-            const m = e.target.value as MonedaReporte;
-            setMonedaValor(m);
-            if (m === "USD") setTasaValor(null);
-          }}
-        >
-          {MONEDAS_REPORTE.map((m) => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </select>
-      </div>
-      {monedaValor !== "USD" && (
+      {!ocultarMoneda && (
+        <div style={{ display: "grid", gap: 4, minWidth: 190 }}>
+          <label className="studio-label" htmlFor={`${id}-moneda`}>Moneda</label>
+          <select
+            id={`${id}-moneda`}
+            className="studio-input"
+            value={monedaValor}
+            onChange={(e) => {
+              const m = e.target.value as MonedaReporte;
+              setMonedaValor(m);
+              if (m === "USD") setTasaValor(null);
+            }}
+          >
+            {MONEDAS_REPORTE.map((m) => (
+              <option key={m.value} value={m.value}>{m.label}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!ocultarMoneda && monedaValor !== "USD" && (
         <div style={{ display: "grid", gap: 4, minWidth: 170 }}>
           <label className="studio-label" htmlFor={`${id}-tasa`}>
             Tasa explícita ({monedaValor} / USD)

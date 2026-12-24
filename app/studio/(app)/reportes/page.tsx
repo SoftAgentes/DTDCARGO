@@ -7,16 +7,17 @@
  * presentación sobre tablas existentes (patrón Dirección 0048) — sin migración,
  * sin mutaciones.
  *
- * Categorías operables: Operacionales (Slice A) · Comerciales (Slice B) ·
- * Contables & financieros (Slice B). Combinados + Constructor siguen "Pronto"
- * (Slice C). NUNCA se fabrica costo/margen (regla §3.2).
+ * Categorías operables: Operacionales, Comerciales, Constructor, Combinados y
+ * Módulo Reportes. La antigua categoría «Contables & financieros» (SDD-0757)
+ * redirige al Módulo Reportes conservando filtros. NUNCA se fabrica
+ * costo/margen (regla §3.2).
  *
  * Frontera RSC: de ReportesClient importamos SOLO el componente (JSX), nunca un
  * helper/constante. Los tipos/helpers compartidos viven en
  * lib/studio/reports/types.ts (server-safe).
  */
 
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import {
   operationalOverview,
@@ -27,15 +28,12 @@ import {
   commercialByAgent,
   commercialPipeline,
   commercialRepurchase,
-  incomeStatement,
-  agingReport,
-  cashflowReport,
-  ivaPosition,
   builderRows,
   combinedReport,
 } from "@/lib/studio/reports/queries";
 import { asPeriod } from "@/lib/studio/reports/types";
 import { asSourceId } from "@/lib/studio/reports/builder-types";
+import { destinoCentralContable } from "@/lib/studio/reports/redirects";
 import { ReportesClient } from "./_components/ReportesClient";
 import { SinPermisoReportes } from "./_components/SinPermisoReportes";
 import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
@@ -79,6 +77,13 @@ export default async function ReportesPage({
   const denegacion = await denegacionLecturaReportesContables(supabase);
   if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
 
+  // SDD-0757: la categoría heredada «Contables & financieros» se unificó en el
+  // Módulo Reportes. Redirigimos conservando el período como fechas y los
+  // filtros compatibles; no se calcula nada en la central.
+  if (category === "con") {
+    redirect(destinoCentralContable(raw));
+  }
+
   // Cargar SOLO lo que la categoría activa necesita (las otras categorías ni se
   // consultan → menos round-trips por vista).
   if (category === "mod") {
@@ -110,38 +115,6 @@ export default async function ReportesPage({
         repurchase={repurchase}
         pipeline={pipeline}
       />
-    );
-  }
-
-  if (category === "con") {
-    const [income, aging, cashflow, iva] = await Promise.all([
-      incomeStatement(supabase, period),
-      agingReport(supabase),
-      cashflowReport(supabase, period),
-      ivaPosition(supabase, period),
-    ]);
-    return (
-      <>
-        {/* SDD-0574: «Embarques sin facturar» vive en su propia página. */}
-        <p style={{ margin: "0 0 var(--s-3)", font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-          <Link href="/studio/reportes/cobertura-contenedor" className="studio-btn studio-btn-ghost studio-btn-sm">Cobertura por contenedor</Link>{" · "}
-          <Link href="/studio/reportes/pl-contenedor" className="studio-btn studio-btn-ghost studio-btn-sm">P&amp;L por contenedor</Link>{" · "}
-          <Link href="/studio/reportes/aging" className="studio-btn studio-btn-ghost studio-btn-sm">Aging detallado</Link>{" · "}
-          ¿Qué falta por facturar?{" "}
-          <Link href="/studio/reportes/embarques-sin-facturar" style={{ color: "var(--accion-text)", fontWeight: 600 }}>
-            Ver embarques sin facturar →
-          </Link>
-        </p>
-        <ReportesClient
-          period={period}
-          category="con"
-          rep={rep}
-          income={income}
-          aging={aging}
-          cashflow={cashflow}
-          iva={iva}
-        />
-      </>
     );
   }
 

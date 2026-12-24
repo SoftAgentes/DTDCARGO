@@ -45,6 +45,15 @@ import {
   type EstadoFlujosEfectivoReporte,
 } from "./flujo-efectivo";
 import {
+  NOTA_BASE_POSICION_IVA,
+  NOTA_RETENCIONES_IVA,
+  type PosicionIvaReporte,
+} from "./iva";
+import {
+  NOTA_BASE_FACTURADO_CONTRA_COBRADO,
+  type FacturadoContraCobradoReporte,
+} from "./facturado";
+import {
   documentosUnicosGastos,
   type FiltrosGastos,
   type GastosReporte,
@@ -3751,7 +3760,7 @@ export function buildEstadoFlujosCsv(
         mv.cuentaName,
         mv.seccionEtiqueta,
         mv.asignaciones
-          .map((a) => `${a.seccion}: ${a.code || "sin cuenta"} ${a.entradasUsd - a.salidasUsd}`)
+          .map((a) => `${a.seccion}: ${a.code || "sin cuenta"} ${m(a.entradasUsd - a.salidasUsd)}`)
           .join("; "),
         mv.categoriaLabel,
         mv.contraparte,
@@ -5169,5 +5178,220 @@ export function buildPresupuestoPdf(
     filtros: metaPresupuesto(r),
     avisos: [...r.advertencias, NOTA_BASE_PRESUPUESTO],
     secciones,
+  };
+}
+
+// ── SDD-0757 · Posición IVA y Facturado contra cobrado ─────────
+
+export function buildPosicionIvaCsv(
+  resultado: PosicionIvaReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Posición IVA",
+      [
+        { label: "Período", value: `${f.desde} a ${f.hasta}` },
+        { label: "Moneda", value: "Moneda original de cada documento (V1 no normaliza)" },
+        ...(resultado.currencies.length > 0
+          ? [{ label: "Monedas presentes", value: resultado.currencies.join(", ") }]
+          : []),
+      ],
+      NOTA_BASE_POSICION_IVA,
+      resultado.advertencias,
+    ),
+    "",
+    rowsToCsv(
+      ["Concepto", "Monto"],
+      [
+        ["Débito fiscal (IVA ventas)", resultado.debito],
+        ["Crédito fiscal (IVA compras)", resultado.credito],
+        ["Cuota tributaria", resultado.cuota],
+        ["Retenciones soportadas", resultado.retenciones],
+        ["IVA a pagar", resultado.aPagar],
+        ["Excedente a favor", resultado.excedente],
+        ["Base gravada", resultado.baseGravada],
+        ["Base no gravada", resultado.baseNoGravada],
+        ["Facturas de venta", resultado.salesRows],
+        ["Compras", resultado.purchaseRows],
+        ["Compras con IVA discriminado", resultado.purchaseRowsWithIva],
+        ["Módulo fiscal activo", resultado.enabled ? "Sí" : "No"],
+      ],
+    ),
+    "",
+    csvLinea([NOTA_RETENCIONES_IVA]),
+  ];
+  return {
+    filename: reportFilename("contable-posicion-iva", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildPosicionIvaPdf(
+  resultado: PosicionIvaReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const v = (n: number | null | undefined) => valorMoneda(n, "USD", null);
+  return {
+    titulo: "Posición IVA",
+    subtitulo: `Del ${f.desde} al ${f.hasta} · moneda original de cada documento (V1 no normaliza)`,
+    generadoEl,
+    filtros: [
+      { label: "Período", value: `${f.desde} a ${f.hasta}` },
+      {
+        label: "Monedas presentes",
+        value: resultado.currencies.length > 0 ? resultado.currencies.join(", ") : "—",
+      },
+      {
+        label: "Módulo fiscal",
+        value: resultado.enabled ? "Activado" : "Desactivado (ventas exentas)",
+      },
+    ],
+    avisos: [...resultado.advertencias, NOTA_RETENCIONES_IVA],
+    secciones: [
+      {
+        titulo: "Posición del período",
+        columnas: [
+          { label: "Concepto", width: 2.4 },
+          { label: "Monto", width: 1.6, align: "right" },
+        ],
+        filas: [
+          ["Débito fiscal (IVA ventas)", v(resultado.debito)],
+          ["Crédito fiscal (IVA compras)", v(resultado.credito)],
+          ["Retenciones soportadas", v(resultado.retenciones)],
+          ["IVA a pagar", v(resultado.aPagar)],
+          ["Excedente a favor", v(resultado.excedente)],
+        ],
+        totales: ["Cuota tributaria", v(resultado.cuota)],
+      },
+      {
+        titulo: "Bases y documentos",
+        columnas: [
+          { label: "Concepto", width: 2.4 },
+          { label: "Valor", width: 1.6, align: "right" },
+        ],
+        filas: [
+          ["Base gravada", v(resultado.baseGravada)],
+          ["Base no gravada", v(resultado.baseNoGravada)],
+          ["Facturas de venta", String(resultado.salesRows)],
+          ["Compras", String(resultado.purchaseRows)],
+          ["Compras con IVA discriminado", String(resultado.purchaseRowsWithIva)],
+        ],
+        nota: NOTA_BASE_POSICION_IVA,
+      },
+    ],
+  };
+}
+
+export function buildFacturadoContraCobradoCsv(
+  resultado: FacturadoContraCobradoReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const m = (usd: number | null | undefined) => montoCsvMoneda(usd, f.moneda, f.tasa);
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Facturado contra cobrado",
+      [
+        { label: "Período", value: `${f.desde} a ${f.hasta}` },
+        ...metaMoneda(f.moneda, f.tasa),
+      ],
+      NOTA_BASE_FACTURADO_CONTRA_COBRADO,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN DEL PERÍODO"]),
+    rowsToCsv(
+      ["Concepto", `Monto (${f.moneda})`],
+      [
+        ["Facturado con IVA", m(resultado.totalBilled)],
+        ["Cobrado", m(resultado.totalCollected)],
+        ["Por cobrar (saldo vivo)", m(resultado.outstanding)],
+        ["Vencido (saldo vivo)", m(resultado.overdue)],
+        ["Facturas sin tasa", resultado.facturasSinTasa],
+        ["Recibos sin tasa", resultado.recibosSinTasa],
+      ],
+    ),
+    "",
+    csvLinea(["SERIE MENSUAL"]),
+    rowsToCsv(
+      [
+        "Mes",
+        `Facturado con IVA (${f.moneda})`,
+        `Cobrado (${f.moneda})`,
+        "Estado de conversión",
+        "Facturas sin tasa",
+        "Recibos sin tasa",
+      ],
+      resultado.series.map((p) => [
+        p.label,
+        m(p.billed),
+        m(p.collected),
+        (p.facturasSinTasa ?? 0) + (p.recibosSinTasa ?? 0) > 0
+          ? "Conversión incompleta"
+          : "Completo",
+        p.facturasSinTasa ?? 0,
+        p.recibosSinTasa ?? 0,
+      ]),
+    ),
+  ];
+  return {
+    filename: reportFilename("contable-facturado-contra-cobrado", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildFacturadoContraCobradoPdf(
+  resultado: FacturadoContraCobradoReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const v = (usd: number | null | undefined) => valorMoneda(usd, f.moneda, f.tasa);
+  return {
+    titulo: "Facturado contra cobrado",
+    subtitulo: `Del ${f.desde} al ${f.hasta} · ${nombreMoneda(f.moneda)}`,
+    generadoEl,
+    filtros: [
+      { label: "Período", value: `${f.desde} a ${f.hasta}` },
+      ...metaMoneda(f.moneda, f.tasa),
+    ],
+    avisos: resultado.advertencias,
+    secciones: [
+      {
+        titulo: "Resumen del período",
+        columnas: [
+          { label: "Concepto", width: 2.6 },
+          { label: `Monto (${f.moneda})`, width: 1.4, align: "right" },
+        ],
+        filas: [
+          ["Facturado con IVA", v(resultado.totalBilled)],
+          ["Cobrado", v(resultado.totalCollected)],
+          ["Por cobrar (saldo vivo)", v(resultado.outstanding)],
+          ["Vencido (saldo vivo)", v(resultado.overdue)],
+          ["Facturas sin tasa", String(resultado.facturasSinTasa)],
+          ["Recibos sin tasa", String(resultado.recibosSinTasa)],
+        ],
+        nota: NOTA_BASE_FACTURADO_CONTRA_COBRADO,
+      },
+      {
+        titulo: "Serie mensual",
+        columnas: [
+          { label: "Mes", width: 0.8 },
+          { label: `Facturado con IVA (${f.moneda})`, width: 1.4, align: "right" },
+          { label: `Cobrado (${f.moneda})`, width: 1.4, align: "right" },
+          { label: "Estado", width: 1.2 },
+        ],
+        filas: resultado.series.map((p) => [
+          p.label,
+          v(p.billed),
+          v(p.collected),
+          (p.facturasSinTasa ?? 0) + (p.recibosSinTasa ?? 0) > 0
+            ? "Conversión incompleta"
+            : "Completo",
+        ]),
+      },
+    ],
   };
 }

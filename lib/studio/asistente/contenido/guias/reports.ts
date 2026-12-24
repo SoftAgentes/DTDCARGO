@@ -19,11 +19,11 @@ export const GUIA_REPORTS: GuiaModulo = {
   paraQueSirve:
     "Consultar el desempeño de la empresa sobre los datos reales del sistema: operación, comercial y finanzas. No cambia ningún documento del negocio; lo único que se guarda son configuraciones de reportes, en tu navegador.",
   queSeVe: [
-    "Categorías: «Operacionales», «Comerciales», «Contables & financieros», «Constructor» y «Combinados».",
-    "Dentro de cada categoría, pestañas con sus reportes. Por ejemplo, en Contables & financieros: «Estado de resultados», «Aging CxC/CxP», «Posición IVA» y «Facturado contra cobrado».",
+    "Categorías: «Operacionales», «Comerciales», «Constructor», «Combinados» y «Módulo Reportes».",
+    "En el Módulo Reportes viven los reportes contables y financieros con filtros, comparativos, CSV/PDF y drill-down: P&L por contenedor, Aging CxC/CxP, saldos, Estado de resultados, Balance general, Balance de comprobación, Posición IVA, Facturado contra cobrado, ventas y gastos, libros, flujo de caja, estado de flujos de efectivo, conciliación bancaria, presupuesto vs real y compras.",
     "El selector «Período»: «Este mes», «Último mes», «Últimos 3 meses», «Último año» y «Este año (YTD)».",
     "El botón «Exportar CSV», que descarga la vista que tienes abierta.",
-    "En Contables & financieros, el enlace «¿Qué falta por facturar? Ver embarques sin facturar».",
+    "Las URLs antiguas de «Contables & financieros» y de Contabilidad › Reportes redirigen al Módulo Reportes conservando el período o corte.",
   ],
   tareas: [
     {
@@ -37,8 +37,9 @@ export const GUIA_REPORTS: GuiaModulo = {
         { texto: "Cambia el «Período» si lo necesitas." },
       ],
       notas: [
-        "«Por cliente», «Recompra» y «Aging CxC/CxP» muestran un período fijo: en lugar del selector ves un rótulo.",
+        "«Por cliente» y «Recompra» muestran un período fijo: en lugar del selector ves un rótulo.",
         "«Por agente» está oculto por ahora, mientras ese dato se pasa al CRM.",
+        "Para los reportes contables (Estado de resultados, Balance general, Balance de comprobación, Aging, Posición IVA, Facturado contra cobrado) usa la categoría «Módulo Reportes».",
       ],
     },
     {
@@ -89,7 +90,7 @@ export const GUIA_REPORTS: GuiaModulo = {
       ruta: "/studio/reportes/embarques-sin-facturar",
       requiere: [ver("reports")],
       pasos: [
-        { texto: "En la categoría «Contables & financieros», pulsa «¿Qué falta por facturar? Ver embarques sin facturar»." },
+        { texto: "En la categoría «Módulo Reportes», entra a Embarques sin facturar o usa el enlace «¿Qué falta por facturar? Ver embarques sin facturar»." },
         { texto: "Revisa la lista: cada fila es una recepción sin factura, con su estado y lo que corresponde facturar." },
       ],
       notas: [

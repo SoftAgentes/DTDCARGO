@@ -71,7 +71,7 @@ export default async function EmbarquesSinFacturarPage() {
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-5)", maxWidth: 1280, width: "100%", minWidth: 0 }}>
       <header style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)" }}>
         {/* SDD-0603 · tramo 5e: lo que se oprime lleva contorno y no baja de 32 px. */}
-        <Link href="/studio/reportes?cat=con" className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
+        <Link href="/studio/reportes?cat=mod" className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
           ← Reportes
         </Link>
         <span className="studio-eyebrow">Reportes · Contables</span>

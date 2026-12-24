@@ -21,28 +21,21 @@ import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useTransition } from "react";
-import { KpiCard, KpiEstado } from "@/app/studio/_components/ui/KpiCard";
+import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Badge, type BadgeTone } from "@/app/studio/_components/ui/Badge";
 import { Avatar, type AvatarColor } from "@/app/studio/_components/ui/Avatar";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
-import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import { Icon } from "@/app/studio/_components/icons";
 import { buildViewCsv } from "@/lib/studio/reports/export-csv";
 import {
   PERIOD_OPTIONS,
-  vistaDelEstado,
-  type AgingReport,
-  type AgingSide,
   type CarrierRow,
-  type CashflowReport,
   type ClientMarginRow,
   type CombinedReport,
   type CommercialByAgent,
   type CommercialByClient,
-  type IncomeStatement,
-  type IvaPosition,
   type OperationalOverview,
   type PipelineReport,
   type RepurchaseReport,
@@ -52,7 +45,6 @@ import {
   type RouteRow,
   type ServiceRow,
 } from "@/lib/studio/reports/types";
-import { notaDelMayorMezclado } from "@/lib/studio/accounting/ingreso-periodo";
 import {
   type BuilderRow,
   type ReportSourceId,
@@ -61,11 +53,9 @@ import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice }
 import { BuilderView } from "./BuilderView";
 import { ModuloReportesView } from "./ModuloReportesView";
 import { fmtUsd, fmtUsdCompact } from "@/lib/money";
-import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
-import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 import finanzas from "../../_finanzas/finanzas.module.css";
 
-type Category = "op" | "com" | "con" | "build" | "mix" | "mod";
+type Category = "op" | "com" | "build" | "mix" | "mod";
 
 // Tabs nivel-2 por categoría (value = ?rep=). Exportado para que la prueba
 // de la SDD-0557 fije el rótulo sin montar el cliente; nadie más lo importa.
@@ -81,14 +71,6 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "by-agent", label: "Por agente" },
     { value: "repurchase", label: "Recompra" },
     { value: "pipeline", label: "Pipeline" },
-  ],
-  con: [
-    { value: "income", label: "Estado de resultados" },
-    { value: "aging", label: "Aging CxC/CxP" },
-    { value: "iva", label: "Posición IVA" },
-    // SDD-0557: no es un flujo de caja. El slug `cashflow` se conserva para
-    // que `?rep=cashflow` siga abriendo esta vista.
-    { value: "cashflow", label: "Facturado contra cobrado" },
   ],
   // El Constructor no tiene nivel-2 (la fuente/dim/métrica se eligen dentro).
   build: [],
@@ -109,6 +91,8 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "estado-resultados", label: "Estado de resultados" },
     { value: "balance-general", label: "Balance general" },
     { value: "balance-comprobacion", label: "Balance de comprobación" },
+    { value: "posicion-iva", label: "Posición IVA" },
+    { value: "facturado-contra-cobrado", label: "Facturado contra cobrado" },
     { value: "ventas-cliente", label: "Ventas por cliente" },
     { value: "ingresos-cliente", label: "Ingresos por cliente" },
     { value: "ventas-producto", label: "Ventas por producto" },
@@ -134,10 +118,9 @@ const CATEGORIES: {
 }[] = [
   { id: "op", label: "Operacionales", count: 4, slice: null },
   { id: "com", label: "Comerciales", count: 4, slice: null },
-  { id: "con", label: "Contables & financieros", count: 4, slice: null },
   { id: "build", label: "Constructor", count: 2, slice: null },
   { id: "mix", label: "Combinados", count: 3, slice: null },
-  { id: "mod", label: "Módulo Reportes", count: 22, slice: null },
+  { id: "mod", label: "Módulo Reportes", count: 24, slice: null },
 ];
 
 const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
@@ -169,10 +152,6 @@ export function ReportesClient({
   byAgent,
   repurchase,
   pipeline,
-  income,
-  aging,
-  cashflow,
-  iva,
   builderSource,
   builderData,
   combined,
@@ -190,11 +169,6 @@ export function ReportesClient({
   byAgent?: CommercialByAgent;
   repurchase?: RepurchaseReport;
   pipeline?: PipelineReport;
-  // Contables (Slice B + paridad Norte)
-  income?: IncomeStatement;
-  aging?: AgingReport;
-  cashflow?: CashflowReport;
-  iva?: IvaPosition;
   // Constructor (Slice C)
   builderSource?: ReportSourceId;
   builderData?: BuilderRow[];
@@ -248,9 +222,7 @@ export function ReportesClient({
         : activeRep === "repurchase"
           ? "a hoy" // recompra = snapshot por embarque a hoy
           : "trailing 12m"
-      : category === "con" && activeRep === "aging"
-        ? "a hoy"
-        : null;
+      : null;
 
   // CSV de la vista activa (op/com/con/mix). null = nada que exportar (vista
   // vacía). El Constructor (build) se autogestiona dentro de BuilderView.
@@ -267,10 +239,6 @@ export function ReportesClient({
         byAgent,
         repurchase,
         pipeline,
-        income,
-        aging,
-        cashflow,
-        iva,
         combined,
       }),
     [
@@ -284,10 +252,6 @@ export function ReportesClient({
       byAgent,
       repurchase,
       pipeline,
-      income,
-      aging,
-      cashflow,
-      iva,
       combined,
     ],
   );
@@ -506,20 +470,6 @@ export function ReportesClient({
       )}
       {category === "com" && activeRep === "pipeline" && pipeline && (
         <PipelineView data={pipeline} />
-      )}
-
-      {/* Vistas · Contables & financieros (Slice B + paridad Norte) */}
-      {category === "con" && activeRep === "income" && income && (
-        <IncomeStatementView income={income} />
-      )}
-      {category === "con" && activeRep === "aging" && aging && (
-        <AgingView aging={aging} />
-      )}
-      {category === "con" && activeRep === "iva" && iva && (
-        <IvaView iva={iva} />
-      )}
-      {category === "con" && activeRep === "cashflow" && cashflow && (
-        <CashflowView cashflow={cashflow} />
       )}
 
       {/* Vista · Constructor (Slice C) · key=source → remonta y resetea los
@@ -1406,517 +1356,6 @@ function PipelineView({ data }: { data: PipelineReport }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Slice B — Contables · Estado de resultados
-// ═══════════════════════════════════════════════════════════════
-function IncomeStatementView({ income }: { income: IncomeStatement }) {
-  // SDD-0557: la decisión vive en `vistaDelEstado` (pura, con prueba), la
-  // misma que usa el CSV.
-  const vista = vistaDelEstado(income);
-  if (vista === "vacio") {
-    return (
-      <EmptyState
-        eyebrow="Estado de resultados"
-        title="Sin facturas ni movimiento contable en el período"
-        description="Cuando haya facturas emitidas o asientos asentados (ingresos, costos y gastos) en el rango, vas a ver acá el ingreso del período y el estado de resultados gerencial en USD."
-      />
-    );
-  }
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 680 }}>
-      <IngresoDelPeriodoCard ingreso={income.ingreso} />
-      {vista === "solo-facturado" ? (
-        <p
-          role="status"
-          style={{
-            margin: 0,
-            padding: "var(--s-4) var(--s-5)",
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--r-lg)",
-            font: "500 12.5px/1.5 var(--f-sans)",
-            color: "var(--ink)",
-          }}
-        >
-          El mayor no tiene movimiento en el período ({income.range.from} → {income.range.to}): no
-          hay estado de resultados que mostrar. El ingreso de arriba sale de las facturas.
-        </p>
-      ) : (
-        <IncomeStatementCard income={income} />
-      )}
-    </div>
-  );
-}
-
-export function IncomeStatementCard({ income }: { income: IncomeStatement }) {
-  // SDD-0557 · con facturas en bolívares o yuanes asentadas por su nominal, el
-  // mayor mezcla monedas: la tarjeta lo dice en vez de llamarlo USD funcional.
-  const mezclado = notaDelMayorMezclado(income.ingreso);
-  const unidadSinVerificar = income.ingreso.controlI2.unidadMayor === "sin_verificar";
-  const aviso = unidadSinVerificar
-    ? "No se ha verificado la unidad monetaria del mayor. Sus montos y porcentajes no están disponibles. Revisa el control de Ingreso del período antes de usar este reporte."
-    : mezclado;
-  return (
-    <Card eyebrow="Estado de resultados" title={unidadSinVerificar ? "Gerencial · unidad monetaria sin verificar" : "Gerencial · USD funcional · desde el mayor"} style={{ maxWidth: 680, padding: 0 }}>
-      {aviso ? (
-        <div style={{ margin: "0 20px var(--s-3)" }}>
-          <Aviso tono="atencion">{aviso}</Aviso>
-        </div>
-      ) : null}
-      <div style={{ padding: "0 0 var(--s-2)" }}>
-        {income.rows.map((row) => (
-          <div
-            key={row.label}
-            className={finanzas.filaResultado}
-            style={{
-              padding: "13px 20px",
-              borderTop: "1px solid var(--border)",
-              background: row.emphasis ? "var(--bg-elevated)" : "transparent",
-            }}
-          >
-            <span
-              style={{
-                font: `${row.emphasis ? "800" : "500"} 13px/1.2 var(--f-sans)`,
-                color: row.emphasis ? "var(--ink)" : "var(--ink-soft)",
-              }}
-            >
-              {row.label}
-            </span>
-            <span
-              style={{
-                font: `${row.emphasis ? "900" : "700"} 14px/1 var(--f-mono)`,
-                color:
-                  unidadSinVerificar
-                    ? "var(--ink-soft)"
-                    : row.amount < 0
-                      ? "var(--danger)"
-                      : row.emphasis
-                        ? "var(--ink)"
-                        : "var(--ink-soft)",
-                textAlign: "right",
-              }}
-            >
-              {unidadSinVerificar ? "No disponible" : fmtUsd(row.amount)}
-            </span>
-            <span style={{ font: "600 11.5px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
-              {!unidadSinVerificar && row.pct != null ? `${row.pct}%` : "—"}
-            </span>
-          </div>
-        ))}
-      </div>
-      <p style={{ font: "500 11px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "var(--s-2) var(--s-5) var(--s-4)" }}>
-        Cálculo reusado de Contabilidad sobre los saldos del período
-        ({income.range.from} → {income.range.to}). Reporte gerencial, no fiscal.
-      </p>
-    </Card>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Slice B — Contables · Aging CxC/CxP
-// ═══════════════════════════════════════════════════════════════
-function AgingView({ aging }: { aging: AgingReport }) {
-  const empty = aging.cxc.total === 0 && aging.cxp.total === 0 && !(aging.cxc.sinTasa || aging.cxp.sinTasa);
-  if (empty) {
-    return (
-      <EmptyState
-        eyebrow="Aging CxC/CxP"
-        title="Sin saldos por cobrar ni por pagar"
-        description="Cuando haya facturas con saldo (CxC) o cuentas por pagar abiertas (CxP), vas a ver acá la antigüedad de saldos por tramo."
-      />
-    );
-  }
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16 }}>
-        <AgingSideCard
-          eyebrow="Cuentas por cobrar"
-          title="Antigüedad de CxC"
-          side={aging.cxc}
-          emptyLabel="Sin saldos por cobrar."
-          estadoVencido="Requiere cobro"
-        />
-        <AgingSideCard
-          eyebrow="Cuentas por pagar"
-          title="Antigüedad de CxP"
-          side={aging.cxp}
-          emptyLabel="Sin saldos por pagar."
-          estadoVencido="Requiere pago"
-        />
-      </div>
-      <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-        Saldos normalizados a USD (VES y CNY por la tasa del documento).{" "}
-        {(aging.cxc.sinTasa ?? 0) + (aging.cxp.sinTasa ?? 0) > 0 && (
-          <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>
-            {`Sin tasa, fuera de los buckets: ${aging.cxc.sinTasa ?? 0} por cobrar y ${aging.cxp.sinTasa ?? 0} por pagar.`}
-          </strong>
-        )}{" "}
-        Vencido por días (≥1 día desde el vencimiento); Cobranzas pondera además
-        las promesas de pago vigentes, por eso su vencido puede ser menor.
-      </p>
-    </div>
-  );
-}
-
-function AgingSideCard({
-  eyebrow,
-  title,
-  side,
-  emptyLabel,
-  estadoVencido,
-}: {
-  eyebrow: string;
-  title: string;
-  side: AgingSide;
-  emptyLabel: string;
-  /** Palabra del estado del vencido (la cifra va en tinta, SDD-0686). */
-  estadoVencido: string;
-}) {
-  // Tono por tramo: escala semántica del sistema (corriente neutro → atención →
-  // alarma), no un color por tramo inventado.
-  const tones: Record<string, string> = {
-    current: "var(--ink-soft)",
-    b1_30: "var(--info)",
-    b31_60: "var(--warning)",
-    b60_plus: "var(--danger)",
-  };
-
-  return (
-    <Card eyebrow={eyebrow} title={title}>
-      {side.total === 0 && !(side.sinTasa ?? 0) ? (
-        <div style={{ font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-          {emptyLabel}
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 16 }}>
-            <div>
-              <div style={{ font: "900 26px/1 var(--f-display)", color: "var(--ink)", letterSpacing: "-0.02em" }}>
-                {fmtUsd(side.total)}
-              </div>
-              <div style={{ font: "600 11px/1 var(--f-sans)", color: "var(--ink-soft)", marginTop: 4 }}>
-                {(side.sinTasa ?? 0) > 0 ? "Subtotal conocido" : "Total"}
-              </div>
-            </div>
-            <div style={{ textAlign: "right" }}>
-              <div
-                style={{
-                  font: "800 18px/1 var(--f-mono)",
-                  color: "var(--ink)",
-                }}
-              >
-                {fmtUsd(side.overdue)}
-              </div>
-              <div style={{ font: "600 11px/1 var(--f-sans)", color: "var(--ink-soft)", marginTop: 4 }}>
-                Vencido
-              </div>
-              {side.overdue > 0 && (
-                <div style={{ marginTop: 6 }}>
-                  <KpiEstado status={{ tono: "danger", texto: estadoVencido }} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {side.buckets.map((b) => (
-              <div key={b.id}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span style={{ font: "600 12px/1.2 var(--f-sans)", color: "var(--ink)" }}>
-                    {b.label}
-                  </span>
-                  <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
-                    {fmtUsd(b.amount)}{(side.sinTasa ?? 0) > 0 ? " · subtotal" : ` · ${b.pct}%`}
-                  </span>
-                </div>
-                {(side.sinTasa ?? 0) === 0 && <Progress value={b.pct} tone={tones[b.id]} height={8} />}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      <ConversionNote count={side.sinTasa ?? 0} />
-    </Card>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Paridad Norte — Contables · Posición de IVA (débito − crédito)
-// ═══════════════════════════════════════════════════════════════
-//
-// Débito = IVA en ventas real (facturas clasificadas por la config fiscal SDD-0073);
-// crédito = IVA en compras (V1: 0, supplier_bills no discrimina IVA). Con el módulo
-// fiscal OFF (DTD hoy) el débito es 0 (ventas exentas): la vista lo dice sin fingir.
-function IvaView({ iva }: { iva: IvaPosition }) {
-  const noOps = iva.salesRows === 0 && iva.purchaseRows === 0;
-  if (noOps) {
-    return (
-      <EmptyState
-        eyebrow="Posición IVA"
-        title="Sin operaciones en el período"
-        description="Cuando haya facturas de venta emitidas o compras registradas en el rango, vas a ver acá el débito y crédito fiscal, la cuota tributaria y el IVA a pagar o el excedente a favor."
-      />
-    );
-  }
-
-  const aPagar = iva.aPagar > 0;
-  const outcomeValue = aPagar ? iva.aPagar : iva.excedente;
-  const mixedCurrency = iva.currencies.length > 1;
-  const noCredit = iva.purchaseRows > 0 && iva.purchaseRowsWithIva === 0;
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      {/* KPIs de la declaración */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: 14,
-        }}
-      >
-        <KpiCard value={fmtUsd(iva.debito)} label="Débito fiscal" sub="IVA en ventas"  />
-        <KpiCard value={fmtUsd(iva.credito)} label="Crédito fiscal" sub="IVA en compras"  />
-        <KpiCard value={fmtUsd(iva.cuota)} label="Cuota tributaria" sub="débito − crédito" />
-        <KpiCard
-          value={fmtUsd(outcomeValue)}
-          label={aPagar ? "IVA a pagar" : "Excedente a favor"}
-          sub={aPagar ? "luego de retenciones" : "crédito trasladable"}
-        />
-      </div>
-
-      <Card eyebrow="Posición ante el SENIAT" title="Resumen del período" style={{ maxWidth: 720 }}>
-        <p style={{ font: "500 12.5px/1.6 var(--f-sans)", color: "var(--ink)", margin: "0 0 var(--s-3)" }}>
-          En el período <strong style={{ fontWeight: 700 }}>{iva.range.from} → {iva.range.to}</strong> el
-          débito fiscal (IVA cobrado en ventas) es{" "}
-          <strong style={{ fontWeight: 700 }}>{fmtUsd(iva.debito)}</strong> y el crédito fiscal
-          (IVA soportado en compras) es <strong style={{ fontWeight: 700 }}>{fmtUsd(iva.credito)}</strong>.
-          La cuota tributaria resultante es <strong style={{ fontWeight: 700 }}>{fmtUsd(iva.cuota)}</strong>
-          {aPagar
-            ? <>, con <strong style={{ fontWeight: 700 }}>{fmtUsd(iva.aPagar)}</strong> a pagar.</>
-            : <>, con <strong style={{ fontWeight: 700 }}>{fmtUsd(iva.excedente)}</strong> de excedente a favor.</>}
-        </p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-            gap: 12,
-            marginBottom: 4,
-          }}
-        >
-          <MiniStat label="Base gravada" value={fmtUsd(iva.baseGravada)} />
-          <MiniStat label="Base no gravada" value={fmtUsd(iva.baseNoGravada)} sub="exenta + tasa cero" />
-          <MiniStat label="Facturas de venta" value={fmtNum(iva.salesRows)} />
-          <MiniStat label="Compras" value={fmtNum(iva.purchaseRows)} />
-        </div>
-
-        <a
-          href="/studio/fiscal"
-          className="studio-btn studio-btn-ghost studio-btn-sm"
-          style={{ marginTop: 14, display: "inline-flex" }}
-        >
-          Ver libros fiscales completos
-        </a>
-      </Card>
-
-      {/* Notas honestas: nada se finge */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        {!iva.enabled && (
-          <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-            El módulo fiscal está <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>desactivado</strong>:
-            las ventas se registran exentas, por eso el débito fiscal es 0. Cuando se
-            active el IVA por factura (SDD-0073), este reporte reflejará el débito real.
-          </p>
-        )}
-        {noCredit && (
-          <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-            El crédito fiscal es 0 aproximado: las compras todavía no discriminan el IVA
-            soportado (va al costo). Cuando se capture por compra, aparecerá acá — no se
-            estima.
-          </p>
-        )}
-        {mixedCurrency && (
-          <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-            Hay más de una moneda en el período ({iva.currencies.join(", ")}). V1 no
-            normaliza con tasa de cambio: los totales mezclan monedas — consulta los
-            Libros fiscales para el detalle por moneda.
-          </p>
-        )}
-        <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-          Retenciones de IVA soportadas asumidas en 0 (V1 sin comprobantes). Reporte
-          gerencial acumulado del período seleccionado — la declaración oficial es
-          mensual y se presenta desde <span style={{ font: "600 11.5px/1 var(--f-mono)" }}>/studio/fiscal</span>.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// Mini-stat inline (label + valor mono) para el resumen de IVA.
-function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div
-      style={{
-        padding: "12px 14px",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-md)",
-        background: "var(--bg-elevated)",
-      }}
-    >
-      <div style={{ font: "600 10.5px/1 var(--f-sans)", color: "var(--ink-soft)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-        {label}
-      </div>
-      <div style={{ font: "800 15px/1 var(--f-mono)", color: "var(--ink)", marginTop: 7 }}>
-        {value}
-      </div>
-      {sub && (
-        <div style={{ font: "500 10.5px/1 var(--f-sans)", color: "var(--ink-soft)", marginTop: 5 }}>
-          {sub}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Slice B — Contables · Facturado contra cobrado (slug `cashflow`)
-// ═══════════════════════════════════════════════════════════════
-// SDD-0557: el «Facturado» de esta vista es el TOTAL CON IVA (se compara con lo
-// cobrado, que también lo lleva) y no la cifra oficial sin IVA del Estado de
-// resultados: el KPI, la leyenda y la nota lo dicen. Exportada para su prueba.
-export const ROTULO_FACTURADO_CON_IVA = "Facturado con IVA";
-
-export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
-  const sinTasa = (cashflow.facturasSinTasa ?? 0) + (cashflow.recibosSinTasa ?? 0);
-  const hasData =
-    cashflow.totalBilled > 0 ||
-    cashflow.totalCollected > 0 ||
-    cashflow.outstanding > 0 || sinTasa > 0 ||
-    (cashflow.outstandingSinTasa ?? []).length > 0;
-  // SDD-0687 §23 · un vencido sin tasa también pide cobro, aunque no sume.
-  const hayVencido =
-    cashflow.overdue > 0 || (cashflow.overdueSinTasa ?? []).length > 0;
-  if (!hasData) {
-    return (
-      <EmptyState
-        eyebrow="Facturado contra cobrado"
-        title="Sin facturación ni cobros en el período"
-        description="Cuando emitas facturas y registres cobros, vas a ver acá la serie mensual de facturado vs cobrado y el saldo por cobrar."
-      />
-    );
-  }
-
-  const pendiente = Math.max(0, cashflow.totalBilled - cashflow.totalCollected);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      {/* KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: 14,
-        }}
-      >
-        <KpiCard value={fmtUsdCompact(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        <KpiCard value={fmtUsdCompact(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        {/* SDD-0687 §23: por cobrar y vencido en USD, con la tasa de cada
-            factura; lo que no tiene tasa va aparte, en su moneda. */}
-        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub={kpiSubSinTasa("saldo vivo total", cashflow.outstandingSinTasa)} />
-        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub={kpiSubSinTasa("saldo vivo", cashflow.overdueSinTasa)} status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
-      </div>
-
-      <Card eyebrow="Facturado contra cobrado" title="Serie mensual · USD">
-        <ConversionNote count={sinTasa} />
-        <CashflowChart series={cashflow.series} />
-      </Card>
-
-      <p data-testid="facturado-cobrado-nota" style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-        Facturado con IVA y cobrado del período se normalizan a USD (VES y CNY por la
-        tasa de la factura o del recibo). El facturado lleva el IVA porque se compara
-        con lo cobrado; el ingreso sin IVA está en el Estado de resultados.{" "}
-        {(cashflow.facturasSinTasa ?? 0) + (cashflow.recibosSinTasa ?? 0) > 0 && (
-          <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>
-            {`Sin tasa, fuera de los totales: ${cashflow.facturasSinTasa ?? 0} factura(s) y ${cashflow.recibosSinTasa ?? 0} recibo(s).`}
-          </strong>
-        )}{" "}
-        Por cobrar y vencido son saldos vivos totales (no del rango). Diferencia
-        facturado − cobrado del período: {sinTasa > 0 ? "pendiente por conversión incompleta" : fmtUsdCompact(pendiente)}.
-      </p>
-    </div>
-  );
-}
-
-// Gráfico de barras agrupadas (facturado vs cobrado) tokenizado, sin libs.
-function CashflowChart({ series }: { series: CashflowReport["series"] }) {
-  if (series.length === 0) {
-    return (
-      <div style={{ font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-        Sin movimientos en el período.
-      </div>
-    );
-  }
-  const W = 760;
-  const H = 220;
-  const pad = 32;
-  const plotH = H - 40;
-  const max = Math.max(
-    1,
-    ...series.map((p) => Math.max(p.billed, p.collected)),
-  );
-  const gw = (W - pad * 2) / series.length;
-
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }} role="img" aria-label="Facturado con IVA contra cobrado por mes">
-        {[0, 0.25, 0.5, 0.75, 1].map((p, i) => (
-          <line
-            key={i}
-            x1={pad}
-            x2={W - pad}
-            y1={H - 24 - p * plotH}
-            y2={H - 24 - p * plotH}
-            stroke="var(--border)"
-            strokeWidth="1"
-            strokeDasharray={i === 0 ? "0" : "2 4"}
-          />
-        ))}
-        {series.map((p, i) => {
-          const bh = (p.billed / max) * plotH;
-          const ch = (p.collected / max) * plotH;
-          const x = pad + i * gw;
-          const bw = gw * 0.32;
-          return (
-            <g key={p.month}>
-              <title>{`${p.label}: facturado ${fmtUsd(p.billed)}, cobrado ${fmtUsd(p.collected)}${(p.facturasSinTasa ?? 0) + (p.recibosSinTasa ?? 0) > 0 ? ` · subtotales conocidos · ${p.facturasSinTasa ?? 0} factura(s) y ${p.recibosSinTasa ?? 0} recibo(s) sin tasa` : ""}`}</title>
-              <rect x={x + gw * 0.14} y={H - 24 - bh} width={bw} height={Math.max(0, bh)} fill="var(--ink)" rx="2" />
-              <rect x={x + gw * 0.14 + bw + 3} y={H - 24 - ch} width={bw} height={Math.max(0, ch)} fill="color-mix(in srgb, var(--ink) 50%, var(--bg-surface))" rx="2" />
-              <text x={x + gw / 2} y={H - 8} fontFamily="var(--f-sans)" fontSize="9" fontWeight="600" fill="var(--ink-soft)" textAnchor="middle">
-                {p.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <div style={{ display: "flex", gap: 18, marginTop: 8 }}>
-        <LegendDot color="var(--ink)" label={ROTULO_FACTURADO_CON_IVA} />
-        {/* Cobrado en tinta al 50 % (3,25:1 en claro y 4,36:1 en oscuro): gráficas en tinta (Sam). */}
-        <LegendDot color="color-mix(in srgb, var(--ink) 50%, var(--bg-surface))" label="Cobrado" />
-      </div>
-    </div>
-  );
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-      <span style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
-      <span style={{ font: "600 11.5px/1 var(--f-sans)", color: "var(--ink-soft)" }}>{label}</span>
-    </span>
-  );
-}
-
 // ═══════════════════════════════════════════════════════════════
 // Slice C — Combinados · rentabilidad REAL (revenue real − costo real)
 // ═══════════════════════════════════════════════════════════════

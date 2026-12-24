@@ -69,7 +69,7 @@
     "correct": [
       "app/studio/(app)/conversaciones/_components/GenerateDigestsPanel.tsx",
       "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx",
-      "app/studio/(app)/contabilidad/_components/ReportesTab.tsx",
+      "app/studio/(app)/reportes/_components/FiltrosEstadosReportes.tsx",
       "app/studio/(app)/gastos/_components/GastosClient.tsx",
       "app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx",
       "app/studio/(app)/tesoreria/_components/BillDrawer.tsx",
@@ -106,8 +106,8 @@
       "verifiedAt": "2026-11-18"
     },
     {
-      "path": "app/studio/(app)/contabilidad/_components/ReportesTab.tsx",
-      "verifiedAt": "2026-12-22"
+      "path": "app/studio/(app)/reportes/_components/FiltrosEstadosReportes.tsx",
+      "verifiedAt": "2026-12-24"
     },
     {
       "path": "app/studio/(app)/gastos/_components/GastosClient.tsx",
