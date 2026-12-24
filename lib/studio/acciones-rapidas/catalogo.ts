@@ -173,7 +173,7 @@ export const PANTALLAS_FAVORITAS: readonly PantallaFavoritaDef[] = [
     id: "reportes-contables",
     label: "Reportes contables",
     icon: "chart",
-    href: "/studio/reportes?cat=con",
+    href: "/studio/reportes?cat=mod&rep=estado-resultados",
     module: "reports",
   },
   {

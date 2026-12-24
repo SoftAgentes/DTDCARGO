@@ -20,6 +20,8 @@ export type ReporteContableItem = {
     | "pl"
     | "balance"
     | "comprobacion"
+    | "posicion-iva"
+    | "facturado-contra-cobrado"
     | "ventas-cliente"
     | "ingresos-cliente"
     | "ventas-producto"
@@ -137,6 +139,26 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 2,
     estado: "disponible",
     href: "/studio/reportes/balance-comprobacion",
+  },
+  {
+    id: "posicion-iva",
+    titulo: "Posición IVA",
+    descripcion:
+      "Débito fiscal de ventas y crédito fiscal de compras del período, cuota tributaria, bases y aviso de mezcla de monedas; sin normalizar monedas (V1) y con retenciones en 0.",
+    categoria: "Contabilidad operativa",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/posicion-iva",
+  },
+  {
+    id: "facturado-contra-cobrado",
+    titulo: "Facturado contra cobrado",
+    descripcion:
+      "Serie mensual de facturado con IVA contra cobrado normalizados a USD, saldos vivos por cobrar y vencido y documentos sin tasa aparte; no es un estado de flujos de efectivo.",
+    categoria: "Contabilidad operativa",
+    fase: 2,
+    estado: "disponible",
+    href: "/studio/reportes/facturado-contra-cobrado",
   },
   {
     id: "ventas-cliente",

@@ -56,6 +56,9 @@ export function EstadoResultadosView({
   const t = resultado.totales;
   const ant = resultado.anterior;
   const v = resultado.variaciones;
+  const monedaQuery = f.moneda !== "USD" ? `&moneda=${f.moneda}${f.tasa != null ? `&tasa=${f.tasa}` : ""}` : "";
+  const hrefBalance = `/studio/reportes/balance-general?corte=${encodeURIComponent(f.hasta)}${monedaQuery}`;
+  const hrefComprobacion = `/studio/reportes/balance-comprobacion?corte=${encodeURIComponent(f.hasta)}${monedaQuery}`;
 
   const filasResumen: { label: string; key: keyof typeof t }[] = [
     { label: "Ingresos", key: "ingresos" },
@@ -95,6 +98,15 @@ export function EstadoResultadosView({
           muestra aparte con su control contra la cuenta 4.5.
         </p>
       </header>
+
+      <nav aria-label="Estados financieros" style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
+        <Link href={hrefBalance} className="studio-btn studio-btn-ghost studio-btn-xs">
+          Balance general al corte →
+        </Link>
+        <Link href={hrefComprobacion} className="studio-btn studio-btn-ghost studio-btn-xs">
+          Balance de comprobación al corte →
+        </Link>
+      </nav>
 
       <FiltrosEstadosReportes
         key={`${f.desde}|${f.hasta}|${f.moneda}|${f.tasa}`}

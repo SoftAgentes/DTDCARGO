@@ -221,19 +221,20 @@ describe("buildViewCsv · Contables · aging", () => {
       total,
       overdue: 0,
       buckets: [
-        { id: "current", label: "Corriente", amount: total, count: 1, pct: 100 },
-        { id: "b1_30", label: "1–30 días", amount: 0, count: 0, pct: 0 },
-        { id: "b31_60", label: "31–60 días", amount: 0, count: 0, pct: 0 },
-        { id: "b60_plus", label: "60+ días", amount: 0, count: 0, pct: 0 },
+        { id: "al_dia", label: "Al día", amount: total, count: 1, pct: 100 },
+        { id: "1_30", label: "1-30", amount: 0, count: 0, pct: 0 },
+        { id: "31_60", label: "31-60", amount: 0, count: 0, pct: 0 },
+        { id: "61_90", label: "61-90", amount: 0, count: 0, pct: 0 },
+        { id: "90_plus", label: "90+", amount: 0, count: 0, pct: 0 },
       ],
     });
     const aging: AgingReport = { cxc: side(1000), cxp: side(500) };
     const csv = buildViewCsv({ category: "con", rep: "aging", aging, today: TODAY });
     const lines = csv!.content.split("\r\n");
     expect(lines[0]).toBe("Lado,Tramo,Monto USD (subtotal conocido),Documentos,%,Estado de conversión,Documentos sin tasa del lado");
-    expect(lines[1]).toBe("CxC,Corriente,1000,1,100,Completo,0");
-    expect(lines[5]).toBe("CxP,Corriente,500,1,100,Completo,0");
-    expect(lines).toHaveLength(9); // header + 4 CxC + 4 CxP
+    expect(lines[1]).toBe("CxC,Al día,1000,1,100,Completo,0");
+    expect(lines[6]).toBe("CxP,Al día,500,1,100,Completo,0");
+    expect(lines).toHaveLength(11); // header + 5 CxC + 5 CxP
   });
 
   it("ambos lados en 0 → null", () => {

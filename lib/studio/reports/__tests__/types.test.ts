@@ -14,6 +14,7 @@ import { describe, it, expect } from "vitest";
 import { resumirIngresoConContexto as resumirIngreso, datosReversoGo1, lectorReversoGo1, controlReversoGo1, RANGOS_REVERSO_GO1 } from "@/lib/studio/accounting/__tests__/ingreso-fixture";
 import { ingresoDelPeriodo } from "@/lib/studio/accounting/libro-control-queries";
 import {
+  AGING_BUCKETS,
   asPeriod,
   buildAgingSide,
   classifyAging,
@@ -314,23 +315,36 @@ describe("monthlyBuckets", () => {
 // ═══════════════════════════════════════════════════════════════
 
 // ── classifyAging ─────────────────────────────────────────────
-describe("classifyAging (bordes 0/30/60)", () => {
-  it("≤0 días (o null) → corriente", () => {
-    expect(classifyAging(0)).toBe("current");
-    expect(classifyAging(-5)).toBe("current");
-    expect(classifyAging(null)).toBe("current");
+describe("classifyAging (cinco tramos unificados con la Fase 1)", () => {
+  it("≤0 días (o null) → al_dia", () => {
+    expect(classifyAging(0)).toBe("al_dia");
+    expect(classifyAging(-5)).toBe("al_dia");
+    expect(classifyAging(null)).toBe("al_dia");
   });
-  it("1–30 → b1_30 (bordes inclusivos)", () => {
-    expect(classifyAging(1)).toBe("b1_30");
-    expect(classifyAging(30)).toBe("b1_30");
+  it("1–30 → 1_30 (bordes inclusivos)", () => {
+    expect(classifyAging(1)).toBe("1_30");
+    expect(classifyAging(30)).toBe("1_30");
   });
-  it("31–60 → b31_60 (bordes inclusivos)", () => {
-    expect(classifyAging(31)).toBe("b31_60");
-    expect(classifyAging(60)).toBe("b31_60");
+  it("31–60 → 31_60 (bordes inclusivos)", () => {
+    expect(classifyAging(31)).toBe("31_60");
+    expect(classifyAging(60)).toBe("31_60");
   });
-  it("61+ → b60_plus", () => {
-    expect(classifyAging(61)).toBe("b60_plus");
-    expect(classifyAging(400)).toBe("b60_plus");
+  it("61-90 → 61_90 (bordes inclusivos)", () => {
+    expect(classifyAging(61)).toBe("61_90");
+    expect(classifyAging(90)).toBe("61_90");
+  });
+  it("91+ → 90_plus", () => {
+    expect(classifyAging(91)).toBe("90_plus");
+    expect(classifyAging(400)).toBe("90_plus");
+  });
+  it("las etiquetas son las cinco de la Fase 1", () => {
+    expect(AGING_BUCKETS.map((b) => b.label)).toEqual([
+      "Al día",
+      "1-30",
+      "31-60",
+      "61-90",
+      "90+",
+    ]);
   });
 });
 
@@ -338,36 +352,38 @@ describe("classifyAging (bordes 0/30/60)", () => {
 describe("buildAgingSide", () => {
   it("suma saldos por bucket, total y vencido (todo lo no-corriente)", () => {
     const side = buildAgingSide([
-      { balance: 100, daysOverdue: -3 }, // corriente
+      { balance: 100, daysOverdue: -3 }, // al día
       { balance: 200, daysOverdue: 10 }, // 1-30
       { balance: 50, daysOverdue: 45 }, // 31-60
-      { balance: 300, daysOverdue: 90 }, // 60+
+      { balance: 300, daysOverdue: 90 }, // 61-90
+      { balance: 50, daysOverdue: 120 }, // 90+
       { balance: 0, daysOverdue: 5 }, // saldo 0 → ignorado
     ]);
-    expect(side.total).toBe(650);
-    expect(side.overdue).toBe(550); // 200 + 50 + 300
+    expect(side.total).toBe(700);
+    expect(side.overdue).toBe(600); // 200 + 50 + 300 + 50
     const byId = Object.fromEntries(side.buckets.map((b) => [b.id, b]));
-    expect(byId.current.amount).toBe(100);
-    expect(byId.current.count).toBe(1);
-    expect(byId.b1_30.amount).toBe(200);
-    expect(byId.b31_60.amount).toBe(50);
-    expect(byId.b60_plus.amount).toBe(300);
+    expect(byId.al_dia.amount).toBe(100);
+    expect(byId.al_dia.count).toBe(1);
+    expect(byId["1_30"].amount).toBe(200);
+    expect(byId["31_60"].amount).toBe(50);
+    expect(byId["61_90"].amount).toBe(300);
+    expect(byId["90_plus"].amount).toBe(50);
     // % sobre el total
-    expect(byId.current.pct).toBeCloseTo(15.4, 0);
+    expect(byId.al_dia.pct).toBeCloseTo(14.3, 0);
   });
 
-  it("vacío → total 0, buckets en 0, pct 0", () => {
+  it("vacío → total 0, cinco buckets en 0, pct 0", () => {
     const side = buildAgingSide([]);
     expect(side.total).toBe(0);
     expect(side.overdue).toBe(0);
-    expect(side.buckets).toHaveLength(4);
+    expect(side.buckets).toHaveLength(5);
     expect(side.buckets.every((b) => b.amount === 0 && b.pct === 0)).toBe(true);
   });
 
-  it("saldo sin due_date (daysOverdue null) cuenta como corriente", () => {
+  it("saldo sin due_date (daysOverdue null) cuenta como al día", () => {
     const side = buildAgingSide([{ balance: 120, daysOverdue: null }]);
-    const current = side.buckets.find((b) => b.id === "current")!;
-    expect(current.amount).toBe(120);
+    const dia = side.buckets.find((b) => b.id === "al_dia")!;
+    expect(dia.amount).toBe(120);
     expect(side.overdue).toBe(0);
   });
 });

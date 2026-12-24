@@ -902,16 +902,16 @@ describe("agingReport", () => {
     expect(out.cxc.total).toBe(1800);
     expect(out.cxc.overdue).toBe(800);
     const cxc = Object.fromEntries(out.cxc.buckets.map((b) => [b.id, b.amount]));
-    expect(cxc.current).toBe(1000);
-    expect(cxc.b1_30).toBe(500);
-    expect(cxc.b60_plus).toBe(300);
+    expect(cxc.al_dia).toBe(1000);
+    expect(cxc["1_30"]).toBe(500);
+    expect(cxc["61_90"]).toBe(300);
 
     // CxP: total 1000 (800 + 200), vencido 200.
     expect(out.cxp.total).toBe(1000);
     expect(out.cxp.overdue).toBe(200);
     const cxp = Object.fromEntries(out.cxp.buckets.map((b) => [b.id, b.amount]));
-    expect(cxp.current).toBe(800);
-    expect(cxp.b31_60).toBe(200);
+    expect(cxp.al_dia).toBe(800);
+    expect(cxp["31_60"]).toBe(200);
   });
 
   it("sin saldos → buckets en 0 (EmptyState honesto)", async () => {

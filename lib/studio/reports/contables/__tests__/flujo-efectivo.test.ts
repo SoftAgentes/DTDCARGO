@@ -692,6 +692,10 @@ describe("SDD-0752 · CSV y PDF con marca del estado de flujos de efectivo", () 
     expect(csv.content).toContain("Moneda,VES (Bs.)");
     expect(csv.content).toContain("Tasa explícita,40 VES por 1 USD");
     expect(csv.content).toContain("Suma de las tres secciones,28000");
+    // SDD-0757: las asignaciones de sección se convierten a la moneda elegida
+    // (80 y 20 USD pasan a 3200 y 800 VES), no imprimen el neto USD crudo.
+    expect(csv.content).toContain("operacion: 4.5 3200; financiamiento: 2.2.2 800");
+    expect(csv.content).not.toContain("operacion: 4.5 80; financiamiento: 2.2.2 20");
   });
 
   it("PDF usa el contrato ReporteContablePdfInput con título honesto, secciones, cuadre, conciliación y avisos", () => {

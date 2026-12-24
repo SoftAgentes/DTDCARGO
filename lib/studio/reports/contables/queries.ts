@@ -117,6 +117,22 @@ import {
   type OrigenDocumentoLibro,
 } from "./libros";
 import { profitAndLoss } from "@/lib/studio/accounting/reports";
+import {
+  getFiscalSettings,
+  INVOICE_COLUMNS,
+  SALE_STATUSES,
+} from "@/lib/studio/fiscal/queries";
+import type { InvoiceIvaMode } from "@/lib/studio/fiscal/config-types";
+import type { RawBill, RawInvoice } from "@/lib/studio/fiscal/types";
+import { invoiceKpis } from "@/lib/studio/invoice-queries";
+import {
+  calcularFacturadoContraCobrado,
+  type FacturadoContraCobradoReporte,
+} from "./facturado";
+import {
+  calcularPosicionIva,
+  type PosicionIvaReporte,
+} from "./iva";
 
 import {
   buscarCuentaFlujo,
@@ -3073,4 +3089,141 @@ export async function consultarPresupuestoCaptura(
     versiones,
     migracionPendiente: lectura.migracionPendiente,
   };
+}
+
+// ── SDD-0757 · Posición IVA y Facturado contra cobrado ─────────
+
+const IVA_BILL_COLUMNS =
+  "bill_code, supplier_name, reference, currency, total_amount, issue_date, created_at, status";
+
+/**
+ * Posición IVA del período: lee con el cliente de SESIÓN/RLS las facturas de
+ * venta y las compras del rango y delega el cálculo en el motor puro
+ * (`calcularPosicionIva`). Conserva la base vigente: ventas por `created_at`,
+ * compras por `issue_date`; una ausencia/error al leer compras degrada a
+ * crédito 0 como antes, los errores de ventas se propagan.
+ */
+export async function consultarPosicionIva(
+  supabase: SupabaseClient,
+  filtros: FiltrosPeriodo,
+): Promise<PosicionIvaReporte> {
+  const settings = await getFiscalSettings(supabase);
+
+  const invData = await leerCompleto<Record<string, unknown>>(
+    "Posición de IVA · ventas",
+    (d, h) =>
+      supabase
+        .from("invoices")
+        .select(INVOICE_COLUMNS)
+        .is("deleted_at", null)
+        .in("status", SALE_STATUSES as unknown as string[])
+        .gte("created_at", filtros.desde)
+        .lte("created_at", `${filtros.hasta}T23:59:59.999Z`)
+        .order("id", { ascending: true })
+        .range(d, h),
+  );
+
+  const ventas: RawInvoice[] = invData.map((r) => ({
+    invoice_code: String(r.invoice_code ?? ""),
+    client_name: (r.client_name as string | null) ?? null,
+    rif: null,
+    iva_mode: (r.iva_mode as InvoiceIvaMode | null) ?? null,
+    base_amount: numero(r.base_amount),
+    iva_amount: numero(r.iva_amount),
+    iva_rate: numero(r.iva_rate),
+    total_amount: numero(r.total_amount),
+    issued_at: (r.issued_at as string | null) ?? null,
+    created_at: String(r.created_at ?? ""),
+    currency: (r.currency as string | null) ?? null,
+  }));
+
+  let compras: RawBill[] = [];
+  try {
+    const billData = await leerCompleto<Record<string, unknown>>(
+      "Posición de IVA · compras",
+      (d, h) =>
+        supabase
+          .from("supplier_bills")
+          .select(IVA_BILL_COLUMNS)
+          .is("deleted_at", null)
+          .neq("status", "anulada")
+          .gte("issue_date", filtros.desde)
+          .lte("issue_date", filtros.hasta)
+          .order("id", { ascending: true })
+          .range(d, h),
+    );
+    compras = billData.map((r) => ({
+      bill_code: String(r.bill_code ?? ""),
+      supplier_name: (r.supplier_name as string | null) ?? null,
+      reference: (r.reference as string | null) ?? null,
+      tax_id: null,
+      total_amount: numero(r.total_amount),
+      issue_date: (r.issue_date as string | null) ?? null,
+      created_at: String(r.created_at ?? ""),
+      currency: (r.currency as string | null) ?? null,
+    }));
+  } catch {
+    compras = [];
+  }
+
+  return calcularPosicionIva({ filtros, settings, ventas, compras });
+}
+
+/**
+ * Facturado contra cobrado del período: lee con el cliente de SESIÓN/RLS las
+ * facturas vivas (sin borradores ni anuladas), los recibos del rango y los
+ * saldos vivos de `invoiceKpis`; el cálculo y la serie salen del motor puro
+ * `calcularFacturadoContraCobrado`. Sin filtro SQL de rango en facturas porque
+ * la fecha de referencia es `issued_at ?? created_at` (se filtra en memoria).
+ */
+export async function consultarFacturadoContraCobrado(
+  supabase: SupabaseClient,
+  filtros: FiltrosPeriodo,
+): Promise<FacturadoContraCobradoReporte> {
+  const [facturas, recibos, kpis] = await Promise.all([
+    leerCompleto<Record<string, unknown>>(
+      "Facturado contra cobrado · facturas",
+      (d, h) =>
+        supabase
+          .from("invoices")
+          .select("id, total_amount, currency, fx_rate, status, issued_at, created_at")
+          .is("deleted_at", null)
+          .neq("status", "anulada")
+          .neq("status", "borrador")
+          .order("id", { ascending: true })
+          .range(d, h),
+    ),
+    leerCompleto<Record<string, unknown>>(
+      "Facturado contra cobrado · cobros",
+      (d, h) =>
+        supabase
+          .from("payment_receipts")
+          .select("id, amount, currency, fx_rate, received_at")
+          .is("deleted_at", null)
+          .gte("received_at", filtros.desde)
+          .lte("received_at", filtros.hasta)
+          .order("id", { ascending: true })
+          .range(d, h),
+    ),
+    invoiceKpis(supabase),
+  ]);
+
+  return calcularFacturadoContraCobrado({
+    filtros,
+    facturas: facturas as unknown as {
+      total_amount?: number | string | null;
+      currency?: string | null;
+      fx_rate?: number | string | null;
+      status?: string | null;
+      issued_at?: string | null;
+      created_at?: string | null;
+    }[],
+    recibos: recibos as unknown as {
+      amount?: number | string | null;
+      currency?: string | null;
+      fx_rate?: number | string | null;
+      received_at?: string | null;
+    }[],
+    kpis,
+  });
 }

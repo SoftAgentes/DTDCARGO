@@ -17,6 +17,11 @@ import { deUsdAMoneda, tasaValida, usdOrNull } from "@/lib/shared/fx";
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
 import { fmtMonto } from "@/lib/shared/cifras";
 import {
+  clasificarTramo,
+  TRAMOS_AGING,
+  type TramoAging,
+} from "../aging-tramos";
+import {
   COST_CATEGORIES,
   type CostCategoryKey,
 } from "@/lib/studio/costing/types";
@@ -2028,26 +2033,11 @@ export function calcularPylContenedores(input: PylInput): PylResultado {
 
 // ── Aging CxC / CxP ────────────────────────────────────────────
 
-export type TramoAging = "al_dia" | "1_30" | "31_60" | "61_90" | "90_plus";
-
-export const TRAMOS_AGING: { id: TramoAging; label: string }[] = [
-  { id: "al_dia", label: "Al día" },
-  { id: "1_30", label: "1-30" },
-  { id: "31_60", label: "31-60" },
-  { id: "61_90", label: "61-90" },
-  { id: "90_plus", label: "90+" },
-];
-
-export function clasificarTramo(daysOverdue: number | null | undefined): TramoAging {
-  if (daysOverdue == null || !Number.isFinite(Number(daysOverdue)) || Number(daysOverdue) <= 0) {
-    return "al_dia";
-  }
-  const d = Number(daysOverdue);
-  if (d <= 30) return "1_30";
-  if (d <= 60) return "31_60";
-  if (d <= 90) return "61_90";
-  return "90_plus";
-}
+export {
+  clasificarTramo,
+  TRAMOS_AGING,
+  type TramoAging,
+} from "../aging-tramos";
 
 export function diasVencimiento(dueDate: string | null | undefined, corte: string): number | null {
   const due = diaIso(dueDate);

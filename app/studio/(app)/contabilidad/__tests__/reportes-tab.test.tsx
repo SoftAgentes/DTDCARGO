@@ -15,13 +15,8 @@
  */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { computeBalances } from "@/lib/studio/account-queries";
-import type { Account } from "@/lib/studio/account-types";
-import { balanceSheet, profitAndLoss } from "@/lib/studio/accounting/reports";
-import { balanceDeComprobacion, type ReportesDelLibro } from "@/lib/studio/accounting/libro-control";
-import { resumirIngreso as resumirIngresoSinContexto, type IngresoPeriodo } from "@/lib/studio/accounting/ingreso-periodo";
+import { resumirIngreso as resumirIngresoSinContexto } from "@/lib/studio/accounting/ingreso-periodo";
 import {
-  FACTURAS_DEL_MES,
   FACTURAS_EN_USD,
   RANGO_MES,
   control,
@@ -36,33 +31,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("tab=reportes"),
 }));
 
-import { ReportesTab } from "../_components/ReportesTab";
 import { IngresoDelPeriodoCard } from "../_components/IngresoDelPeriodoCard";
-
-const acc = (id: string, code: string, type: Account["type"], name: string): Account => ({
-  id, code, type, name, tenant_id: "t", parent_id: null, qbo_type: null, subtype: null,
-  is_postable: true, notes: null, created_at: "", updated_at: "",
-});
-
-function reportes(ingreso: IngresoPeriodo = resumirIngreso(FACTURAS_EN_USD, RANGO_MES, control(600))): ReportesDelLibro {
-  const plan = [acc("cxc", "1.1.2", "A", "Cuentas por cobrar"), acc("i", "4", "I", "Ingresos"), acc("v", "4.5", "I", "Ventas")];
-  const saldos = computeBalances(plan, [
-    { account_id: "cxc", debit: 600, credit: 0 },
-    { account_id: "v", debit: 0, credit: 600 },
-  ]);
-  return {
-    rango: RANGO_MES,
-    pnl: profitAndLoss(plan, saldos),
-    balance: balanceSheet(plan, saldos),
-    comprobacion: balanceDeComprobacion(plan, saldos, RANGO_MES.to),
-    ingreso,
-  };
-}
 
 /** El trazo del check de éxito de `StatusIcon` (components/StatusIcon.tsx). */
 const CHECK_DE_EXITO = 'path[d="m7 12 3 3 7-7"]';
-
-const ERROR_AL_REVES = "El rango está al revés: «desde» (2025-03-10) es posterior a «hasta» (2025-03-01).";
 
 describe("0572 · tarjeta compartida de ingreso incompleto", () => {
   it("retiene subtotal conocido sin éxito ni diferencia total y explica la tasa faltante", () => {
@@ -77,73 +49,6 @@ describe("0572 · tarjeta compartida de ingreso incompleto", () => {
     expect(screen.getByText(/1 factura no suma/)).toBeInTheDocument();
     expect(screen.queryByText(/Cuadra/)).not.toBeInTheDocument();
     expect(container.querySelector(CHECK_DE_EXITO)).toBeNull();
-  });
-});
-
-describe("ReportesTab", () => {
-  it("rango al revés: muestra el error, conserva lo tecleado y no calcula reportes", () => {
-    render(
-      <ReportesTab
-        reportes={null}
-        filtro={{ desde: "2025-03-10", hasta: "2025-03-01", error: ERROR_AL_REVES }}
-      />,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(/al revés/);
-    // SDD-0660: el campo muestra dd/mm/aaaa; lo que viaja sigue en ISO.
-    expect(screen.getByLabelText("Desde")).toHaveValue("10/03/2025");
-    expect(document.querySelector('input[type="hidden"][name="desde"]')).toHaveValue("2025-03-10");
-    expect(screen.getByLabelText("Desde")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.queryByText(/Balance de comprobación/)).toBeNull();
-    expect(screen.queryByLabelText("Ingreso del período")).toBeNull();
-  });
-
-  it("DAT-01: con el error, aunque lleguen reportes de otro período, no se pintan debajo", () => {
-    render(
-      <ReportesTab
-        reportes={reportes()}
-        filtro={{ desde: "2025-03-10", hasta: "2025-03-01", error: ERROR_AL_REVES }}
-      />,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(/No se calculó ningún reporte/);
-    expect(screen.queryByLabelText("Ingreso del período")).toBeNull();
-    expect(screen.queryByText(/Balance de comprobación/)).toBeNull();
-    expect(screen.queryByText("Estado de resultados")).toBeNull();
-  });
-
-  it("con reportes: la cifra oficial, la comprobación y el diario hasta el corte sin desde", () => {
-    render(<ReportesTab reportes={reportes()} filtro={{ desde: RANGO_MES.from, hasta: RANGO_MES.to, error: null }} />);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1.000,00");
-    expect(screen.getByText(/menos que lo facturado/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: `Balance de comprobación al ${RANGO_MES.to}` })).toBeInTheDocument();
-    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600,00");
-    const diario = screen.getByRole("link", { name: /Diario hasta el corte \(CSV\)/ });
-    expect(diario).toHaveAttribute("href", `/api/studio/contabilidad/export?tipo=diario&hasta=${RANGO_MES.to}`);
-    expect(diario.getAttribute("href")).not.toContain("desde");
-    expect(screen.getByRole("link", { name: "Revisa qué falta en Por contabilizar" })).toHaveAttribute(
-      "href",
-      "/studio/contabilidad?tab=subdiario",
-    );
-  });
-
-  it("con bolívares o yuanes en el período: «no comparable» en Contabilidad › Reportes, sin diferencia ni enlace", () => {
-    render(
-      <ReportesTab
-        reportes={reportes(resumirIngreso(FACTURAS_DEL_MES, RANGO_MES, control(37500)))}
-        filtro={{ desde: RANGO_MES.from, hasta: RANGO_MES.to, error: null }}
-      />,
-    );
-    const linea = screen.getByTestId("ingreso-control");
-    expect(linea).toHaveAttribute("data-estado", "no_comparable");
-    expect(linea).toHaveAttribute("data-tono", "neutral");
-    expect(linea).toHaveTextContent(/No comparable: 4 facturas del período están en bolívares o yuanes/);
-    expect(linea).toHaveTextContent(/fase 2 del plan de trabajo de contabilidad/);
-    expect(linea).not.toHaveTextContent(/tarea 2\.3|plan contable/);
-    expect(linea).not.toHaveTextContent(/más que lo facturado|menos que lo facturado/);
-    // El saldo de 4.5 mezcla el nominal: no lleva signo de dólar.
-    expect(screen.getByTestId("ingreso-mayor-ventas")).toHaveTextContent(/^nominal mixto \(no USD\)$/);
-    expect(linea).not.toHaveTextContent("$37.500,00");
-    expect(linea.querySelector(CHECK_DE_EXITO)).toBeNull();
-    expect(screen.queryByRole("link", { name: /Por contabilizar/ })).toBeNull();
   });
 });
 

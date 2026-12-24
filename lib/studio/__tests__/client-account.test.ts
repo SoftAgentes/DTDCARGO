@@ -109,7 +109,7 @@ describe("resumirCuentaCliente", () => {
         "c1",
       );
       expect(cuenta?.saldos[0].diasVencido).toBe(40);
-      expect(cuenta?.saldos[0].tramo).toBe("b31_60");
+      expect(cuenta?.saldos[0].tramo).toBe("31_60");
     } finally {
       vi.useRealTimers();
     }

@@ -16,7 +16,7 @@ export default async function CoberturaContenedorPage({ searchParams }: {
   const datos = await consultarCobertura(supabase, contenedor);
   const puedeEmbarques = !(await moduleViewDenial(supabase, "tracking"));
   return <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)", minWidth: 0 }}>
-    <Link href="/studio/reportes?cat=con" className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>← Reportes</Link>
+    <Link href="/studio/reportes?cat=mod" className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>← Reportes</Link>
     <header><span className="studio-eyebrow">Reportes · Consulta documental</span>
       <h1 className="studio-display">Cobertura de facturación por contenedor</h1>
       <p>Una fila por embarque del contenedor vigente. Un documento puede cubrir varios embarques. La cobertura documental no confirma tarifa, impuesto ni importe.</p>

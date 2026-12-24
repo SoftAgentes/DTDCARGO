@@ -10,16 +10,13 @@
  */
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { Account } from "@/lib/studio/account-types";
 import type { AccountBalanceMap } from "@/lib/studio/account-queries";
 import type { JournalEntry } from "@/lib/studio/journal-types";
 import type { AccountLedger } from "@/lib/studio/journal-queries";
-import type {
-  CuadreDelLibro,
-  FiltroReportes,
-  ReportesDelLibro,
-} from "@/lib/studio/accounting/libro-control";
+import type { CuadreDelLibro } from "@/lib/studio/accounting/libro-control";
 import type {
   BankStatement,
 } from "@/lib/studio/accounting/bank-statement-types";
@@ -28,7 +25,6 @@ import type { FixedAsset } from "@/lib/studio/accounting/fixed-asset-types";
 import { PlanCuentasTab } from "./PlanCuentasTab";
 import { LibroDiarioTab } from "./LibroDiarioTab";
 import { LibroMayorTab } from "./LibroMayorTab";
-import { ReportesTab } from "./ReportesTab";
 import { PorContabilizarTab } from "./PorContabilizarTab";
 import { ConciliacionTab } from "./ConciliacionTab";
 import { ActivosFijosTab } from "./ActivosFijosTab";
@@ -43,7 +39,6 @@ type Tab =
   | "plan"
   | "diario"
   | "mayor"
-  | "reportes"
   | "subdiario"
   | "conciliacion"
   | "activos"
@@ -54,7 +49,6 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "plan", label: "Plan de cuentas" },
   { value: "diario", label: "Libro diario" },
   { value: "mayor", label: "Libro mayor" },
-  { value: "reportes", label: "Reportes" },
   { value: "subdiario", label: "Por contabilizar" },
   { value: "conciliacion", label: "Conciliación" },
   { value: "activos", label: "Activos fijos" },
@@ -95,8 +89,6 @@ export function ContabilidadClient({
   conteoDiario,
   ledger,
   ledgerAccountId,
-  reportes,
-  filtroReportes,
   cuadre,
   closingDate,
   canEditClosing,
@@ -118,8 +110,6 @@ export function ContabilidadClient({
   conteoDiario: { total: number; asentados: number } | null;
   ledger: AccountLedger | null;
   ledgerAccountId: string | null;
-  reportes: ReportesDelLibro | null;
-  filtroReportes: FiltroReportes | null;
   cuadre: CuadreDelLibro | null;
   closingDate: string | null;
   canEditClosing: boolean;
@@ -197,10 +187,17 @@ export function ContabilidadClient({
               maxWidth: "64ch",
             }}
           >
-            Plan de cuentas, libro diario por doble partida, libro mayor por
-            cuenta y reportes del período: P&amp;L, balance general y balance de
-            comprobación. El cuadre del libro contra facturas y CxP, conciliación
-            bancaria y activos fijos con su depreciación. Libros en USD.
+            Plan de cuentas, libro diario por doble partida y libro mayor por
+            cuenta. El cuadre del libro contra facturas y CxP, conciliación
+            bancaria y activos fijos con su depreciación. Libros en USD. Los
+            reportes contables (Ingreso del período, Estado de resultados,
+            Balance general y Balance de comprobación) viven en el{" "}
+            <Link
+              href="/studio/reportes?cat=mod&rep=estado-resultados"
+              style={{ color: "var(--accion-text)", fontWeight: 600 }}
+            >
+              Módulo Reportes
+            </Link>.
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -326,9 +323,6 @@ export function ContabilidadClient({
           ledger={ledger}
           ledgerAccountId={ledgerAccountId}
         />
-      )}
-      {tab === "reportes" && filtroReportes && (
-        <ReportesTab reportes={reportes} filtro={filtroReportes} />
       )}
       {tab === "subdiario" && cuadre && <PorContabilizarTab cuadre={cuadre} />}
       {tab === "conciliacion" && (
