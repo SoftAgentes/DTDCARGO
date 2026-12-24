@@ -174,6 +174,10 @@ Solo se reutilizan tablas y motores existentes. No hay cambios de esquema.
 | `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` | mutante N2 apuntando al Vencido del Aging en el Módulo Reportes |
 | `docs/governance/components/date-field.json` | consumidor/ejemplo vigente tras retirar `ReportesTab.tsx` |
 | `docs/governance/generated/component-registry.json` | registro CMP-01 regenerado con `pnpm components:index` |
+| `docs/actualizaciones/2026-12-23.json` | versión diaria `2026.12.23.17` de SDD-0757/PR #956 (conserva `.1` a `.16`) |
+| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectativas de `.17` sin alterar `.1` a `.16` |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | fila real de `.17` |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | localizador por fila de `.17` |
 
 ## 4. Criterios de aceptación
 

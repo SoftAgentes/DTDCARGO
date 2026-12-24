@@ -272,6 +272,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/954"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.17",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Unificación de superficies de reportes financieros en el Módulo Reportes",
+          "descripcion": "Las vistas de la central «Contables & financieros» y de Contabilidad › Reportes pasan al Módulo Reportes con un solo cálculo y registro: Estado de resultados, Aging CxC/CxP, Posición IVA, Facturado contra cobrado, Balance general, Balance de comprobación e Ingreso del período, con redirecciones que conservan los filtros, aging unificado a cinco tramos y ajustes en el CSV del estado de flujos de efectivo.",
+          "tipo": "mejora",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=estado-resultados",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/956"
+        }
+      ]
     }
   ]
 }
