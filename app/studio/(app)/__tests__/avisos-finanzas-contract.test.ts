@@ -65,7 +65,15 @@ const AVISOS: Record<string, number> = {
   "rendiciones/_components/EmitDrawer.tsx": 1,
   "rendiciones/_components/VoidDrawer.tsx": 1,
   "reportes/_components/BuilderView.tsx": 0,
-  "reportes/_components/ReportesClient.tsx": 1,
+  // SDD-0757: ReportesClient perdió su único <Aviso> al retirar el estado de
+  // resultados duplicado (la tarjeta oficial vive en el Módulo Reportes); no
+  // quedan avisos a mano en el cliente de la central.
+  "reportes/_components/ReportesClient.tsx": 0,
+  // SDD-0757: Posición IVA y Facturado contra cobrado se trasladaron de la
+  // central a sus vistas del Módulo Reportes; cada una lleva su aviso base y
+  // el mapa de advertencias, sin avisos perdidos.
+  "reportes/posicion-iva/_components/PosicionIvaView.tsx": 2,
+  "reportes/facturado-contra-cobrado/_components/FacturadoContraCobradoView.tsx": 2,
   "seniat/_components/CreateFilingDrawer.tsx": 2,
   "seniat/_components/CustomsFilingsList.tsx": 0,
   "seniat/_components/FilingDetailDrawer.tsx": 2,
@@ -144,11 +152,11 @@ function problemas(rel: string, fuente: string): string[] {
 }
 
 describe("SDD-0603 T4c · avisos de Finanzas y compras en <Aviso>", () => {
-  it("cubre los 49 archivos del tramo, con 46 convertidos y 72 avisos", () => {
+  it("cubre los 51 archivos del tramo, con 47 convertidos y 75 avisos", () => {
     const archivos = Object.keys(AVISOS);
-    expect(archivos).toHaveLength(49);
-    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(46);
-    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(72);
+    expect(archivos).toHaveLength(51);
+    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(47);
+    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(75);
     for (const rel of Object.keys(EXCEPCIONES)) expect(archivos).toContain(rel);
   });
 

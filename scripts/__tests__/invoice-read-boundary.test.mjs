@@ -219,8 +219,18 @@ const BASELINE = {
   //     accounting/admin del propio tenant); nunca el admin client;
   //   · uso: solo lectura; el P&L/aging agrega y muestra documentos del propio
   //     tenant y el detalle de asiento muestra el código de la factura origen.
-  "lib/studio/reports/contables/queries.ts": 2,
-  "lib/studio/reports/queries.ts": 4,
+  // SDD-0757: +2 lecturas en este archivo al unificar la central en el Módulo
+  // Reportes: `consultarPosicionIva` (ventas emitidas del rango por
+  // `created_at`) y `consultarFacturadoContraCobrado` (facturas vivas por
+  // `issued_at ?? created_at`). Mismo candado de las páginas/PDF de Reportes
+  // contables, cliente de SESIÓN bajo RLS y solo lectura.
+  "lib/studio/reports/contables/queries.ts": 4,
+  // SDD-0757: −2 lecturas aquí. `cashflowReport` e `ivaPosition` dejaron de
+  // leer `invoices` directamente: ahora delegan en los lectores del módulo
+  // (`consultarFacturadoContraCobrado` y `consultarPosicionIva`) de la entrada
+  // anterior. Quedan las 2 lecturas de revenue por `shipment_code` y del
+  // constructor de facturas, con el mismo cliente de sesión/RLS.
+  "lib/studio/reports/queries.ts": 2,
   // SDD-0576: cliente ADMIN ya recibido por el motor Warehouse, detrás de sus
   // gates y de RPC outcome=invoiced con UUID válido. Solo si issued_at está
   // AUSENTE: select id/tenant_id/issued_at de esa factura, tenant confiable y
@@ -345,6 +355,9 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0731: 56 → 57, la guarda del motor legado frente a pre-órdenes del contenedor.
     // SDD-0734: 57 → 58, detección de factura emitida en el Portal (precio estimado).
     // SDD-0736: 58 → 60, las dos lecturas de Reportes contables (P&L/aging y código de factura del asiento).
+    // SDD-0757: 60 → 60, sin altas ni bajas: las dos lecturas de Posición IVA y
+    // Facturado contra cobrado se movieron de `reports/queries.ts` a
+    // `reports/contables/queries.ts` al unificar la central en el módulo.
     expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(60);
   }, 60_000);
 

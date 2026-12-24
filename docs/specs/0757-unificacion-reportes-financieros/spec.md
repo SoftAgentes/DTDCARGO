@@ -169,6 +169,11 @@ Solo se reutilizan tablas y motores existentes. No hay cambios de esquema.
 | `app/studio/(app)/contabilidad/__tests__/cifras-signos.test.tsx` | signo en la vista del módulo |
 | `app/studio/(app)/contabilidad/__tests__/tasas-de-cambio-tab.test.tsx` | props sin la pestaña retirada |
 | `app/studio/_components/__tests__/claridad-t5b-contract.test.ts` | allowlist sin `ReportesTab.tsx` |
+| `scripts/__tests__/invoice-read-boundary.test.mjs` | BASELINE de callers con el movimiento real de lectores de `invoices` al módulo |
+| `app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts` | cuentas de avisos: salida de `ReportesClient` y nuevas vistas de Posición IVA/Facturado |
+| `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` | mutante N2 apuntando al Vencido del Aging en el Módulo Reportes |
+| `docs/governance/components/date-field.json` | consumidor/ejemplo vigente tras retirar `ReportesTab.tsx` |
+| `docs/governance/generated/component-registry.json` | registro CMP-01 regenerado con `pnpm components:index` |
 
 ## 4. Criterios de aceptación
 

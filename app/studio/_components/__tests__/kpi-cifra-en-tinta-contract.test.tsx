@@ -133,12 +133,18 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
     expect(encontrados[0]).toMatch(new RegExp(`^${objetivo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\d+$`));
   });
 
-  it("mutante N2: el «Vencido» de 18 px de Reportes en rojo se detecta", () => {
-    const objetivo = "app/studio/(app)/reportes/_components/ReportesClient.tsx";
-    const de = 'font: "800 18px/1 var(--f-mono)",\n                  color: "var(--ink)",';
+  it("mutante N2: el «Vencido» de 18 px del Aging del Módulo Reportes en rojo se detecta", () => {
+    // SDD-0757: el Vencido de 18 px salió de la central con la unificación; su
+    // ubicación vigente es el KpiCard de Vencido del Aging en el módulo.
+    const objetivo = "app/studio/(app)/reportes/aging/_components/AgingView.tsx";
+    const de = '          label="Vencido (1-30 a 90+)"';
     const original = leer(objetivo);
     expect(original.split(de).length - 1).toBe(1);
-    const mutado = original.replace(de, 'font: "800 18px/1 var(--f-mono)",\n                  color: side.overdue > 0 ? "var(--danger)" : "var(--ink-soft)",');
+    const mutado = original.replace(
+      de,
+      '          label="Vencido (1-30 a 90+)"\n          style={{\n            font: "800 18px/1 var(--f-mono)",\n            color: vencido > 0 ? "var(--danger)" : "var(--ink)",\n          }}',
+    );
+    expect(mutado).not.toBe(original);
     const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
     expect(encontrados).toHaveLength(1);
     expect(encontrados[0].startsWith(`${objetivo}:`)).toBe(true);
