@@ -51,6 +51,13 @@ import {
   type GrupoGastos,
   type OpcionesGastos,
 } from "./gastos";
+import {
+  documentosUnicosCompras,
+  type ComprasReporte,
+  type FiltrosCompras,
+  type GrupoCompras,
+  type OpcionesCompras,
+} from "./compras";
 import type {
   GrupoSaldos,
   OpcionesSaldos,
@@ -4042,6 +4049,443 @@ export function buildEstadoFlujosPdf(
       seccionMovimientos,
     ],
   };
+}
+
+// ── SDD-0754 · Fase 4: compras por proveedor y por producto ────
+
+function metaCompras(
+  f: FiltrosCompras,
+  rangoAnteriorCompras: { desde: string; hasta: string },
+  opciones?: OpcionesCompras,
+): { label: string; value: string }[] {
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${rangoAnteriorCompras.desde} a ${rangoAnteriorCompras.hasta}` },
+    { label: "Proveedor", value: etiquetaOpcion(opciones?.proveedores, f.proveedor) },
+    { label: "Producto", value: etiquetaOpcion(opciones?.productos, f.producto) },
+    { label: "Contenedor", value: etiquetaOpcion(opciones?.contenedores, f.contenedor) },
+    ...metaMoneda(f.moneda, f.tasa),
+    {
+      label: "Fechas de referencia",
+      value: "OC created_at (día Caracas) · CxP issue_date · pagos paid_at · gastos occurred_at (día Caracas)",
+    },
+  ];
+}
+
+function filaComprasCsv(g: GrupoCompras, f: FiltrosCompras): CsvValue[] {
+  const m = (v: number | null | undefined) => montoCsvMoneda(v, f.moneda, f.tasa);
+  return [
+    g.key,
+    g.label,
+    m(g.actual.ordenadoUsd),
+    m(g.actual.ordenadoConCxpUsd),
+    m(g.actual.ordenadoSinCxpUsd),
+    m(g.actual.causadoUsd),
+    m(g.actual.pagadoUsd),
+    m(g.actual.pendienteUsd),
+    m(g.actual.gastoDirectoUsd),
+    m(g.actual.vinculadosExcluidosUsd),
+    m(g.actual.costoUsd),
+    m(g.anterior.ordenadoUsd),
+    m(g.anterior.causadoUsd),
+    m(g.anterior.costoUsd),
+    m(g.variaciones.costo.delta),
+    g.variaciones.costo.pct ?? "",
+    g.actual.ocDocs,
+    g.actual.cxpDocs,
+    g.actual.pagosDocs,
+    g.actual.gastosDocs,
+    g.actual.vinculadosDocs,
+    g.actual.sinTasaCxp + g.actual.sinTasaPagos + g.actual.sinTasaGastos,
+  ];
+}
+
+function comprasCsv(
+  reporte: ComprasReporte,
+  opciones: OpcionesCompras | undefined,
+  hoy: Date,
+  detalle: boolean,
+): ViewCsv {
+  const f = reporte.filtros;
+  const esProducto = reporte.dimension === "producto";
+  const titulo = esProducto ? "Compras por producto" : "Compras por proveedor";
+  const headers = [
+    "Código",
+    esProducto ? "Producto" : "Proveedor",
+    `Ordenado (${f.moneda})`,
+    `Ordenado con CxP (${f.moneda})`,
+    `Ordenado sin CxP (${f.moneda})`,
+    `Causado CxP (${f.moneda})`,
+    `Pagado (${f.moneda})`,
+    `Pendiente (${f.moneda})`,
+    `Gasto directo (${f.moneda})`,
+    `Vinculados excluidos (${f.moneda})`,
+    `Costo (causado + directo) (${f.moneda})`,
+    `Ordenado anterior (${f.moneda})`,
+    `Causado anterior (${f.moneda})`,
+    `Costo anterior (${f.moneda})`,
+    `Variación costo (${f.moneda})`,
+    "Variación %",
+    "OC",
+    "CxP",
+    "Pagos",
+    "Gastos directos",
+    "Vinculados",
+    "Sin tasa",
+  ];
+  const m = (v: number | null | undefined) => montoCsvMoneda(v, f.moneda, f.tasa);
+  const totalFila: CsvValue[] = [
+    "TOTAL",
+    "",
+    m(reporte.totales.ordenadoUsd),
+    m(reporte.totales.ordenadoConCxpUsd),
+    m(reporte.totales.ordenadoSinCxpUsd),
+    m(reporte.totales.causadoUsd),
+    m(reporte.totales.pagadoUsd),
+    m(reporte.totales.pendienteUsd),
+    m(reporte.totales.gastoDirectoUsd),
+    m(reporte.totales.vinculadosExcluidosUsd),
+    m(reporte.totales.costoUsd),
+    m(reporte.totalesAnterior.ordenadoUsd),
+    m(reporte.totalesAnterior.causadoUsd),
+    m(reporte.totalesAnterior.costoUsd),
+    m(reporte.variaciones.costo.delta),
+    reporte.variaciones.costo.pct ?? "",
+    reporte.totales.ocDocs,
+    reporte.totales.cxpDocs,
+    reporte.totales.pagosDocs,
+    reporte.totales.gastosDocs,
+    reporte.totales.vinculadosDocs,
+    reporte.totales.sinTasaCxp + reporte.totales.sinTasaPagos + reporte.totales.sinTasaGastos,
+  ];
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      titulo,
+      metaCompras(f, reporte.rangoAnterior, opciones),
+      `${reporte.notaBase} ${reporte.notaSinIva}`,
+      reporte.advertencias,
+    ),
+    "",
+    csvLinea([esProducto ? "RESUMEN POR PRODUCTO" : "RESUMEN POR PROVEEDOR"]),
+    rowsToCsv(headers, [...reporte.grupos.map((g) => filaComprasCsv(g, f)), totalFila]),
+  ];
+  if (detalle) {
+    const { ordenes, cxp, pagos, gastosDirectos, vinculados } = documentosUnicosCompras(
+      reporte.grupos,
+      reporte.dimension,
+    );
+    lineas.push(
+      "",
+      csvLinea(["ORDENES DE COMPRA"]),
+      rowsToCsv(
+        ["OC", "Fecha", "Proveedor", "Producto", "Estado", "Cliente", "Vinculada a CxP", "CxP", "Moneda", `Monto (${f.moneda})`, "Origen"],
+        ordenes.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.productoNombre ?? "",
+          d.estado,
+          d.clienteMarkbox ?? "",
+          d.vinculadaCxp ? "Sí" : "No",
+          d.billCodigo ?? "",
+          d.moneda,
+          valorMoneda(d.montoUsd, f.moneda, f.tasa),
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["CAUSADO (CxP)"]),
+      rowsToCsv(
+        ["CxP", "Fecha", "Proveedor", "OC", "Producto", "Cuenta", "Concepto", "Estado", "Moneda", "Total original", `Monto (${f.moneda})`, `Saldo (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        cxp.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.ordenCodigo ?? "",
+          d.productoNombre ?? "",
+          d.cuentaTexto,
+          d.concepto ?? "",
+          d.estado,
+          d.moneda,
+          d.totalOriginal,
+          m(d.montoUsd),
+          m(d.saldoUsd),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["PAGADO (ORDENES DE PAGO)"]),
+      rowsToCsv(
+        ["Orden de pago", "Fecha", "CxP", "OC", "Proveedor", "Producto", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        pagos.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.billCodigo ?? "",
+          d.ordenCodigo ?? "",
+          d.proveedorNombre,
+          d.productoNombre ?? "",
+          d.moneda,
+          d.montoOriginal,
+          m(d.montoUsd),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["GASTO DIRECTO (NO VINCULADO A CxP)"]),
+      rowsToCsv(
+        ["Gasto", "Fecha", "Proveedor", "Producto", "Cuenta / categoría", "Modo", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        gastosDirectos.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.productoNombre ?? "",
+          d.cuentaTexto,
+          d.billingMode ?? "paid",
+          d.moneda,
+          d.montoOriginal,
+          m(d.montoUsd),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["GASTOS VINCULADOS A CxP (EXCLUIDOS DEL GASTO DIRECTO)"]),
+      rowsToCsv(
+        ["Gasto", "Fecha", "Proveedor", "Producto", "Cuenta / categoría", "Modo", "CxP vinculada", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        vinculados.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.productoNombre ?? "",
+          d.cuentaTexto,
+          d.billingMode ?? "",
+          d.billId ?? "",
+          d.moneda,
+          d.montoOriginal,
+          m(d.montoUsd),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+    );
+  }
+  return {
+    filename: reportFilename(
+      `${esProducto ? "compras-por-producto" : "compras-por-proveedor"}${detalle ? "-detalle" : ""}`,
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+function comprasPdf(
+  reporte: ComprasReporte,
+  opciones: OpcionesCompras | undefined,
+  generadoEl: string,
+  detalle: boolean,
+): ReporteContablePdfInput {
+  const f = reporte.filtros;
+  const esProducto = reporte.dimension === "producto";
+  const secciones: ReportePdfSeccion[] = [
+    {
+      titulo: esProducto ? "Resumen por producto" : "Resumen por proveedor",
+      columnas: [
+        { label: esProducto ? "Producto" : "Proveedor", width: 2.2 },
+        { label: `Ordenado ${f.moneda}`, width: 1.1, align: "right" },
+        { label: "Causado", width: 1.1, align: "right" },
+        { label: "Pagado", width: 1.1, align: "right" },
+        { label: "Pendiente", width: 1.1, align: "right" },
+        { label: "Gasto directo", width: 1.1, align: "right" },
+        { label: "Costo", width: 1.1, align: "right" },
+        { label: "Anterior", width: 1.1, align: "right" },
+        { label: "Var. %", width: 0.7, align: "right" },
+      ],
+      filas: reporte.grupos.map((g) => {
+        const v = signoMoneda(g.variaciones.costo, f.moneda, f.tasa);
+        return [
+          g.label,
+          valorMoneda(g.actual.ordenadoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.causadoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.pagadoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.pendienteUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.gastoDirectoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.costoUsd, f.moneda, f.tasa),
+          valorMoneda(g.anterior.costoUsd, f.moneda, f.tasa),
+          v.pct,
+        ];
+      }),
+      totales: (() => {
+        const v = signoMoneda(reporte.variaciones.costo, f.moneda, f.tasa);
+        return [
+          "Total",
+          valorMoneda(reporte.totales.ordenadoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.causadoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.pagadoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.pendienteUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.gastoDirectoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.costoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totalesAnterior.costoUsd, f.moneda, f.tasa),
+          v.pct,
+        ];
+      })(),
+      nota: `${reporte.notaBase} ${reporte.notaSinIva}`,
+    },
+  ];
+  if (detalle) {
+    const { ordenes, cxp, pagos, gastosDirectos, vinculados } = documentosUnicosCompras(
+      reporte.grupos,
+      reporte.dimension,
+    );
+    secciones.push(
+      {
+        titulo: "Órdenes de compra (ordenado)",
+        columnas: [
+          { label: "OC", width: 1.3 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.6 },
+          { label: "Producto", width: 1.6 },
+          { label: "Estado", width: 0.9 },
+          { label: "CxP", width: 1.1 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: ordenes.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.productoNombre ?? "—",
+          d.estado,
+          d.billCodigo ?? "—",
+          valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Causado (CxP)",
+        columnas: [
+          { label: "CxP", width: 1.3 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.5 },
+          { label: "OC", width: 1.1 },
+          { label: "Producto", width: 1.4 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+          { label: "Saldo", width: 1, align: "right" },
+        ],
+        filas: cxp.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.ordenCodigo ?? "—",
+          d.productoNombre ?? "—",
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+          d.sinTasa ? "—" : valorMoneda(d.saldoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Pagado (órdenes de pago)",
+        columnas: [
+          { label: "Orden", width: 1.3 },
+          { label: "Fecha", width: 0.8 },
+          { label: "CxP", width: 1.1 },
+          { label: "Proveedor", width: 1.6 },
+          { label: "Producto", width: 1.4 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: pagos.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.billCodigo ?? "—",
+          d.proveedorNombre,
+          d.productoNombre ?? "—",
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Gasto directo (no vinculado a CxP)",
+        columnas: [
+          { label: "Gasto", width: 1.2 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.5 },
+          { label: "Cuenta / categoría", width: 1.8 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: gastosDirectos.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Gastos vinculados a CxP (excluidos del gasto directo)",
+        columnas: [
+          { label: "Gasto", width: 1.2 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.5 },
+          { label: "Cuenta / categoría", width: 1.8 },
+          { label: "Modo", width: 0.9 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: vinculados.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.billingMode ?? "—",
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+    );
+  }
+  return {
+    titulo: esProducto ? "Compras por producto" : "Compras por proveedor",
+    subtitulo: `OC, CxP, pagos, pendiente y gasto directo conciliados sin doble conteo · ${f.moneda}`,
+    generadoEl,
+    filtros: metaCompras(f, reporte.rangoAnterior, opciones),
+    avisos: [reporte.notaSinIva, ...reporte.advertencias],
+    secciones,
+  };
+}
+
+export function buildComprasProveedorCsv(
+  resultado: ComprasReporte,
+  opciones?: OpcionesCompras,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return comprasCsv(resultado, opciones, hoy, opts.detalle ?? Boolean(resultado.filtros.proveedor));
+}
+
+export function buildComprasProveedorPdf(
+  resultado: ComprasReporte,
+  opciones?: OpcionesCompras,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return comprasPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.proveedor));
+}
+
+export function buildComprasProductoCsv(
+  resultado: ComprasReporte,
+  opciones?: OpcionesCompras,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return comprasCsv(resultado, opciones, hoy, opts.detalle ?? Boolean(resultado.filtros.producto));
+}
+
+export function buildComprasProductoPdf(
+  resultado: ComprasReporte,
+  opciones?: OpcionesCompras,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return comprasPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.producto));
 }
 
 // ── SDD-0756 · Saldos por cliente y proveedor ──────────────────
