@@ -101,7 +101,7 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
     expect(workflow).toMatch(/^\s+cancel-in-progress: true\s*$/m);
   });
 
-  it("fija heap explicito para TypeScript y build sin omitir sus fallos", () => {
+  it("fija heap explicito por paso (TypeScript 4096, build 6144) sin omitir sus fallos", () => {
     const steps = workflow.split(/^      - name: /m).slice(1);
     const configured = steps.filter((step) => /NODE_OPTIONS:/.test(step));
 
@@ -110,9 +110,23 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
       "TypeScript",
       "Build de produccion sin secretos",
     ]);
+    const heapEsperado = {
+      TypeScript: "4096",
+      "Build de produccion sin secretos": "6144",
+    };
     for (const step of configured) {
-      expect(step).toMatch(/^        env:\r?\n          NODE_OPTIONS: "--max-old-space-size=4096"\s*$/m);
+      const nombre = step.split(/\r?\n/)[0];
+      expect(step).toMatch(
+        new RegExp(
+          `^        env:\\r?\\n          NODE_OPTIONS: "--max-old-space-size=${heapEsperado[nombre]}"\\s*$`,
+          "m",
+        ),
+      );
     }
+    // El build de Next necesita más heap que el typecheck aislado (OOM en «Running TypeScript»).
+    expect(Number(heapEsperado["Build de produccion sin secretos"])).toBeGreaterThan(
+      Number(heapEsperado.TypeScript),
+    );
     expect(workflow).not.toMatch(/continue-on-error|ignoreBuildErrors/);
   });
 });

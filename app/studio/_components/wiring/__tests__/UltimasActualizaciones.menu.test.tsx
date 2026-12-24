@@ -149,6 +149,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       ["Compras por proveedor y por producto en Reportes", "v2026.12.23.13", "#951", "/studio/reportes?cat=mod&rep=compras-proveedor"],
       ["Saldos por cliente y por proveedor en Reportes", "v2026.12.23.14", "#953", "/studio/reportes?cat=mod&rep=saldos-cliente"],
       ["Presupuesto vs real por cuenta y mes en Reportes", "v2026.12.23.15", "#952", "/studio/reportes?cat=mod&rep=presupuesto-vs-real"],
+      ["Reporte de conciliación bancaria en Reportes", "v2026.12.23.16", "#954", "/studio/reportes?cat=mod&rep=conciliacion-bancaria"],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");
