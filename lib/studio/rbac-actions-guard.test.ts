@@ -311,12 +311,14 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // completa del catálogo en Inventario, con el mismo gate de edición de Facturación.
   // SDD-0735 suma `_actions/acciones-rapidas-actions.ts` (95 → 96, con prefijo 33 → 34):
   // la personalización del menú de acciones rápidas en el metadata propio (EXCEPCIONES).
-  it("la superficie escaneada es la esperada (96 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0753 suma `reportes/presupuesto/actions.ts` (96 → 97, exactos 62 → 63): la
+  // captura e importación del presupuesto de la Fase 4. El prefijo se mantiene en 34.
+  it("la superficie escaneada es la esperada (97 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 96,
-      exactos: 62,
+      total: 97,
+      exactos: 63,
       conPrefijo: 34,
     });
   });
@@ -540,7 +542,13 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // `getStudioAccess(...).role === "admin"`; la RPC 0601 revalida admin activo
     // del tenant y audita el cambio en la misma transacción.
     // SDD-0735. Guardar la personalización del menú de acciones rápidas (537).
-    expect(reportes.length).toBe(537);
+    // SDD-0753. Captura e importación del presupuesto en Reportes (537 → 540):
+    // `reportes/presupuesto/actions.ts` exporta tres acciones nuevas
+    // (`guardarPresupuestoLineaAction`, `eliminarPresupuestoLineaAction` e
+    // `importarPresupuestoCsvAction`); las tres llevan `moduleEditGate(supabase,
+    // "accounting")` al tope antes de leer o escribir y pasan el veredicto por
+    // acción sin entrar en EXCEPCIONES ni en DEUDA.
+    expect(reportes.length).toBe(540);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -582,6 +590,20 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     ]);
     for (const { r } of catalogo) {
       expect(r.gated, r.name).toBe(true);
+      expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
+  });
+
+  it("SDD-0753 · las tres acciones de presupuesto llevan el gate de edición de Contabilidad", () => {
+    const presupuesto = reportes.filter(({ rel }) => rel === "reportes/presupuesto/actions.ts");
+    expect(presupuesto.map(({ r }) => r.name).sort()).toEqual([
+      "eliminarPresupuestoLineaAction",
+      "guardarPresupuestoLineaAction",
+      "importarPresupuestoCsvAction",
+    ]);
+    for (const { r } of presupuesto) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.guard?.name, r.name).toBe("moduleEditGate");
       expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
     }
   });

@@ -29,6 +29,7 @@ export type ReporteContableItem = {
     | "diario"
     | "flujo-caja"
     | "estado-flujos-efectivo"
+    | "presupuesto-vs-real"
     | "compras-proveedor"
     | "compras-producto";
   titulo: string;
@@ -225,6 +226,16 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 3,
     estado: "disponible",
     href: "/studio/reportes/estado-flujos-efectivo",
+  },
+  {
+    id: "presupuesto-vs-real",
+    titulo: "Presupuesto vs real",
+    descripcion:
+      "Presupuesto por cuenta y mes contra el real del P&L por cuenta: variación en monto y porcentaje, % de cumplimiento, comparativo contra el período anterior, filtros de período, cuenta y moneda, CSV/PDF y drill-down a la cuenta; sin presupuesto muestra estado vacío honesto.",
+    categoria: "Estados financieros",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/presupuesto-vs-real",
   },
   {
     id: "compras-proveedor",

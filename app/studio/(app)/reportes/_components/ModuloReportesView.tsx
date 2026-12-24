@@ -34,6 +34,7 @@ const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "libro-diario": "diario",
   "flujo-caja": "flujo-caja",
   "estado-flujos-efectivo": "estado-flujos-efectivo",
+  "presupuesto-vs-real": "presupuesto-vs-real",
   "compras-proveedor": "compras-proveedor",
   "compras-producto": "compras-producto",
 };
@@ -57,6 +58,7 @@ const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   diario: "Abrir libro diario →",
   "flujo-caja": "Abrir flujo de caja directo →",
   "estado-flujos-efectivo": "Abrir estado de flujos de efectivo →",
+  "presupuesto-vs-real": "Abrir presupuesto vs real →",
   "compras-proveedor": "Abrir compras por proveedor →",
   "compras-producto": "Abrir compras por producto →",
 };
@@ -118,11 +120,17 @@ export function ModuloReportesView({ rep }: { rep: string }) {
         por proveedor y por cuenta/categoría), libros contables (libro mayor por
         cuenta y libro diario / lista de transacciones), flujo de caja directo de
         cuentas de efectivo, estado de flujos de efectivo de 3 secciones
-        (operación, inversión y financiamiento) y compras por proveedor y por
-        producto (OC, CxP, pagos y gastos conciliados), con comparativos,
-        drill-down a documento y asiento. Exporta CSV y PDF con marca y filtros
-        aplicados.
+        (operación, inversión y financiamiento), presupuesto vs real por cuenta y
+        mes y compras por proveedor y por producto (OC, CxP, pagos y gastos
+        conciliados), con comparativos, drill-down a documento, asiento y cuenta.
+        Exporta CSV y PDF con marca y filtros aplicados.
       </Aviso>
+      <p style={{ margin: 0, color: "var(--ink-soft)", font: "500 12.5px/1.45 var(--f-sans)" }}>
+        ¿Necesitas cargar o importar el presupuesto?{" "}
+        <Link href="/studio/reportes/presupuesto" style={{ color: "var(--accion-text)", fontWeight: 600 }}>
+          Ir a captura e importación de presupuesto →
+        </Link>
+      </p>
       {activo && (
         <Tarjeta
           eyebrow={`${activo.categoria} · Fase ${activo.fase}`}

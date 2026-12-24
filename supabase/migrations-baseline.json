@@ -36,5 +36,7 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {}
+  "pendingBelowCutoff": {
+    "0605_presupuesto_finanzas_0753": "SDD-0753 (presupuesto vs real, Fase 4): espera OK nominal de Sam; la aplica Dirección con respaldo y runbook; no se aplica en esta PR."
+  }
 }

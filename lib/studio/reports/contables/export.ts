@@ -64,6 +64,17 @@ import type {
   SaldosReporte,
 } from "./saldos";
 import {
+  etiquetaMesCorta,
+  NOTA_BASE_PRESUPUESTO,
+  textoCumplimiento,
+  textoVariacionPresupuesto,
+  TITULO_PRESUPUESTO,
+  type FilaCuentaPresupuesto,
+  type PresupuestoReporte,
+  type SeccionPresupuesto,
+  type TotalesPresupuesto,
+} from "./presupuesto";
+import {
   etiquetaTramo,
   filtrosAQuery,
   formatearMontoReporte,
@@ -4854,4 +4865,309 @@ export function buildSaldosProveedorPdf(
     opts.detalle ?? Boolean(resultado.filtros.proveedor),
     generadoEl,
   );
+}
+
+// ── SDD-0753 · Fase 4: presupuesto vs real ─────────────────────
+
+function metaPresupuesto(r: PresupuestoReporte): { label: string; value: string }[] {
+  const f = r.filtros;
+  const cuenta = f.cuenta
+    ? (r.cuentasOpciones.find((c) => c.value === f.cuenta)?.label ?? f.cuenta)
+    : "Todas las cuentas";
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${r.rangoAnterior.desde} a ${r.rangoAnterior.hasta}` },
+    { label: "Cuenta", value: cuenta },
+    {
+      label: "Versión",
+      value: r.versionSeleccionada
+        ? `${r.versionSeleccionada}${r.responsable ? ` · ${r.responsable}` : ""}`
+        : "Sin presupuesto",
+    },
+    ...metaMoneda(f.moneda, f.tasa),
+  ];
+}
+
+function filaTotalesCsvPresupuesto(
+  etiqueta: string,
+  t: TotalesPresupuesto,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): CsvValue[] {
+  return [
+    etiqueta,
+    montoCsvMoneda(t.presupuestoUsd, moneda, tasa),
+    montoCsvMoneda(t.realUsd, moneda, tasa),
+    montoCsvMoneda(t.variacion.delta, moneda, tasa),
+    t.variacionPct ?? "",
+    t.cumplimientoPct ?? "",
+    montoCsvMoneda(t.presupuestoAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(t.realAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(t.variacionAnterior.delta, moneda, tasa),
+    t.variacionAnterior.pct ?? "",
+  ];
+}
+
+const HEADERS_TOTALES_PRESUPUESTO = [
+  "Concepto",
+  "Presupuesto",
+  "Real",
+  "Variación monto",
+  "Variación %",
+  "Cumplimiento %",
+  "Presupuesto anterior",
+  "Real anterior",
+  "Variación anterior monto",
+  "Variación anterior %",
+];
+
+function filaCuentaCsvPresupuesto(
+  f: FilaCuentaPresupuesto,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): CsvValue[] {
+  return [
+    f.code,
+    f.name,
+    f.tipoLabel,
+    f.nivel,
+    f.esGrupo ? "Sí" : "No",
+    montoCsvMoneda(f.presupuestoUsd, moneda, tasa),
+    montoCsvMoneda(f.realUsd, moneda, tasa),
+    montoCsvMoneda(f.variacion.delta, moneda, tasa),
+    f.variacionPct ?? "",
+    f.cumplimientoPct ?? "",
+    montoCsvMoneda(f.presupuestoAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(f.realAnteriorUsd, moneda, tasa),
+    montoCsvMoneda(f.variacionAnterior.delta, moneda, tasa),
+    f.variacionAnterior.pct ?? "",
+    f.sinPresupuesto ? "Sí" : "No",
+  ];
+}
+
+const HEADERS_CUENTAS_PRESUPUESTO = [
+  "Cuenta",
+  "Nombre",
+  "Tipo",
+  "Nivel",
+  "Es grupo",
+  "Presupuesto",
+  "Real",
+  "Variación monto",
+  "Variación %",
+  "Cumplimiento %",
+  "Presupuesto anterior",
+  "Real anterior",
+  "Variación anterior monto",
+  "Variación anterior %",
+  "Sin presupuesto",
+];
+
+export function buildPresupuestoCsv(
+  r: PresupuestoReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = r.filtros;
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      TITULO_PRESUPUESTO,
+      metaPresupuesto(r),
+      NOTA_BASE_PRESUPUESTO,
+      r.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN POR SECCIÓN"]),
+    rowsToCsv(
+      [
+        ...HEADERS_TOTALES_PRESUPUESTO.map((h, i) => (i === 0 ? h : `${h} (${f.moneda})`)),
+      ],
+      [
+        ...r.secciones.map((s) => filaTotalesCsvPresupuesto(s.etiqueta, s, f.moneda, f.tasa)),
+        filaTotalesCsvPresupuesto("Total", r.totales, f.moneda, f.tasa),
+      ],
+    ),
+    "",
+    csvLinea(["POR CUENTA (PERÍODO)"]),
+    rowsToCsv(
+      HEADERS_CUENTAS_PRESUPUESTO.map((h, i) => (i >= 5 && i <= 7 ? `${h} (${f.moneda})` : i === 10 || i === 11 || i === 12 ? `${h} (${f.moneda})` : h)),
+      r.filas.map((x) => filaCuentaCsvPresupuesto(x, f.moneda, f.tasa)),
+    ),
+    "",
+    csvLinea(["DETALLE POR CUENTA Y MES"]),
+    rowsToCsv(
+      [
+        "Cuenta",
+        "Nombre",
+        "Mes",
+        `Presupuesto (${f.moneda})`,
+        `Real (${f.moneda})`,
+        `Variación (${f.moneda})`,
+        "Variación %",
+        "Cumplimiento %",
+        "Sin presupuesto",
+      ],
+      r.filas.flatMap((cuenta) =>
+        cuenta.meses.map((m): CsvValue[] => [
+          cuenta.code,
+          cuenta.name,
+          m.mes.slice(0, 7),
+          montoCsvMoneda(m.presupuestoUsd, f.moneda, f.tasa),
+          montoCsvMoneda(m.realUsd, f.moneda, f.tasa),
+          montoCsvMoneda(m.variacion.delta, f.moneda, f.tasa),
+          m.variacionPct ?? "",
+          m.cumplimientoPct ?? "",
+          m.sinPresupuesto ? "Sí" : "No",
+        ]),
+      ),
+    ),
+  ];
+  return {
+    filename: reportFilename("presupuesto-vs-real", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+function filaTotalesPdfPresupuesto(
+  etiqueta: string,
+  t: TotalesPresupuesto,
+  moneda: MonedaReporte,
+  tasa: number | null,
+): string[] {
+  const v = textoVariacionPresupuesto(t.variacion, moneda, tasa);
+  const va = textoVariacionPresupuesto(t.variacionAnterior, moneda, tasa);
+  return [
+    etiqueta,
+    valorMoneda(t.presupuestoUsd, moneda, tasa),
+    valorMoneda(t.realUsd, moneda, tasa),
+    v.monto,
+    v.pct,
+    textoCumplimiento(t.cumplimientoPct),
+    va.monto,
+    va.pct,
+  ];
+}
+
+export function buildPresupuestoPdf(
+  r: PresupuestoReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = r.filtros;
+  const columnasTotales: ReportePdfSeccion["columnas"] = [
+    { label: "Concepto", width: 1.4 },
+    { label: "Presupuesto", width: 1.1, align: "right" },
+    { label: "Real", width: 1.1, align: "right" },
+    { label: "Variación", width: 1.1, align: "right" },
+    { label: "%", width: 0.6, align: "right" },
+    { label: "% cumpl.", width: 0.7, align: "right" },
+    { label: "Var. anterior", width: 1.1, align: "right" },
+    { label: "Var. ant. %", width: 0.7, align: "right" },
+  ];
+
+  const seccionResumen: ReportePdfSeccion = {
+    titulo: `Resumen por sección (${f.moneda})`,
+    columnas: columnasTotales,
+    filas: r.secciones.map((s: SeccionPresupuesto) =>
+      filaTotalesPdfPresupuesto(s.etiqueta, s, f.moneda, f.tasa),
+    ),
+    totales: filaTotalesPdfPresupuesto("Total", r.totales, f.moneda, f.tasa),
+    nota:
+      "Variación = real − presupuesto. % de cumplimiento = real / presupuesto × 100; «—» cuando el presupuesto es 0. La variación anterior compara el real actual contra el período anterior de igual duración.",
+  };
+
+  const seccionCuentas: ReportePdfSeccion = {
+    titulo: `Por cuenta en el período (${f.moneda})`,
+    columnas: [
+      { label: "Cuenta", width: 0.8 },
+      { label: "Nombre", width: 2 },
+      { label: "Presup.", width: 1, align: "right" },
+      { label: "Real", width: 1, align: "right" },
+      { label: "Variación", width: 1, align: "right" },
+      { label: "%", width: 0.6, align: "right" },
+      { label: "% cumpl.", width: 0.7, align: "right" },
+      { label: "Real ant.", width: 1, align: "right" },
+      { label: "Var. ant. %", width: 0.7, align: "right" },
+    ],
+    filas: r.filas.map((c) => {
+      const prefijo = c.nivel > 0 ? `${"— ".repeat(Math.min(c.nivel, 4))}` : "";
+      const v = textoVariacionPresupuesto(c.variacion, f.moneda, f.tasa);
+      const va = textoVariacionPresupuesto(c.variacionAnterior, f.moneda, f.tasa);
+      return [
+        `${prefijo}${c.code}`,
+        c.name,
+        valorMoneda(c.presupuestoUsd, f.moneda, f.tasa),
+        valorMoneda(c.realUsd, f.moneda, f.tasa),
+        v.monto,
+        v.pct,
+        textoCumplimiento(c.cumplimientoPct),
+        valorMoneda(c.realAnteriorUsd, f.moneda, f.tasa),
+        va.pct,
+      ];
+    }),
+    nota:
+      "Las cuentas grupo muestran el rollup de sus hijas; cada cuenta hoja muestra su saldo directo. «Sin presupuesto» en pantalla o CSV indica cuentas con real sin línea de presupuesto.",
+  };
+
+  const filasMensuales: string[][] = [];
+  for (const c of r.filas) {
+    for (const m of c.meses) {
+      const v = textoVariacionPresupuesto(m.variacion, f.moneda, f.tasa);
+      filasMensuales.push([
+        c.code,
+        c.name,
+        etiquetaMesCorta(m.mes),
+        valorMoneda(m.presupuestoUsd, f.moneda, f.tasa),
+        valorMoneda(m.realUsd, f.moneda, f.tasa),
+        v.monto,
+        v.pct,
+        textoCumplimiento(m.cumplimientoPct),
+      ]);
+    }
+  }
+  const seccionMeses: ReportePdfSeccion = {
+    titulo: `Detalle por cuenta y mes (${f.moneda})`,
+    columnas: [
+      { label: "Cuenta", width: 0.8 },
+      { label: "Nombre", width: 1.8 },
+      { label: "Mes", width: 0.9 },
+      { label: "Presup.", width: 0.9, align: "right" },
+      { label: "Real", width: 0.9, align: "right" },
+      { label: "Variación", width: 0.9, align: "right" },
+      { label: "%", width: 0.6, align: "right" },
+      { label: "% cumpl.", width: 0.7, align: "right" },
+    ],
+    filas: filasMensuales,
+    nota:
+      "Cada mes muestra el presupuesto mensual completo de la versión y el real del rango dentro de ese mes.",
+  };
+
+  const secciones: ReportePdfSeccion[] = r.sinPresupuesto
+    ? [
+        {
+          titulo: "Sin presupuesto cargado",
+          columnas: [
+            { label: "Concepto", width: 1 },
+            { label: "Detalle", width: 4 },
+          ],
+          filas: [
+            [
+              "Presupuesto",
+              "No hay presupuesto cargado para la versión, el período y la cuenta seleccionados. No se muestra presupuesto estimado ni derivado.",
+            ],
+            [
+              "Cuentas con real sin presupuesto",
+              String(r.cuentasConRealSinPresupuesto),
+            ],
+          ],
+        },
+      ]
+    : [seccionResumen, seccionCuentas, seccionMeses];
+
+  return {
+    titulo: TITULO_PRESUPUESTO,
+    subtitulo: `Por cuenta y mes · presupuesto en USD canónico vs. real desde el P&L · ${f.moneda}`,
+    generadoEl,
+    filtros: metaPresupuesto(r),
+    avisos: [...r.advertencias, NOTA_BASE_PRESUPUESTO],
+    secciones,
+  };
 }
