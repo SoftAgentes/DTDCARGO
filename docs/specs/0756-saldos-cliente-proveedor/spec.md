@@ -113,10 +113,16 @@ estrictos.
 ### 1.5 Fuera de alcance
 
 Presupuesto vs real, compras por proveedor/producto, conciliación bancaria,
-cambios de RLS/roles/permisos, migraciones, integración QuickBooks,
-modificar los cálculos del Aging Fase 1 y la versión diaria de
-`docs/actualizaciones/` (la asigna Dirección al integrar en serie). No se
-publica, fusiona ni despliega.
+cambios de RLS/roles/permisos, migraciones, integración QuickBooks y
+modificar los cálculos del Aging Fase 1. La versión diaria `2026.12.23.14`
+se registra en `docs/actualizaciones/2026-12-23.json` por indicación de
+Dirección al integrar; conserva `.1` a `.13` sin duplicar. No se publica,
+fusiona ni despliega.
+
+La rama incorpora `origin/main` (que incluye compras por proveedor y producto
+de la PR #951 y la versión `.13`), resolviendo los conflictos de `export.ts` y
+`ModuloReportesView.tsx` para conservar ambos reportes; la categoría `mod`
+queda con 20 pestañas.
 
 ## 2. Sin migración
 
@@ -133,6 +139,10 @@ sesión.
 | `docs/specs/0756-saldos-cliente-proveedor/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
 | `.agents/handoffs/task_18efdcb220c4.md` | handoff de la tarea |
+| `docs/actualizaciones/2026-12-23.json` | versión diaria `2026.12.23.14` conservando `.1` a `.13` sin duplicar |
+| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectativas de `.14` sin alterar `.1` a `.13` |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | fila real de `.14` en la sección Mi perfil |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | fila real de `.14` en el menú de usuario |
 | `lib/studio/reports/contables/saldos.ts` | motor puro derivado del Aging, filtros, clientes fusionados, opciones, comparativo, sin tasa aparte |
 | `lib/studio/reports/contables/queries.ts` | lectura compartida del Aging y lectores `consultarSaldosPorCliente` / `consultarSaldosPorProveedor` con sesión/RLS |
 | `lib/studio/reports/contables/export.ts` | CSV y PDF con marca de resumen y detalle de Saldos |

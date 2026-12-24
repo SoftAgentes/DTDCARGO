@@ -4,18 +4,19 @@
 - **Owner:** Orca session `orca_session_id:595481f3-ab69-42c9-80b6-0e90132f7706` (claim del worktree)
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\rasbora`
 - **Rama:** `codex/sdd-0756-saldos-cliente-proveedor`
-- **Base:** `04d26b36a` (`origin/main`, merge de PR #950)
+- **Base:** `ce91cffdf` (`origin/main` tras fusionar la PR #951; base original de la rama `04d26b36a`)
 - **Objetivo:** implementar Saldos por cliente y Saldos por proveedor (resumen y detalle) estilo QuickBooks en el Módulo Reportes, derivados del Aging CxC/CxP a una fecha de corte, con comparativo, filtros, CSV/PDF con marca, drill-down, clientes fusionados resueltos, documentos sin tasa aparte, estado vacío honesto y permisos estrictos.
 - **SDD:** `docs/specs/0756-saldos-cliente-proveedor/spec.md` (reservado con el mecanismo del repo; número coordinado 0756 tras 0754 y 0755 ya reservados).
-- **Estado de tarea:** lista-para-revision
+- **Estado de tarea:** lista-para-revision; integración con `origin/main` y versión diaria `2026.12.23.14` añadidas.
 - **Aceptación:** motor puro derivado del Aging sin recalcular reglas; lectores server-only con sesión/RLS; filtros corte/cliente/proveedor/contenedor/moneda; comparativo contra corte anterior; CSV y PDF con marca; drill-down a documento y asiento; clientes fusionados resueltos; sin tasa aparte; estado vacío honesto; `requireModuleView("reports")` + `denegacionLecturaReportesContables` y 403 en PDF; pruebas de cálculo, lectores, acceso, rutas PDF y CSV/PDF; PR única sin merge ni publicación.
 - **Alcance:** `lib/studio/reports/contables/{saldos.ts,queries.ts,export.ts,registry.ts}`, `app/studio/(app)/reportes/**` (páginas, vistas, filtros, rutas PDF y pruebas), spec, índice y handoff.
-- **Fuera de alcance:** presupuesto, compras por proveedor/producto, conciliación bancaria, RLS/roles/permisos, migraciones, integración QBO, modificar cálculos del Aging Fase 1, `docs/actualizaciones/2026-12-23.json` (versión diaria asignada por Dirección al integrar).
+- **Fuera de alcance:** presupuesto, compras por proveedor/producto, conciliación bancaria, RLS/roles/permisos, migraciones, integración QBO y modificar cálculos del Aging Fase 1. La versión diaria `2026.12.23.14` de `docs/actualizaciones/2026-12-23.json` se añadió por indicación de Dirección en la integración, conservando `.1` a `.13`.
 - **Dependencias / permisos:** ninguna migración; sin credenciales de servicio; sin datos reales en fixtures.
 - **Riesgos/contratos compartidos:** `types.ts` del Aging no se modifica; se reutilizan `calcularAging`, `construirMapaClientes`, `csvCell`/`rowsToCsv`, `ReporteContablePdfInput` y `access.ts`. El lector calcula el Aging al corte y al corte anterior con el mismo motor y datos leídos una vez.
 - **Bitácora:**
   - 2026-12-23 · Reserva SDD-0756 (stub en `docs/specs/0756-saldos-cliente-proveedor/spec.md`, branch `codex/sdd-reserve-0756-saldos-cliente-proveedor` y lock `refs/dtd/reservations/0756`). Rama de trabajo creada desde `origin/main`; claim del worktree tomado.
   - 2026-12-23 · Implementación del motor puro, lectores, exportaciones, pantallas, rutas PDF, registro y pruebas focales.
+  - 2026-12-23 · Revisión APTA y CI verde; integración de `origin/main` (PR #951 compras y versión `.13`) con resolución de conflictos en `export.ts` y `ModuloReportesView.tsx` conservando compras y saldos; `ReportesClient` queda con 20 pestañas. Se añade la versión diaria `2026.12.23.14` y se actualizan pruebas de actualizaciones, menú y sección.
 
 ## OBJETIVO ORIGINAL
 
@@ -28,33 +29,36 @@ Implementar Saldos por cliente y Saldos por proveedor (resumen y detalle) estilo
 - **Exportaciones (`export.ts`):** `buildSaldosClienteCsv`, `buildSaldosProveedorCsv` (resumen y detalle, marca DTD Cargo, filtros, corte/comparativo, nota, avisos, totales, sección aparte de documentos sin tasa, `csvCell`/`rowsToCsv`) y `buildSaldosClientePdf`, `buildSaldosProveedorPdf` (`ReporteContablePdfInput` con resumen y secciones de detalle, sin tasa aparte).
 - **Pantallas y rutas:** `FiltrosSaldosReportes`, `SaldosReporteView` (KPI, resumen, detalle, sin tasa aparte, EmptyState honesto, enlaces a origen y asiento con filtros), páginas `/studio/reportes/saldos-cliente` (+ `[cliente]`, `pdf`) y `/studio/reportes/saldos-proveedor` (+ `[proveedor]`, `pdf`); todas con `requireModuleView("reports")`, `denegacionLecturaReportesContables`, `SinPermisoReportes` y PDF con 403/400/200.
 - **Registro y central:** `REPORTES_CONTABLES` con `saldos-cliente` y `saldos-proveedor` (Fase 4), pestañas y tarjetas en `ReportesClient`/`ModuloReportesView` conservando enlaces existentes.
-- **Documentación:** spec SDD-0756 completa con allowlist exacta e índice `docs/specs/README.md` regenerado. No se tocó `docs/actualizaciones/2026-12-23.json` por instrucción del encargo.
+- **Documentación y versión diaria:** spec SDD-0756 completa con allowlist exacta e índice `docs/specs/README.md` regenerado (735 specs). `docs/actualizaciones/2026-12-23.json` registra `2026.12.23.14` conservando `.1` a `.13` sin duplicar; pruebas de `actualizaciones`, `UltimasActualizaciones` y `UltimasActualizaciones.menu` actualizadas con la fila real de `.14`.
+- **Integración con `main`:** merge de `origin/main` (`ce91cffdf`, PR #951 incluida) sin perder compras por proveedor/producto; `export.ts` conserva los bloques de compras y saldos; `ModuloReportesView.tsx` describe ambas familias; `ReportesClient` tiene 20 pestañas en `mod`.
 
 ## VALIDACIÓN
 
 | Comprobación | Resultado | Evidencia / observación |
 |---|---|---|
-| Vitest focal de la tarea (5 archivos: `saldos.test.ts`, `saldos-queries.test.ts`, `saldos-acceso.test.tsx`, rutas PDF de cliente y proveedor) | **PASÓ** | 37 pruebas verdes en la corrida final conjunta (16 puras, 7 lectores, 8 acceso, 3+3 rutas PDF); ver corrida de 6 archivos abajo |
-| Vitest focal conjunto con `queries.test.ts` existente (6 archivos) | **PASÓ** | `Test Files 6 passed (6)`, `Tests 48 passed (48)`, exit 0; `--pool=threads --maxWorkers=1`; turno de corrida pesada autorizado por Director |
-| `node scripts/prune-next-types.mjs` + `tsc --noEmit` | **PASÓ** | exit 0; sin errores de tipos |
-| ESLint focal de los 19 archivos tocados | **PASÓ** | exit 0; sin errores |
-| `node scripts/build-docs-index.mjs --check` (`docs:check`) | **PASÓ** | índice sincronizado con 734 specs |
+| Vitest focal de integración (8 archivos: `actualizaciones.test.ts`, `UltimasActualizaciones.test.tsx`, `UltimasActualizaciones.menu.test.tsx` y los 5 archivos de Saldos) | **PASÓ** | `Test Files 8 passed (8)`, `Tests 72 passed (72)`, exit 0; `--pool=threads --maxWorkers=1`; turno de corrida pesada autorizado por Director y devuelto |
+| Vitest focal previo de Saldos (5 archivos) y con `queries.test.ts` (6 archivos) | **PASÓ** | `37` pruebas propias verdes y `Tests 48 passed (48)` con `queries.test.ts` existente en la corrida previa a la integración |
+| `node scripts/prune-next-types.mjs` + `tsc --noEmit` | **PASÓ** | exit 0; sin errores de tipos tras el merge |
+| ESLint focal de archivos de integración y pruebas actualizadas | **PASÓ** | exit 0; sin errores |
+| `node scripts/build-docs-index.mjs --check` (`docs:check`) | **PASÓ** | índice sincronizado con 735 specs |
 | `node scripts/check-numbering.mjs` (`sdd:check`) | **PASÓ** | sin números repetidos |
-| `node scripts/build-governance-capsule.mjs --check` (`governance:check`) | **PASÓ** | 29 políticas aprobadas, cápsula vigente |
+| `node scripts/build-governance-capsule.mjs --check` (`governance:check`) | **PASÓ** | 29 políticas aprobadas, cápsula vigente (corrida previa a la integración; sin cambios de gobernanza en la integración) |
 | `git diff --check` | **PASÓ** | sin espacios/conflictos pendientes |
-| `pnpm verify` completo / suite Vitest completa / build / e2e | **NO EJECUTADO** | Turno de corrida pesada limitado a validación focal (5–8 min) por otros Workers activos; CI de la PR ejecuta la vía que corresponda |
+| `pnpm verify` completo / suite Vitest completa / build / e2e | **NO EJECUTADO** | Turno de corrida pesada limitado a validación focal (5–7 min) por otros Workers activos; CI de la PR ejecuta la vía que corresponda |
 | Migraciones aplicadas / producción | **NO EJECUTADO** | Sin migraciones; no se consultó ni escribió producción |
 | SKIP / NO DISPONIBLE | **No hubo SKIP ni NO DISPONIBLE** | Todas las comprobaciones planificadas se ejecutaron y pasaron |
 
 ## COMMITS
 
 - `eb6690537` — `feat(studio): SDD-0756 — saldos por cliente y proveedor en Reportes` (implementación, spec, índice, pruebas y handoff inicial).
-- Commit que contiene este documento — `docs(studio): SDD-0756 — handoff con PR #953`.
+- `32cfe3cea` — `docs(studio): SDD-0756 — handoff con PR #953`.
+- `bfa4d5dfe` — merge de `origin/main` (`ce91cffdf`, incluye PR #951 y versión `.13`) con conflictos resueltos en `export.ts` y `ModuloReportesView.tsx`.
+- Commit que contiene este documento — `docs(studio): SDD-0756 integra main y versión 2026.12.23.14` (versión diaria, pruebas de actualizaciones/menú/sección, spec y handoff).
 
 ## PR / BRANCH
 
 - **PR:** [#953](https://github.com/SoftAgentes/DTDCARGO/pull/953) — base `main`, sin merge ni publicación desde esta tarea.
-- **Rama:** `codex/sdd-0756-saldos-cliente-proveedor` en worktree `rasbora`, base `origin/main` (`04d26b36a`).
+- **Rama:** `codex/sdd-0756-saldos-cliente-proveedor` en worktree `rasbora`, actualizada con `origin/main` (`ce91cffdf`).
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\rasbora`.
 
 ## PENDIENTES DE ESTA TAREA
@@ -69,6 +73,6 @@ Implementar Saldos por cliente y Saldos por proveedor (resumen y detalle) estilo
 
 ## HANDOFF AL DIRECTOR
 
-- **Siguiente acción:** revisar diff completo, correr CI de la PR y revisión independiente; si aplica, asignar versión diaria de `docs/actualizaciones/2026-12-23.json` e integrar en serie (no se incluyó versión en la PR a propósito).
-- **Cambios compartidos:** `lib/studio/reports/contables/queries.ts` refactoriza la lectura del Aging en `leerDatosAging`/`inputAgingDesde` sin cambiar el comportamiento de `consultarAging` (pruebas existentes de `queries.test.ts` verdes); `registry.ts`, `ReportesClient.tsx` y `ModuloReportesView.tsx` agregan entradas/tabs. Ninguna migración, RLS ni permiso nuevo.
-- **Ownership:** worktree `rasbora` reclamado por `orca_session_595481f3-ab69-42c9-80b6-0e90132f7706`; se libera al cerrar la escritura (después de la PR y este handoff). No eliminar worktree ni rama.
+- **Siguiente acción:** revisar el nuevo head de la PR #953 y correr CI; luego integrar en serie cuando Dirección lo decida (no fusionar ni publicar desde esta tarea).
+- **Cambios compartidos:** `lib/studio/reports/contables/queries.ts` refactoriza la lectura del Aging en `leerDatosAging`/`inputAgingDesde` sin cambiar el comportamiento de `consultarAging`; `export.ts` conserva los bloques de compras y saldos; `registry.ts`, `ReportesClient.tsx` y `ModuloReportesView.tsx` agregan entradas/tabs de ambos reportes (20 pestañas en `mod`). Ninguna migración, RLS ni permiso nuevo.
+- **Ownership:** worktree `rasbora` reclamado por `orca_session_595481f3-ab69-42c9-80b6-0e90132f7706` para esta integración; se libera al cerrar la escritura después del push. No eliminar worktree ni rama.
