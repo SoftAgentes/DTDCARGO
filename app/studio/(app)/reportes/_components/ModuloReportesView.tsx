@@ -33,6 +33,8 @@ const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "flujo-caja": "flujo-caja",
   "estado-flujos-efectivo": "estado-flujos-efectivo",
   "presupuesto-vs-real": "presupuesto-vs-real",
+  "compras-proveedor": "compras-proveedor",
+  "compras-producto": "compras-producto",
 };
 
 const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
@@ -53,6 +55,8 @@ const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   "flujo-caja": "Abrir flujo de caja directo →",
   "estado-flujos-efectivo": "Abrir estado de flujos de efectivo →",
   "presupuesto-vs-real": "Abrir presupuesto vs real →",
+  "compras-proveedor": "Abrir compras por proveedor →",
+  "compras-producto": "Abrir compras por producto →",
 };
 
 function Tarjeta({
@@ -111,10 +115,11 @@ export function ModuloReportesView({ rep }: { rep: string }) {
         producto/servicio, gastos por proveedor y por cuenta/categoría), libros
         contables (libro mayor por cuenta y libro diario / lista de transacciones),
         flujo de caja directo de cuentas de efectivo, estado de flujos de
-        efectivo de 3 secciones (operación, inversión y financiamiento) y
-        presupuesto vs real por cuenta y mes, con comparativos, drill-down a
-        documento, asiento y cuenta. Exporta CSV y PDF con marca y filtros
-        aplicados.
+        efectivo de 3 secciones (operación, inversión y financiamiento),
+        presupuesto vs real por cuenta y mes y compras por proveedor y por
+        producto (OC, CxP, pagos y gastos conciliados), con comparativos,
+        drill-down a documento, asiento y cuenta. Exporta CSV y PDF con marca y
+        filtros aplicados.
       </Aviso>
       <p style={{ margin: 0, color: "var(--ink-soft)", font: "500 12.5px/1.45 var(--f-sans)" }}>
         ¿Necesitas cargar o importar el presupuesto?{" "}
@@ -150,6 +155,7 @@ export function ModuloReportesView({ rep }: { rep: string }) {
           <li>El libro mayor muestra saldo inicial, movimientos con saldo corrido y saldo final por cuenta (incluye subcuentas por código); el libro diario lista los asientos asentados y vivos con filtros de cuenta y origen, totales de debe y haber y todas las líneas en CSV/PDF.</li>
           <li>El flujo de caja directo de cuentas de efectivo (cuentas postables con qbo_type Bank o código 1.1.1.*) muestra saldo inicial, entradas y salidas por cuenta, categoría y contraparte, transferencias internas neteadas, saldo final y conciliación del cambio neto contra la diferencia de saldos del Balance; no cubre conciliación bancaria.</li>
           <li>El estado de flujos de efectivo (3 secciones) clasifica cada movimiento de efectivo por su cuenta contraparte: operación (resultado, activo corriente y pasivo corriente operativo, incluidas comisiones bancarias), inversión (activo fijo 1.2.* / Fixed Assets) y financiamiento (patrimonio PT y pasivo no corriente o préstamos 2.2.* / Long Term Liabilities). Las partidas sin contraparte o con cuenta sin regla se muestran en «Partidas no clasificadas»; la suma de las tres secciones se concilia contra el cambio neto de efectivo y contra la diferencia de saldos de efectivo del Balance.</li>
+          <li>Compras por proveedor y por producto separan ordenado (OC), causado (CxP), pagado, pendiente y gasto directo. Una CxP vinculada a una OC se atribuye al proveedor y a los productos de esa orden sin sumar dos veces el mismo costo; lo ordenado es compromiso y no se suma al costo.</li>
         </ul>
       </Tarjeta>
       {planificados.length > 0 && (

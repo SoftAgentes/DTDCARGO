@@ -27,7 +27,9 @@ export type ReporteContableItem = {
     | "diario"
     | "flujo-caja"
     | "estado-flujos-efectivo"
-    | "presupuesto-vs-real";
+    | "presupuesto-vs-real"
+    | "compras-proveedor"
+    | "compras-producto";
   titulo: string;
   descripcion: string;
   categoria:
@@ -212,6 +214,26 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 4,
     estado: "disponible",
     href: "/studio/reportes/presupuesto-vs-real",
+  },
+  {
+    id: "compras-proveedor",
+    titulo: "Compras por proveedor",
+    descripcion:
+      "OC, causado (CxP), pagado, pendiente y gasto directo conciliados por proveedor y producto, sin doble conteo; comparativo, CSV/PDF y drill-down a orden, CxP, gasto y asiento.",
+    categoria: "Compras y gastos",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/compras-proveedor",
+  },
+  {
+    id: "compras-producto",
+    titulo: "Compras por producto / servicio",
+    descripcion:
+      "Compras agrupadas por la descripción de las líneas de OC, con «Sin producto» para CxP sin orden y gastos directos; mismo cálculo, comparativo, CSV/PDF y drill-down.",
+    categoria: "Compras y gastos",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/compras-producto",
   },
 ];
 

@@ -20,15 +20,15 @@
             "app/studio/(app)/reportes/presupuesto/actions.ts:70",
             "app/studio/(app)/reportes/presupuesto/actions.ts:109",
             "app/studio/(app)/reportes/presupuesto/actions.ts:159",
-            "lib/studio/reports/contables/queries.ts:2501",
-            "lib/studio/reports/contables/queries.ts:2527",
-            "lib/studio/reports/contables/queries.ts:2543"
+            "lib/studio/reports/contables/queries.ts:2514",
+            "lib/studio/reports/contables/queries.ts:2540",
+            "lib/studio/reports/contables/queries.ts:2556"
           ]
         }
       ],
       "evidence": [
         {
-          "site": "lib/studio/reports/contables/queries.ts:2501",
+          "site": "lib/studio/reports/contables/queries.ts:2514",
           "contains": ".from(\"budgets\")",
           "degradation": "El lector de presupuesto captura solo la ausencia conocida de la tabla (42P01/PGRST205) y devuelve estado vacío honesto con aviso de migración 0605 pendiente; cualquier otro error se propaga (fallo cerrado)."
         },

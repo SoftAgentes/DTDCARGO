@@ -203,6 +203,7 @@ describe("sección en Mi perfil", () => {
       ["Accesibilidad visual y resiliencia de la app móvil", "v2026.12.23.6", "#944", null],
       ["Aviso compartido sin desborde en pantallas estrechas", "v2026.12.23.7", "#945", null],
       ["Estados financieros base estilo QuickBooks en Reportes", "v2026.12.23.8", "#946", "/studio/reportes?cat=mod&rep=estado-resultados"],
+      ["Compras por proveedor y por producto en Reportes", "v2026.12.23.13", "#951", "/studio/reportes?cat=mod&rep=compras-proveedor"],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");
