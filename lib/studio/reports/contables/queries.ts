@@ -15,7 +15,7 @@ import {
   accountBalances,
   listAccountsComplete,
 } from "@/lib/studio/account-queries";
-import { normalSide, type Account } from "@/lib/studio/account-types";
+import { compareCodes, normalSide, type Account } from "@/lib/studio/account-types";
 import {
   controlDelPeriodo,
   ingresoDelPeriodo,
@@ -133,6 +133,26 @@ import {
   type CuentaClasificable,
   type EstadoFlujosEfectivoReporte,
 } from "./flujo-efectivo";
+import {
+  calcularPresupuestoVsReal,
+  normalizarLineasPresupuesto,
+  versionesPresupuesto,
+  type FiltrosPresupuesto,
+  type MovimientoPresupuestoRow,
+  type PresupuestoLineaInput,
+  type PresupuestoReporte,
+  type VersionPresupuesto,
+} from "./presupuesto";
+import {
+  calcularSaldosPorCliente,
+  calcularSaldosPorProveedor,
+  filtrosAgingParaSaldos,
+  opcionesDeClientesSaldos,
+  opcionesDeProveedoresSaldos,
+  type FiltrosSaldos,
+  type OpcionesSaldos,
+  type SaldosReporte,
+} from "./saldos";
 
 export type ConsultaPyl = {
   resultado: PylResultado;
@@ -661,14 +681,25 @@ export async function consultarPylContenedores(
   };
 }
 
+type DatosAging = {
+  contenedores: ContenedorRow[];
+  items: ItemRow[];
+  embarques: EmbarqueRow[];
+  facturas: FacturaRow[];
+  cxp: CxpRow[];
+  recibos: ReciboRow[];
+  pagos: PagoProveedorRow[];
+  referidos: CreditoReferidoRow[];
+  reportesPago: ReportePagoRow[];
+  vinculosReporteRecibo: string[];
+  asientos: AsientoRow[];
+};
+
 /**
- * Aging CxC/CxP: el corte actual es `hasta` y el corte anterior es el día
- * anterior a `desde` (comparación contra el período previo).
+ * Lectura compartida de Aging y Saldos: todas las tablas con el cliente de
+ * sesión/RLS y paginación completa. No calcula nada.
  */
-export async function consultarAging(
-  supabase: SupabaseClient,
-  filtros: FiltrosReporte,
-): Promise<ConsultaAging> {
+async function leerDatosAging(supabase: SupabaseClient): Promise<DatosAging> {
   const [
     contenedores,
     items,
@@ -700,25 +731,145 @@ export async function consultarAging(
     pagoIds: pagos.map((p) => p.id),
   });
 
-  const input: AgingInput = {
-    filtros,
-    corte: filtros.hasta,
-    corteAnterior: sumarDias(filtros.desde, -1),
+  return {
+    contenedores,
+    items,
+    embarques,
     facturas,
-    recibos,
     cxp: cxpRes.rows,
-    pagosProveedor: pagos,
+    recibos,
+    pagos,
     referidos,
     reportesPago,
     vinculosReporteRecibo,
-    embarques,
-    items,
-    contenedores,
     asientos,
   };
+}
+
+function inputAgingDesde(
+  datos: DatosAging,
+  filtros: FiltrosReporte,
+  corte: string,
+  corteAnterior: string,
+): AgingInput {
+  return {
+    filtros,
+    corte,
+    corteAnterior,
+    facturas: datos.facturas,
+    recibos: datos.recibos,
+    cxp: datos.cxp,
+    pagosProveedor: datos.pagos,
+    referidos: datos.referidos,
+    reportesPago: datos.reportesPago,
+    vinculosReporteRecibo: datos.vinculosReporteRecibo,
+    embarques: datos.embarques,
+    items: datos.items,
+    contenedores: datos.contenedores,
+    asientos: datos.asientos,
+  };
+}
+
+/**
+ * Aging CxC/CxP: el corte actual es `hasta` y el corte anterior es el día
+ * anterior a `desde` (comparación contra el período previo).
+ */
+export async function consultarAging(
+  supabase: SupabaseClient,
+  filtros: FiltrosReporte,
+): Promise<ConsultaAging> {
+  const datos = await leerDatosAging(supabase);
+  const input = inputAgingDesde(
+    datos,
+    filtros,
+    filtros.hasta,
+    sumarDias(filtros.desde, -1),
+  );
   return {
     resultado: calcularAging(input),
-    opciones: opcionesDe(contenedores, embarques, facturas),
+    opciones: opcionesDe(datos.contenedores, datos.embarques, datos.facturas),
+  };
+}
+
+// ── SDD-0756 · Saldos por cliente y proveedor ───────────────────
+
+export type ConsultaSaldos = {
+  resultado: SaldosReporte;
+  opciones: OpcionesSaldos;
+};
+
+function agingActualYAnterior(
+  datos: DatosAging,
+  filtros: FiltrosSaldos,
+): { actual: AgingResultado; anterior: AgingResultado } {
+  const base = filtrosAgingParaSaldos(filtros);
+  const actual = calcularAging(
+    inputAgingDesde(datos, base.filtros, base.corte, base.corteAnterior),
+  );
+  const anterior = calcularAging(
+    inputAgingDesde(
+      datos,
+      {
+        ...base.filtros,
+        desde: sumarDias(filtros.corteAnterior, -1),
+        hasta: filtros.corteAnterior,
+      },
+      filtros.corteAnterior,
+      sumarDias(filtros.corteAnterior, -1),
+    ),
+  );
+  return { actual, anterior };
+}
+
+/** Saldos por cliente (resumen y detalle) derivados del Aging CxC, con RLS. */
+export async function consultarSaldosPorCliente(
+  supabase: SupabaseClient,
+  filtros: FiltrosSaldos,
+): Promise<ConsultaSaldos> {
+  const [datos, clientes] = await Promise.all([
+    leerDatosAging(supabase),
+    leerClientes(supabase),
+  ]);
+  const { actual, anterior } = agingActualYAnterior(datos, filtros);
+  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas, clientes);
+  return {
+    resultado: calcularSaldosPorCliente({
+      filtros,
+      aging: actual,
+      agingAnterior: anterior,
+      clientes,
+    }),
+    opciones: {
+      clientes: opcionesDeClientesSaldos(actual, clientes, anterior),
+      proveedores: [],
+      contenedores: base.contenedores,
+    },
+  };
+}
+
+/** Saldos por proveedor (resumen y detalle) derivados del Aging CxP, con RLS. */
+export async function consultarSaldosPorProveedor(
+  supabase: SupabaseClient,
+  filtros: FiltrosSaldos,
+): Promise<ConsultaSaldos> {
+  const [datos, proveedores] = await Promise.all([
+    leerDatosAging(supabase),
+    leerProveedoresReporte(supabase),
+  ]);
+  const { actual, anterior } = agingActualYAnterior(datos, filtros);
+  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas);
+  return {
+    resultado: calcularSaldosPorProveedor({
+      filtros,
+      aging: actual,
+      agingAnterior: anterior,
+      proveedores,
+    }),
+    opciones: {
+      clientes: [],
+      proveedores: opcionesDeProveedoresSaldos(actual, proveedores, anterior),
+      contenedores: base.contenedores,
+    },
   };
 }
 
@@ -2752,4 +2903,174 @@ export async function consultarComprasPorProducto(
   const aviso = advertenciaDegradacionCompras(datos);
   if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
   return { resultado, opciones: opcionesDeCompras(datos.input) };
+}
+
+// ── SDD-0753 · Lectores de presupuesto (Fase 4) ─────────────────
+
+async function leerLineasPresupuesto(
+  supabase: SupabaseClient,
+  etiqueta: string,
+): Promise<{ lineas: PresupuestoLineaInput[]; migracionPendiente: boolean }> {
+  try {
+    const rows = await leerCompleto<Fila>(`${etiqueta} · presupuesto`, async (from, to) => {
+      const respuesta = await supabase
+        .from("budgets")
+        .select(
+          "id, account_id, period_month, amount, currency, fx_rate, responsible, version, updated_at",
+        )
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+    return {
+      migracionPendiente: false,
+      lineas: rows.map((r) => ({
+        id: txt(r.id) || undefined,
+        accountId: txt(r.account_id),
+        periodMonth: txt(r.period_month).slice(0, 10),
+        amount: numero(r.amount),
+        currency: txt(r.currency) || "USD",
+        fxRate: r.fx_rate == null || r.fx_rate === "" ? null : numero(r.fx_rate),
+        responsible: txt(r.responsible),
+        version: txt(r.version),
+        updatedAt: txtOrNull(r.updated_at),
+      })),
+    };
+  } catch (e) {
+    if (
+      esAusenciaConocidaDeEsquema(e, {
+        tabla: "budgets",
+        columnas: [
+          "id",
+          "account_id",
+          "period_month",
+          "amount",
+          "currency",
+          "fx_rate",
+          "responsible",
+          "version",
+          "updated_at",
+        ],
+      })
+    ) {
+      return { migracionPendiente: true, lineas: [] };
+    }
+    throw contextoLectura(`${etiqueta} · presupuesto`, "budgets", e);
+  }
+}
+
+async function leerMovimientosPresupuesto(
+  supabase: SupabaseClient,
+  desde: string,
+  hasta: string,
+  etiqueta: string,
+): Promise<MovimientoPresupuestoRow[]> {
+  const entradas = await leerCompleto<Fila>(`${etiqueta} · asientos del período`, async (from, to) => {
+    const respuesta = await supabase
+      .from("journal_entries")
+      .select("id, entry_date")
+      .eq("status", "asentado")
+      .is("deleted_at", null)
+      .gte("entry_date", desde)
+      .lte("entry_date", hasta)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+    return respuesta;
+  });
+  if (entradas.length === 0) return [];
+  const fechaPorEntrada = new Map<string, string>();
+  for (const e of entradas) {
+    const id = txt(e.id);
+    if (!id) continue;
+    fechaPorEntrada.set(id, txt(e.entry_date).slice(0, 10));
+  }
+  const ids = [...fechaPorEntrada.keys()];
+  const { rows, complete } = await fetchAllByIds<Fila>(ids, async (lote, d, h) => {
+    const respuesta = await supabase
+      .from("journal_lines")
+      .select("id, entry_id, account_id, debit, credit")
+      .in("entry_id", lote)
+      .order("id", { ascending: true })
+      .range(d, h);
+    if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+    return respuesta;
+  });
+  if (!complete) {
+    throw new Error(
+      `${etiqueta} · líneas de asientos del período: la lectura supera el tope; el reporte no se puede calcular completo. Acota el período.`,
+    );
+  }
+  return rows.map((l) => ({
+    accountId: txt(l.account_id),
+    date: fechaPorEntrada.get(txt(l.entry_id)) ?? "",
+    debit: numero(l.debit),
+    credit: numero(l.credit),
+  }));
+}
+
+/**
+ * Presupuesto vs real por cuenta y mes. Lee con el cliente de SESIÓN/RLS el
+ * plan completo, las líneas de `budgets` y los asientos asentados del período
+ * actual y el anterior de igual duración. Si la migración 0605 todavía no está
+ * aplicada (tabla ausente del contrato), devuelve estado vacío honesto con su
+ * aviso; cualquier otro error se propaga (fallo cerrado).
+ */
+export async function consultarPresupuestoVsReal(
+  supabase: SupabaseClient,
+  filtros: FiltrosPresupuesto,
+): Promise<PresupuestoReporte> {
+  const etiqueta = "Presupuesto vs real";
+  const cuentas = await listAccountsComplete(supabase);
+  const previo = rangoAnterior({ desde: filtros.desde, hasta: filtros.hasta });
+  const [lectura, movimientos] = await Promise.all([
+    leerLineasPresupuesto(supabase, etiqueta),
+    leerMovimientosPresupuesto(supabase, previo.desde, filtros.hasta, etiqueta),
+  ]);
+  return calcularPresupuestoVsReal({
+    filtros,
+    cuentas,
+    lineas: lectura.lineas,
+    movimientos,
+    migracionPendiente: lectura.migracionPendiente,
+  });
+}
+
+export type InsumosCapturaPresupuesto = {
+  cuentas: { id: string; code: string; name: string; type: Account["type"] }[];
+  lineas: PresupuestoLineaInput[];
+  versiones: VersionPresupuesto[];
+  migracionPendiente: boolean;
+};
+
+/**
+ * Datos para la pantalla de captura/importación: cuentas postables de
+ * resultado, líneas existentes y versiones. Lee con el cliente de SESIÓN/RLS.
+ */
+export async function consultarPresupuestoCaptura(
+  supabase: SupabaseClient,
+): Promise<InsumosCapturaPresupuesto> {
+  const etiqueta = "Captura de presupuesto";
+  const [todas, lectura] = await Promise.all([
+    listAccountsComplete(supabase),
+    leerLineasPresupuesto(supabase, etiqueta),
+  ]);
+  const cuentas = todas
+    .filter(
+      (c) =>
+        (c.type === "I" || c.type === "CGS" || c.type === "G") &&
+        c.is_postable !== false,
+    )
+    .map((c) => ({ id: c.id, code: c.code, name: c.name, type: c.type }))
+    .sort((a, b) => compareCodes(a.code, b.code));
+  const ids = new Set(cuentas.map((c) => c.id));
+  const lineas = lectura.lineas.filter((l) => ids.has(l.accountId));
+  const versiones = versionesPresupuesto(normalizarLineasPresupuesto(lineas));
+  return {
+    cuentas,
+    lineas,
+    versiones,
+    migracionPendiente: lectura.migracionPendiente,
+  };
 }

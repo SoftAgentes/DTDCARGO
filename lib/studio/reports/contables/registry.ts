@@ -15,6 +15,8 @@ export type ReporteContableItem = {
     | "aging"
     | "aging-cxc"
     | "aging-cxp"
+    | "saldos-cliente"
+    | "saldos-proveedor"
     | "pl"
     | "balance"
     | "comprobacion"
@@ -28,6 +30,7 @@ export type ReporteContableItem = {
     | "flujo-caja"
     | "estado-flujos-efectivo"
     | "conciliacion-bancaria"
+    | "presupuesto-vs-real"
     | "compras-proveedor"
     | "compras-producto";
   titulo: string;
@@ -84,6 +87,26 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 2,
     estado: "disponible",
     href: "/studio/reportes/aging?lado=cxp",
+  },
+  {
+    id: "saldos-cliente",
+    titulo: "Saldos por cliente",
+    descripcion:
+      "Saldo por cobrar a una fecha de corte derivado del Aging CxC, con comparativo contra el corte anterior, clientes fusionados resueltos, documentos sin tasa aparte y drill-down a documento y asiento.",
+    categoria: "Contabilidad operativa",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/saldos-cliente",
+  },
+  {
+    id: "saldos-proveedor",
+    titulo: "Saldos por proveedor",
+    descripcion:
+      "Saldo por pagar a una fecha de corte derivado del Aging CxP, con comparativo contra el corte anterior, documentos sin tasa aparte y drill-down a documento y asiento.",
+    categoria: "Contabilidad operativa",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/saldos-proveedor",
   },
   {
     id: "pl",
@@ -214,6 +237,16 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 4,
     estado: "disponible",
     href: "/studio/reportes/conciliacion-bancaria",
+  },
+  {
+    id: "presupuesto-vs-real",
+    titulo: "Presupuesto vs real",
+    descripcion:
+      "Presupuesto por cuenta y mes contra el real del P&L por cuenta: variación en monto y porcentaje, % de cumplimiento, comparativo contra el período anterior, filtros de período, cuenta y moneda, CSV/PDF y drill-down a la cuenta; sin presupuesto muestra estado vacío honesto.",
+    categoria: "Estados financieros",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/presupuesto-vs-real",
   },
   {
     id: "compras-proveedor",
