@@ -143,10 +143,13 @@ jobs:
 
       - name: Build de produccion sin secretos
         # En vía rápida solo aplica si el clasificador vio estilos, pantallas, tokens o recursos.
-        # Next vuelve a comprobar tipos; sus procesos Node heredan este límite.
+        # Next vuelve a comprobar tipos en su propio proceso; sus procesos Node heredan este límite.
+        # 2026-12-24 (run 51477425550, job 159088929421): el typecheck de Next dentro de
+        # check-build agotó 4096 MiB (heap vivo ~4070 MiB) tras compilar; 6144 MiB da margen
+        # sin desactivar la comprobación de tipos ni el build. El typecheck aislado sigue en 4096.
         if: needs.clasificar.outputs.construir == 'true'
         env:
-          NODE_OPTIONS: "--max-old-space-size=4096"
+          NODE_OPTIONS: "--max-old-space-size=6144"
         run: node scripts/check-build.mjs
 
       - name: Confirmar arbol reproducible

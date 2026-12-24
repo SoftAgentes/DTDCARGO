@@ -34,10 +34,13 @@ dependian de que cada ventana ejecutara el gate local antes de publicar.
    lectura y no persistir credenciales de checkout.
 5. Ejecutar gates locales sin secretos y terminar con el build de produccion y
    una comprobacion de arbol reproducible.
-6. Fijar `NODE_OPTIONS=--max-old-space-size=4096` únicamente en TypeScript y
-   build. El primer runner alojado agotó el heap implícito de unos 2 GiB con
-   exit 134 antes de terminar `tsc`; no fue un diagnóstico de tipos. El límite
-   no reserva 4 GiB y no se extiende a todos los procesos/workers del job.
+6. Fijar `NODE_OPTIONS` únicamente en TypeScript y build, con límite explícito
+   por paso: `--max-old-space-size=4096` para el `tsc` aislado y
+   `--max-old-space-size=6144` para el build (Next vuelve a comprobar tipos en
+   su propio proceso; ver el ajuste del 2026-12-24). El primer runner alojado
+   agotó el heap implícito de unos 2 GiB con exit 134 antes de terminar `tsc`;
+   no fue un diagnóstico de tipos. El límite no reserva esa memoria y no se
+   extiende a todos los procesos/workers del job.
 
 ## Gobernanza
 
@@ -65,8 +68,8 @@ dependian de que cada ventana ejecutara el gate local antes de publicar.
   constantes, componentes, gobernanza y build corren sin secretos.
 - Una prueba de contrato falla si se elimina un gate, se agrega un secreto o se
   habilita un evento privilegiado.
-- El contrato exige el heap explícito sólo en TypeScript/build y rechaza
-  `continue-on-error` o `ignoreBuildErrors`.
+- El contrato exige el heap explícito sólo en TypeScript/build, con el límite
+  por paso (4096/6144), y rechaza `continue-on-error` o `ignoreBuildErrors`.
 
 ## Primer CI alojado y corrección de memoria
 
@@ -85,6 +88,28 @@ del PR; no se transforma el pase local en evidencia alojada.
 
 Referencias: [límite V8 en Node 24](https://r2.nodejs.org/dist/v24.8.0/docs/api/cli.html#--max-old-space-sizesize-in-mib)
 y [runner estándar privado](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-private-repositories).
+
+## Ajuste de heap del build - 2026-12-24
+
+El run 51477425550 (job 159088929421, «Calidad base y gates») volvió a fallar
+con un OOM real, ahora en el paso **Build de produccion sin secretos**
+(`node scripts/check-build.mjs`), no en lint ni en el `tsc` aislado:
+
+- ESLint terminó con 0 errores (57 advertencias preexistentes).
+- El paso TypeScript (`pnpm typecheck`, con `--max-old-space-size=4096`)
+  terminó en verde (01:11:30 → 01:13:16 UTC).
+- El build compiló con Turbopack en 21 s y luego, en su fase «Running
+  TypeScript», el proceso Node agotó el heap de 4096 MiB: heap vivo ~4070 MiB
+  con `FATAL ERROR: Ineffective mark-compacts near heap limit Allocation
+  failed - JavaScript heap out of memory` y `Failed to type check.` (exit 1).
+
+Se mantiene todo el gate y se sube sólo el límite del paso build a
+`NODE_OPTIONS="--max-old-space-size=6144"` (TypeScript sigue en 4096). No se
+agrega `continue-on-error` ni `ignoreBuildErrors` y el contrato
+`scripts/__tests__/ci-workflow-contract.test.mjs` fija el valor explícito de
+cada paso (TypeScript 4096; build 6144) y rechaza cualquier omisión. La
+evidencia de que el ajuste destraba la corrida real queda pendiente del CI de
+la PR; localmente se revalidan focales, lint y typecheck.
 
 ## Fuera de alcance
 

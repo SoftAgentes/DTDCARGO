@@ -192,6 +192,9 @@ bajo RLS de sesión.
 | `app/studio/(app)/reportes/conciliacion-bancaria/pdf/__tests__/route.test.ts` | pruebas de la ruta PDF |
 | `app/studio/(app)/reportes/__tests__/conciliacion-bancaria-acceso.test.tsx` | pruebas de acceso, validación y filtros normalizados de la página |
 | `app/studio/(app)/reportes/__tests__/conciliacion-bancaria-vista.test.tsx` | pruebas de la vista: diferencia en voz alta, estados vacíos y drill-down |
+| `.github/workflows/quality.yml` | heap explícito del paso build a 6144 MiB para el typecheck de Next dentro de `check-build` (TypeScript sigue en 4096) |
+| `scripts/__tests__/ci-workflow-contract.test.mjs` | contrato del heap explícito por paso (TypeScript 4096, build 6144) y rechazo de `ignoreBuildErrors`/`continue-on-error` |
+| `docs/specs/0349-ci-calidad-sin-secretos/spec.md` | decisión 6 actualizada y evidencia del OOM de build del 2026-12-24 |
 
 ## 4. Criterios de aceptación
 
