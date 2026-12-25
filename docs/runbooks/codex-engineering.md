@@ -56,7 +56,7 @@ tarea Codex en espera pueden seguir siendo trabajo activo.
 
 Herramientas nativas de creación de tareas se usan solo cuando Sam solicita
 nuevas tareas; consultar proyecto y crear en modo worktree, esperar preparación,
-verificar ruta y rama antes de escribir. El Director conserva su tarea de mando.
+verificar ruta y rama antes de escribir. Dirección conserva su tarea de mando.
 No se da por hecho que un subagente tenga worktree propio: revisiones pueden
 ser read-only, implementación interna comparte un único owner con allowlists
 disjuntas. No lances procesos Codex ocultos con permisos ampliados como sustituto.
@@ -72,7 +72,7 @@ visuales de UI de solo lectura sin lógica nueva.
 No son triviales, y siguen el procedimiento completo: lógica de negocio,
 server actions, facturación, pagos o montos, permisos o sesión, datos
 personales, integraciones, base de datos o migraciones, dependencias o
-configuración y gobernanza. Ante cualquier duda, no es trivial. El Director no
+configuración y gobernanza. Ante cualquier duda, no es trivial. Dirección no
 convierte un trivial en tarea Worker ni exige SDD/allowlist por él; la revisión
 de madrugada del carril rápido sigue cubriéndolo.
 
@@ -81,7 +81,7 @@ de madrugada del carril rápido sigue cubriéndolo.
 Usa el identificador de issue existente o un slug único (fecha + objetivo).
 No se agrega otro gestor de proyectos. Antes del primer cambio de producto no
 trivial, cada Worker conserva este contrato en `.agents/handoffs/<task-id>.md`.
-Si no existe issue y no se asigna aún un Worker, el Director registra el pendiente
+Si no existe issue y no se asigna aún un Worker, Dirección registra el pendiente
 en un handoff por tarea dentro de su rama de coordinación; lo publica solo con
 permiso. La ausencia de PR nunca significa que no haya trabajo.
 
@@ -124,10 +124,10 @@ cambios triviales solo dejan la PR con su validación proporcional):
 - **PR / BRANCH:** URL si existe, base, rama y worktree.
 - **PENDIENTES DE ESTA TAREA:** lo necesario para aceptación; «Ninguno» solo si es cierto.
 - **FUERA DE ALCANCE DETECTADO:** otros problemas, sin convertirlos en pendientes propios.
-- **HANDOFF AL DIRECTOR:** siguiente acción, revisión/dependencias, cambios compartidos,
+- **HANDOFF A DIRECCIÓN:** siguiente acción, revisión/dependencias, cambios compartidos,
   integración/publicación pendiente, sesiones consumidoras y si se liberó ownership.
 
-Worker mantiene su artefacto; Director mantiene revisión/orden en PR o su propio
+Worker mantiene su artefacto; Dirección mantiene revisión/orden en PR o su propio
 handoff por tarea. No hay `current.md` global compartido. Si no hay red, commits y
 handoff locales permiten retomar; se reporta que aún no existe respaldo remoto.
 El briefing lee artefactos desde cada rama relevante y no modifica worktrees ajenos.
@@ -136,7 +136,7 @@ El briefing lee artefactos desde cada rama relevante y no modifica worktrees aje
 
 Conserva `docs/specs/NNNN-slug/spec.md`, sus campos ISO y estados
 draft/proposed/approved/in-progress/done/superseded.
-Director coordina un solo turno de asignación a la vez:
+Dirección coordina un solo turno de asignación a la vez:
 
 1. Actualiza origin sin prune; inspecciona PRs abiertas (incluye forks/drafts),
    todas las refs, reservas y specs/migraciones sin commit en worktrees.
@@ -145,7 +145,7 @@ Director coordina un solo turno de asignación a la vez:
 3. `pnpm sdd:next --reserve <slug>` crea stub en commit y ref propia sin tocar
    checkout/index/HEAD. La reserva local es durable y visible para este clon;
    no excluye otros equipos hasta publicación. Toma el máximo + 1, no el
-   primer hueco (SDD-0545). Si el Director ya asignó el número:
+   primer hueco (SDD-0545). Si Dirección ya asignó el número:
    - `--expect NNNN` cancela, sin crear refs, si el que tocaría no es ese:
      otra sesión reservó entre el inventario y la reserva;
    - `--number NNNN` reserva un número asignado (por ejemplo, un hueco) sólo si
@@ -175,7 +175,7 @@ Director coordina un solo turno de asignación a la vez:
 Las reservas y la exclusión por rama reducen carreras entre usuarios de este
 protocolo; no evitan que una sesión antigua ignore el mecanismo. Por eso la
 revisión de PRs y el gate de numbering se conservan. Un ID usado no se recicla
-por antigüedad. Migraciones son secuencia separada, coordinada por Director
+por antigüedad. Migraciones son secuencia separada, coordinada por Dirección
 contra archivos y reservas activas; su asignación se registra en el handoff/PR
 antes de ejecutar Workers en paralelo, sin aplicar nada a producción.
 
@@ -196,11 +196,11 @@ tareas suficientemente definidas e independientes, cada uno con prompt completo.
 
 ## Conocimiento al iniciar y cerrar
 
-El handoff conserva impacto documental, fuentes verificadas y pendientes. Director propone lo nuevo con destino/razón y conserva lo ya autorizado en su documento canónico. Graphify, Archify y la publicación a Obsidian están retirados (SDD-0632).
+El handoff conserva impacto documental, fuentes verificadas y pendientes. Dirección propone lo nuevo con destino/razón y conserva lo ya autorizado en su documento canónico. Graphify, Archify y la publicación a Obsidian están retirados (SDD-0632).
 
 ## PR e integración
 
-TASK → WORKTREE → BRANCH → COMMITS → VALIDACIÓN → PR → DIRECTOR REVIEW →
+TASK → WORKTREE → BRANCH → COMMITS → VALIDACIÓN → PR → REVISIÓN DE DIRECCIÓN →
 INTEGRACIÓN → MAIN → RELEASE/DEPLOY SEGÚN POLÍTICA → CLEANUP.
 
 Publicación autorizada del Worker: `git push -u origin <rama>:<rama>`, sin
@@ -255,7 +255,7 @@ prueba la rama sola y no reemplaza la de la PR, que prueba su fusión con `main`
 `scripts/__tests__/ci-workflow-contract.test.mjs` exige los cuatro tipos de
 `pull_request` y la condición exacta del job.
 
-Antes del merge, Director inspecciona diff completo, commits ajenos, SDD/allowlist,
+Antes del merge, Dirección inspecciona diff completo, commits ajenos, SDD/allowlist,
 criterios, checks efectivos y permisos. Decide orden por dependencias, no edad.
 Si hay solapamiento pide actualización al Worker; no escribe en su árbol activo.
 Para validar combinación usa worktree descartable propio desde head revisado y
@@ -276,7 +276,7 @@ resultante, o esperar protección/CI si el riesgo requiere exclusión atómica.
 Mantén merge commits por defecto para preservar commits revisables y verificar
 ancestralidad al limpiar. Squash solo como decisión concreta; su cleanup necesita
 comparar equivalencia del cambio porque head no será ancestro. No rebase de ramas
-compartidas. El Director no programa producto durante revisión: devuelve correcciones
+compartidas. Dirección no programa producto durante revisión: devuelve correcciones
 al Worker.
 
 ## Carriles de integración
@@ -294,7 +294,7 @@ Ahora hay dos carriles según el riesgo.
   No aplica si la PR lleva migraciones, RLS o permisos, facturación, pagos o montos, escrituras de datos
   personales, registro o acceso al portal, o integraciones (correo, Meta, Chatwoot, Kommo).
 - **Carril con revisión previa.** Todo lo demás. Sigue la regla de siempre: revisión independiente APPROVED,
-  que lanza el Director, más el CI verde en la cabeza exacta, ambas antes de fusionar.
+  que lanza Dirección, más el CI verde en la cabeza exacta, ambas antes de fusionar.
 
 El carril lo decide el clasificador (`scripts/carril.mjs`), no el autor. Una PR que mezcla rutas de los dos
 carriles va con revisión previa. Si el autor cree que el clasificador se equivocó, la PR igual va con revisión
@@ -304,7 +304,7 @@ previa, y la corrección de la regla es otra PR (que también va con revisión p
 `git revert -m 1 <merge>` en una rama nueva. Toca las mismas rutas que la PR revertida, así que el clasificador
 también la da `rapido`. Primero se revierte y después se investiga. La corrección vuelve como PR nueva, por el carril que le toque.
 
-**Revisión de madrugada.** La lanza el Director a las 2:00 de Caracas sobre todo lo que entró por el carril
+**Revisión de madrugada.** La lanza Dirección a las 2:00 de Caracas sobre todo lo que entró por el carril
 rápido en las últimas 24 h (los merges a `main` cuyo carril registrado fue `rapido`). Las correcciones pequeñas
 que encuentre van como PR del carril rápido. Lo que pida el otro carril, o una decisión, espera a Sam.
 
@@ -316,8 +316,8 @@ y corre `publicar-web.sh vigilar` cada minuto. La cadena es: merge a `main` → 
 `sha-<sha>`) → Imagen publicable (`publicable.yml` mueve `:publicable` cuando la imagen y el CI están en verde) →
 `publicar-web.sh vigilar` en el VPS. Por eso el tren fusiona a cualquier hora, en cuanto la PR cumple su carril.
 
-**Quién publica.** Publica el timer del VPS; el Director decide el merge, congela o descongela, y la sesión de Contabo
-opera el VPS. El Director avisa a las sesiones de la Oficina cuando fusiona algo visible. Las migraciones y encender
+**Quién publica.** Publica el timer del VPS; Dirección decide el merge, congela o descongela, y la sesión de Contabo
+opera el VPS. Dirección avisa a las sesiones de la Oficina cuando fusiona algo visible. Las migraciones y encender
 interruptores (feature flags) en producción siguen pidiendo un OK nominal de Sam, como dice el
 [runbook de migraciones](aplicar-migraciones-prod.md).
 
@@ -332,7 +332,7 @@ el fallo; se corrige con otro merge o se vuelve a mano. Detalle de avisos y evid
 [publicacion-automatica-web.md](publicacion-automatica-web.md).
 
 **Congelar y descongelar (mantenimiento y migraciones).** Para una ventana de mantenimiento o antes de aplicar
-migraciones, el Director congela desde el VPS con `publicar-web.sh congelar "<motivo>"` y desde GitHub con
+migraciones, Dirección congela desde el VPS con `publicar-web.sh congelar "<motivo>"` y desde GitHub con
 `gh variable set PUBLICABLE_CONGELADO --body si`. Al terminar: `publicar-web.sh descongelar`,
 `gh variable delete PUBLICABLE_CONGELADO` y `gh workflow run publicable.yml` para ponerse al día. Mientras está
 congelado, `publicar-web.sh volver` funciona igual y `publicar <sha>` solo con `--aunque-congelado`.
@@ -354,14 +354,14 @@ la vuelta atrás y la reparación del [runbook de migraciones](aplicar-migracion
 - las reversiones: cuántas PR del carril rápido hubo que revertir, y por qué;
 - los hallazgos de la revisión de madrugada: cuántos, de qué gravedad y cuántos fueron PR de corrección.
 
-El Director registra el carril de cada PR (la salida JSON del clasificador) junto a su merge, para poder medirlo.
+Dirección registra el carril de cada PR (la salida JSON del clasificador) junto a su merge, para poder medirlo.
 Al cerrar la semana, Sam decide si los carriles siguen, cambian o se retiran.
 
 ### GitHub no es la barrera
 
 Las reglas de GitHub de «revisor requerido por ruta» (CODEOWNERS con revisión obligatoria) no sirven aquí: todas
 las PR salen de la misma cuenta y GitHub no deja aprobar las propias, así que bloquearían todo. **No se proponen
-como barrera.** La barrera es el tren del Director con el clasificador. El check «Carril (informativo)»
+como barrera.** La barrera es el tren de Dirección con el clasificador. El check «Carril (informativo)»
 (`.github/workflows/carril.yml`) solo muestra el carril en cada PR. No es check requerido ni bloquea.
 
 ### El clasificador
@@ -506,9 +506,9 @@ Las pruebas viven en `scripts/tests/carril.node.mjs` y corren con `pnpm harness:
   `revision`;
 - el contrato de abajo.
 
-### Contrato para el tren del Director
+### Contrato para el tren de Dirección
 
-El tren (`tren.sh`) vive fuera del repo y lo cambia el Director. Usa el clasificador así:
+El tren (`tren.sh`) vive fuera del repo y lo cambia Dirección. Usa el clasificador así:
 
 ```bash
 node scripts/carril.mjs --json --pr <N>
@@ -762,7 +762,7 @@ merge_group; ahora no está verificada esa capacidad ni es necesaria para arranc
 `git worktree list`, así que cubre tanto `DTD-worktrees/<slug>` como los worktrees
 que crea la app de Claude Code en `<checkout>/.claude/worktrees/<nombre>`; sin
 argumento informa sobre el worktree desde donde se corre, y el checkout principal
-nunca es candidato (SDD-0458). Director limpia únicamente tras solicitud de
+nunca es candidato (SDD-0458). Dirección limpia únicamente tras solicitud de
 limpieza o autorización concreta de cierre con cleanup:
 
 1. Identificar ruta absoluta registrada, branch, HEAD y owner/sesiones/procesos.

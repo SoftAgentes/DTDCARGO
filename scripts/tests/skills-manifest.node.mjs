@@ -142,14 +142,14 @@ test("un lock ilegible o con otra forma es error de contrato", (t) => {
 test("la decisión pura nombra cada problema y deja el inventario cuando está alineado", () => {
   const aligned = auditSkillsManifest({
     lock: { version: 1, skills: { "higgsfield-x": thirdPartyEntry("higgsfield-x") } },
-    versioned: [{ base: ".agents/skills", name: "worker", frontmatter: { name: "worker", description: "Ejecuta." } }],
+    versioned: [{ base: ".agents/skills", name: "local-one", frontmatter: { name: "local-one", description: "Ejecuta." } }],
     ignoredPresent: [{ base: ".agents/skills", name: "higgsfield-x" }],
     isIgnored: () => true,
   });
   assert.deepEqual(aligned.problems, []);
   assert.deepEqual(aligned.inventory, {
     thirdParty: [{ name: "higgsfield-x", present: true, ignored: true }],
-    versioned: [{ base: ".agents/skills", name: "worker" }],
+    versioned: [{ base: ".agents/skills", name: "local-one" }],
   });
 
   const malformed = auditSkillsManifest({
