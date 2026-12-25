@@ -1,30 +1,34 @@
-# Ingeniería con Director y Workers
+# Ingeniería con Dirección y Workers en Orca
 
-Dueño: Director de ingeniería · Estado: vigente · Fecha: 2026-09-05.
+Dueño: Dirección de ingeniería · Estado: vigente · Fecha: 2026-12-25.
 
 ## Empezar
 
-En una nueva tarea Codex, abierta en la copia que contiene este harness:
+El protocolo vigente es Orca nativo. La sesión coordinadora (Dirección) y las
+sesiones trabajadoras (Worker) se comunican por Orca; las skills legadas
+`.agents/skills/director` y `.agents/skills/worker` fueron retiradas el
+2026-12-25. El contrato de controles y responsables vive en el
+[contrato de ingeniería Orca](contrato-ingenieria-orca.md).
+
+Para delegar una subtarea aislada, la coordinación usa:
 
 ```text
-$director
-Director, ¿cómo estamos hoy? Reconstruye el estado desde Git, PRs, specs y handoffs.
+orca orchestration worker-start --from <sesión> --spec "<sub-tarea>" --worktree current --agent <agente> --json
 ```
 
-Un Worker recibe `$worker` y el prompt de asignación. Sin selector de skills:
-«Lee .agents/skills/director/SKILL.md y actúa como Director» o el equivalente
-Worker, con ruta absoluta si se abre otra carpeta. CLI comprobada:
-`codex --cd "<ruta-del-worktree>"`; luego pega el prompt. No se promete
-`/director`: `$director` es la invocación explícita nativa.
+Cada item conserva su `task-id` y `dispatch-id`; el avance se registra con
+`orca orchestration task-update` y los mensajes con intención usan
+`orca orchestration send` (`worker_done`, `escalation`), `ask` o `reply`. Las
+tareas recurrentes o diferidas se configuran como automations de Orca, no con
+schedulers locales del repositorio.
 
-Skills repo-scoped en `.agents/skills/`: no requieren instalar un plugin ni
-modificar configuración global. El plugin existente de gobernanza sigue separado,
-es derivado read-only y no se duplica. Codex CLI 0.153.4 tiene soporte de plugins,
-pero para estos workflows del repo las carpetas nativas evitan instalación y
-desfase del caché. Si no aparecen, abre nueva tarea o reinicia Codex.
+Si trabajas en una sesión sin Orca disponible, aplica el mismo contrato en la
+rama/worktree asignada y deja el handoff durable; no instales plugins ni skills
+para suplir el protocolo. La CLI de Codex o Claude se usa solo como entorno de
+ejecución: `codex --cd "<ruta-del-worktree>"`.
 
-Fuentes verificadas: [skills nativas](https://learn.chatgpt.com/docs/build-skills),
-[AGENTS y overrides](https://learn.chatgpt.com/docs/agent-configuration/agents-md),
+El plugin existente de gobernanza sigue separado, es derivado read-only y no se
+duplica. Fuentes verificadas: [AGENTS y overrides](https://learn.chatgpt.com/docs/agent-configuration/agents-md),
 [worktrees Codex](https://learn.chatgpt.com/docs/environments/git-worktrees).
 
 ## Aislamiento
@@ -81,10 +85,11 @@ Si no existe issue y no se asigna aún un Worker, el Director registra el pendie
 en un handoff por tarea dentro de su rama de coordinación; lo publica solo con
 permiso. La ausencia de PR nunca significa que no haya trabajo.
 
-Prompt listo para completar por Director, sin dejar placeholders al asignar:
+Prompt listo para completar por Dirección, sin dejar placeholders al asignar al
+Worker (el item lleva su `task-id` y `dispatch-id`):
 
 ```text
-$worker
+Worker Orca · item <task-id>/<dispatch-id>
 Objetivo: <resultado observable, una tarea>.
 Task ID / owner: <id> / <sesión>.
 Repositorio / worktree / rama / base: <rutas y refs verificadas o crear aislamiento>.
@@ -97,6 +102,8 @@ Validación: <comandos y escenarios>.
 Autorización: <commits locales; publicación rama/PR sí o no; no merge ni prod>.
 Handoff: .agents/handoffs/<task-id>.md.
 Ejecuta hasta completar; separa hallazgos ajenos y reporta bloqueos reales.
+Al cerrar responde con `orca orchestration send --type worker_done` usando el
+task-id y dispatch-id del item; si bloqueas, usa `ask` o `escalation`.
 ```
 
 El handoff registra fecha, owner, ID de sesión (si existe), rutas, rama, base SHA,
@@ -180,9 +187,9 @@ handoffs, specs, PRs y checks cuando gh está disponible. No lee secretos ni
 contenido de filas. `--offline` omite GitHub explícitamente. Guarda salida fuera
 de Git si necesitas una foto; el reporte no se convierte en source of truth.
 
-El Director interpreta evidencia, inspecciona diffs/contratos y devuelve las seis
-secciones del skill. No infiere bloqueo de un check pending ni finalización de un
-árbol limpio. Un error de consulta es NO DISPONIBLE. Compara paths entre PRs y
+Dirección interpreta evidencia, inspecciona diffs/contratos y devuelve las seis
+secciones del briefing del [contrato de ingeniería Orca](contrato-ingenieria-orca.md#briefing-diario).
+No infiere bloqueo de un check pending ni finalización de un árbol limpio. Un error de consulta es NO DISPONIBLE. Compara paths entre PRs y
 dependencias de API/DB/UI aunque los paths sean diferentes; construye un orden
 topológico y no integra ciclos sin resolverlos. Recomienda Workers solo para
 tareas suficientemente definidas e independientes, cada uno con prompt completo.
@@ -791,8 +798,9 @@ cambios locales. Para probar ahora abre la ruta de esta rama con Codex.
 Después del merge autorizado, cada Worker antiguo adopta al retomar: guardar
 estado propio, leer nuevas reglas, mantener branch/worktree y crear su handoff/PR.
 Nada de reset, mover cambios, forzar rebase o borrar trabajo para «normalizar».
-Los wrappers Claude versionados apuntan a las skills; comandos locales externos
-como avivar/Forja no se reescriben globalmente y no pueden autorizar push main.
+Los wrappers Claude versionados apuntan al contrato de ingeniería Orca y a este
+runbook; comandos locales externos como avivar/Forja no se reescriben globalmente
+y no pueden autorizar push main.
 
 La protección basada en instrucciones/claims es cooperativa. Sin ruleset remoto
 y credenciales separadas no existe barrera absoluta contra push directo.

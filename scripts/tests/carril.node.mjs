@@ -103,7 +103,7 @@ const SENSIBLES = {
   "layout (puertas de acceso)": "app/studio/(app)/layout.tsx",
   "AGENTS.md": "AGENTS.md",
   "CLAUDE.md anidado": "app/studio/CLAUDE.md",
-  "skill del Director": ".agents/skills/director/SKILL.md",
+  "regla de orquestación en .agents": ".agents/plugins/marketplace.json",
   "gobernanza": "docs/governance/AGENT-BRIEF.md",
   "runbook de carriles": "docs/runbooks/codex-engineering.md",
   "runbook de migraciones en prod": "docs/runbooks/aplicar-migraciones-prod.md",
