@@ -85,16 +85,16 @@ function inputPyl(over: Partial<PylInput> = {}): PylInput {
   return {
     filtros: FILTROS,
     contenedores: [
-      { id: "C1", ref: "DTD-CONSOL-1", container_no: "MSCU123", status: "arribado" },
-      { id: "C2", ref: "DTD-CONSOL-2", container_no: "TGHU999", status: "consolidando" },
+      { id: "C1", ref: "DTD-CONSOL-1", notes: "Carga · contenedor DTD #64 · ddp", container_no: "MSCU123", status: "arribado" },
+      { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", notes: "Carga · contenedor DTD #63 · fcl", container_no: "TGHU999", status: "consolidando" },
     ],
     items: [
       { consolidation_id: "C1", shipment_id: "S1", cbm: 10 },
       { consolidation_id: "C1", shipment_id: "S2", cbm: 10 },
     ],
     embarques: [
-      { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", created_at: "2026-03-01T12:00:00Z", volume_m3: 10 },
-      { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", created_at: "2026-03-02T12:00:00Z", volume_m3: 10 },
+      { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", shipment_service: "puerta_a_puerta_DDP", created_at: "2026-03-01T12:00:00Z", volume_m3: 10 },
+      { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", shipment_service: "puerta_a_puerta_DDP", created_at: "2026-03-02T12:00:00Z", volume_m3: 10 },
     ],
     clientes: [
       { id: "CLI-A", markbox: "DTD-0001", name: "Cliente A" },
@@ -176,6 +176,8 @@ describe("P&L por contenedor", () => {
     const r = calcularPylContenedores(inputPyl());
     const c1 = r.contenedores.find((c) => c.id === "C1");
     expect(c1).toBeTruthy();
+    expect(c1!.label).toBe("DDP 64");
+    expect(c1!.label).not.toContain("DTD-CONSOL");
     expect(c1!.ingresosUsd).toBe(1010); // 1000 + 10 (VES convertido)
     expect(c1!.ivaFacturadoUsd).toBe(160);
     expect(c1!.cxpUsd).toBe(520); // 300 + 100 + 70 + 50
@@ -267,8 +269,25 @@ describe("P&L por contenedor", () => {
     );
     expect(r.contenedores).toHaveLength(1);
     expect(r.contenedores[0].id).toBe("C2");
+    expect(r.contenedores[0].label).toBe("FCL 63");
+    expect(r.contenedores[0].label).not.toContain("ffffffff-ffff-4fff-8fff-ffffffffffff");
     expect(r.contenedores[0].ingresosUsd).toBe(0);
     expect(r.contenedores[0].costosUsd).toBe(0);
+  });
+
+  it("sin número DTD usa el ISO y nunca imprime la referencia interna", () => {
+    const r = calcularPylContenedores(inputPyl({
+      filtros: { ...FILTROS, contenedor: "C1" },
+      contenedores: [{ id: "C1", ref: "DTD-CONSOL-9999", notes: null, container_no: "TLLU7792550" }],
+      items: [],
+      embarques: [],
+      facturas: [],
+      cxp: [],
+      gastos: [],
+      costosManuales: [],
+    }));
+    expect(r.contenedores[0].label).toBe("Contenedor TLLU7792550");
+    expect(buildPlContenedorCsv(r).content).not.toContain("DTD-CONSOL-9999");
   });
 
   it("prorratea un embarque presente en dos contenedores sin duplicar ingresos ni costos", () => {
@@ -398,12 +417,16 @@ describe("P&L por contenedor", () => {
     expect(csv.content).toContain("Moneda,VES (Bs.)");
     expect(csv.content).toContain("Tasa explícita,36.5 VES por 1 USD");
     expect(csv.content).toContain("GASTO EXTERNO MENSUAL");
+    expect(csv.content).toContain("DDP 64");
+    expect(csv.content).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
     const c1 = r.contenedores.find((c) => c.id === "C1")!;
     expect(montoEnMoneda(c1.utilidadUsd, "VES", 36.5)).toBe(12227.5);
     const detalle = buildPlContenedorDetalleCsv(c1, r, undefined, new Date("2026-03-31T12:00:00Z"));
+    expect(detalle.filename).toContain("pyl-contenedor-ddp-64");
     expect(detalle.content).toContain("INGRESOS (BASE SIN IVA)");
     expect(detalle.content).toContain("NT-1");
     expect(detalle.content).toContain("CXP-1");
+    expect(detalle.content).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
   });
 });
 
@@ -420,11 +443,11 @@ function agingInput(over: Partial<AgingInput> = {}): AgingInput {
     filtros: FILTROS,
     corte: "2026-03-15",
     corteAnterior: "2026-02-28",
-    contenedores: [{ id: "C1", ref: "DTD-CONSOL-1" }],
+    contenedores: [{ id: "C1", ref: "DTD-CONSOL-1", notes: "Carga · contenedor DTD #64 · ddp" }],
     items: [{ consolidation_id: "C1", shipment_id: "S1", cbm: 10 }],
     embarques: [
-      { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A" },
-      { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B" },
+      { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", shipment_service: "puerta_a_puerta_DDP" },
+      { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", shipment_service: "fcl_directo" },
     ],
     facturas: [
       // A: al corte 3/15: 33 días vencida → 31-60
@@ -805,8 +828,8 @@ describe("Aging CxC / CxP", () => {
     });
     const baseInput: Partial<AgingInput> = {
       contenedores: [
-        { id: "C1", ref: "DTD-CONSOL-1" },
-        { id: "C2", ref: "DTD-CONSOL-2" },
+        { id: "C1", ref: "DTD-CONSOL-1", notes: "Carga · contenedor DTD #64 · ddp" },
+        { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", notes: "Carga · contenedor DTD #63 · fcl" },
       ],
       items: [
         { consolidation_id: "C1", shipment_id: "S1", cbm: 10 },
@@ -833,8 +856,8 @@ describe("Aging CxC / CxP", () => {
     expect(docC1.saldoUsd).toBe(750);
     expect(docC1.fraccionContenedor).toBe(0.75);
     expect(docC1.contenedores).toEqual([
-      { id: "C1", ref: "DTD-CONSOL-1", fraccion: 0.75 },
-      { id: "C2", ref: "DTD-CONSOL-2", fraccion: 0.25 },
+      { id: "C1", ref: "DTD-CONSOL-1", label: "DDP 64", fraccion: 0.75 },
+      { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", label: "FCL 63", fraccion: 0.25 },
     ]);
     expect(enC1.cxc.totales.saldoTotalUsd).toBe(750);
 
@@ -848,9 +871,20 @@ describe("Aging CxC / CxP", () => {
     expect(docC2.saldoOriginal).toBe(250);
     expect(docC2.fraccionContenedor).toBe(0.25);
     expect(docC2.contenedores).toEqual([
-      { id: "C1", ref: "DTD-CONSOL-1", fraccion: 0.75 },
-      { id: "C2", ref: "DTD-CONSOL-2", fraccion: 0.25 },
+      { id: "C1", ref: "DTD-CONSOL-1", label: "DDP 64", fraccion: 0.75 },
+      { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", label: "FCL 63", fraccion: 0.25 },
     ]);
+    const grupo = enC2.cxc.grupos.flatMap((g) => g.documentos).length > 0
+      ? enC2.cxc.grupos.find((g) => g.documentos.includes(docC2))!
+      : null;
+    expect(grupo).toBeTruthy();
+    const csv = buildAgingDetalleCsv(enC2.cxc, grupo!, [docC2], enC2);
+    const pdf = buildAgingPdf(enC2, undefined, { lado: "cxc", grupo: grupo!.key });
+    expect(csv.content).toContain("DDP 64");
+    expect(csv.content).toContain("FCL 63");
+    expect(csv.content).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
+    expect(pdf.secciones[0].filas[0][6]).toBe("DDP 64; FCL 63");
+    expect(JSON.stringify(pdf)).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
   });
 
   it("arma el drill-down a documento, pagos, asiento y origen", () => {

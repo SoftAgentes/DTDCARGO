@@ -32,6 +32,8 @@ import {
   round2,
   variacion,
   type ClienteRow,
+  type ContenedorAging,
+  type ContenedorAgingMeta,
   type ContenedorRow,
   type CreditoReferidoRow,
   type EmbarqueRow,
@@ -259,7 +261,7 @@ function indexarAsientosVentas(rows: readonly AsientoRow[] | undefined): {
 
 type FraccionFactura = {
   fraccion: number;
-  contenedores: { id: string; ref: string; fraccion: number }[];
+  contenedores: ContenedorAging[];
 };
 
 function resolverContenedoresDeFactura(
@@ -267,16 +269,16 @@ function resolverContenedoresDeFactura(
   filtros: FiltrosVentas,
   embarquesVivos: ReadonlyMap<string, EmbarqueRow>,
   embarquesPorCodigo: ReadonlyMap<string, EmbarqueRow[]>,
-  indice: ReadonlyMap<string, { id: string; ref: string; shipments: Map<string, number> }>,
+  indice: ReadonlyMap<string, ContenedorAgingMeta>,
 ): FraccionFactura {
   const allocs = resolverEmbarquesDeFactura(f, embarquesVivos, embarquesPorCodigo);
-  const porCont = new Map<string, { id: string; ref: string; fraccion: number }>();
+  const porCont = new Map<string, ContenedorAging>();
   for (const a of allocs) {
     for (const c of contenedoresDeEmbarqueAging(a.shipment.id, indice)) {
       const aporte = a.peso * c.fraccion;
       const prev = porCont.get(c.id);
       if (prev) prev.fraccion += aporte;
-      else porCont.set(c.id, { id: c.id, ref: c.ref, fraccion: aporte });
+      else porCont.set(c.id, { id: c.id, ref: c.ref, label: c.label, fraccion: aporte });
     }
   }
   const contenedores = [...porCont.values()]
@@ -296,7 +298,7 @@ type ContextoVentas = {
   mapaClientes: MapaClientes;
   embarquesVivos: Map<string, EmbarqueRow>;
   embarquesPorCodigo: Map<string, EmbarqueRow[]>;
-  indiceContenedores: Map<string, { id: string; ref: string; shipments: Map<string, number> }>;
+  indiceContenedores: Map<string, ContenedorAgingMeta>;
   asientos: ReturnType<typeof indexarAsientosVentas>;
   recibosPorFactura: Map<string, ReciboRow[]>;
   creditosPorFactura: Map<string, number>;
@@ -318,6 +320,7 @@ function prepararContexto(input: VentasInput): ContextoVentas {
   const indiceContenedores = construirIndiceContenedoresAging(
     input.contenedores ?? [],
     input.items ?? [],
+    input.embarques ?? [],
   );
   const recibosConReporte = new Set<string>(input.vinculosReporteRecibo ?? []);
   const recibosPorFactura = new Map<string, ReciboRow[]>();
@@ -426,7 +429,7 @@ export type DocumentoVenta = {
   reportesLegadoUsd: number;
   sinTasa: boolean;
   fraccionContenedor: number;
-  contenedores: { id: string; ref: string; fraccion: number }[];
+  contenedores: ContenedorAging[];
   recibos: ReciboVentaDetalle[];
   asientoId: string | null;
   asientoCodigo: string | null;

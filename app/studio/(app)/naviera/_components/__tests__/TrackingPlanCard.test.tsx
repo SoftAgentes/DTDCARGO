@@ -13,7 +13,7 @@ describe("SDD-0721 · TrackingPlanCard", () => {
     render(
       <TrackingPlanCard
         consolidationId="c1"
-        consolidationRef="DTD-CONSOL-0001"
+        consolidationRef="DDP 64"
         initialPlan={{
           departureDate: "2099-12-01",
           transitDays: 24,
@@ -26,7 +26,7 @@ describe("SDD-0721 · TrackingPlanCard", () => {
         }}
       />,
     );
-    expect(screen.getByText(/Seguimiento manual/)).toBeInTheDocument();
+    expect(screen.getByText("Seguimiento manual · DDP 64")).toBeInTheDocument();
     expect(screen.getAllByText(/25 dic/).length).toBeGreaterThan(0);
     expect(screen.getByLabelText("Días en aduana")).toBeInTheDocument();
   });
@@ -35,7 +35,7 @@ describe("SDD-0721 · TrackingPlanCard", () => {
     render(
       <TrackingPlanCard
         consolidationId="c1"
-        consolidationRef="DTD-CONSOL-0001"
+        consolidationRef="DDP 64"
         initialPlan={{
           departureDate: "2020-01-01",
           transitDays: 10,

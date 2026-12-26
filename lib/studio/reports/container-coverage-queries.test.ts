@@ -43,9 +43,9 @@ function db(tables: Record<string, Row[]>, fail?: string, partial?: string) {
   return { client, calls };
 }
 const fixture = () => ({
-  consolidations: [{ id: "c", tenant_id: "t", ref: "Contenedor ficticio", container_no: "TEST000001", deleted_at: null }, { id: "ajeno", tenant_id: "otro" }],
+  consolidations: [{ id: "c", tenant_id: "t", ref: "DTD-CONSOL-0004", container_no: "TEST000001", notes: "Carga X · contenedor DTD #64", deleted_at: null }, { id: "ajeno", tenant_id: "otro" }],
   consolidation_items: [{ id: "i1", tenant_id: "t", consolidation_id: "c", shipment_id: "s1", created_at: "2026-01-01" }, { id: "i2", tenant_id: "t", consolidation_id: "c", shipment_id: "s2", created_at: "2026-01-01" }],
-  shipments: [{ id: "s1", tenant_id: "t", code: "E-1", client_markbox: "DTD-1", client_name: "Privado", status: "in_transit", deleted_at: null }, { id: "s2", tenant_id: "t", code: 'E-2,.("texto")', client_markbox: null, status: "in_transit", deleted_at: null }],
+  shipments: [{ id: "s1", tenant_id: "t", code: "E-1", client_markbox: "DTD-1", client_name: "Privado", shipment_service: "puerta_a_puerta_DDP", status: "in_transit", deleted_at: null }, { id: "s2", tenant_id: "t", code: 'E-2,.("texto")', client_markbox: null, shipment_service: "puerta_a_puerta_DDP", status: "in_transit", deleted_at: null }],
   invoices: [{ id: "f1", tenant_id: "t", invoice_code: "F-1", shipment_id: "s1", status: "borrador", lines: [{ shipmentCode: 'E-2,.("texto")' }], deleted_at: null }],
   exc0674_envios_cubiertos: [{ tenant_id: "t", invoice_id: "f1", shipment_id: "s2" }],
 });
@@ -60,6 +60,9 @@ describe("consulta acotada de cobertura", () => {
     expect(calls.some((c) => c.table === "invoices" && c.ops.some(([op, k, v]) => op === "contains" && k === "lines"
       && typeof v === "string" && JSON.parse(v)[0].shipmentCode === 'E-2,.("texto")'))).toBe(true);
     expect(r.contenedores).toHaveLength(1);
+    expect(r.contenedores[0]).toMatchObject({ nombre: "DDP 64", ref: "DTD-CONSOL-0004" });
+    expect(r.seleccionado?.nombre).toBe("DDP 64");
+    expect(calls.find((c) => c.table === "consolidations")?.ops.some(([op, k]) => op === "select" && String(k).includes("notes"))).toBe(true);
   });
   it("el cliente real de Supabase envía la búsqueda por código como JSON cs válido", async () => {
     let capturada: URL | null = null;

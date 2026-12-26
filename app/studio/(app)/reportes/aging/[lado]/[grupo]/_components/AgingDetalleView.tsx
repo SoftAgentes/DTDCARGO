@@ -273,7 +273,7 @@ export function AgingDetalleView({
                                   f,
                                 )}
                               >
-                                {c.ref}
+                                {c.label}
                               </Link>
                             </span>
                           ))}

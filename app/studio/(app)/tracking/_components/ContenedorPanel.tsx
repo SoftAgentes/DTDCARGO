@@ -232,7 +232,7 @@ export function ContenedorPanel({
 }: Props) {
   const detalle = [c.containerNo, c.containerType, c.vessel].filter(Boolean).join(" · ");
   return (
-    <section className="studio-tracking-ops-panel" aria-label={`Contenedor ${c.nombre}`}>
+    <section className="studio-tracking-ops-panel" aria-label={c.nombre}>
       <header className="studio-tracking-ops-panel-head">
         <div>
           <span className="studio-eyebrow studio-tracking-ops-eyebrow">Posición actual</span>

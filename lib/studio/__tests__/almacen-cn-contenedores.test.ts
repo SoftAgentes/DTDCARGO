@@ -70,9 +70,10 @@ describe("Almacén China · En camino (SDD-0682)", () => {
     expect(c!.naviera).toBe("Naviera demo");
   });
 
-  it("se nombra por el número DTD; sin número, por la referencia", () => {
-    expect(rotuloDelContenedor({ numeroDtd: 64, nombre: "DTD-CONSOL-0004" })).toBe("DTD #64");
-    expect(rotuloDelContenedor({ numeroDtd: null, nombre: "DTD-CONSOL-0004" })).toBe("DTD-CONSOL-0004");
+  it("conserva el mismo rótulo DDP/FCL/Contenedor calculado por Tracking", () => {
+    expect(rotuloDelContenedor({ nombre: "DDP 64" })).toBe("DDP 64");
+    expect(rotuloDelContenedor({ nombre: "FCL 63" })).toBe("FCL 63");
+    expect(rotuloDelContenedor({ nombre: "Contenedor TLLU7792550" })).toBe("Contenedor TLLU7792550");
   });
 
   it("no lleva nombres de importador; el MARKBOX solo viaja en las recepciones", () => {

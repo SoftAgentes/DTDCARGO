@@ -22,12 +22,7 @@ import {
   type ShipmentService,
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
-import {
-  nombreDeContenedor,
-  numeroDtdDeNotas,
-  prefijoDeContenedor,
-  tipoDeContenedor,
-} from "./embarques-contenedores";
+import { rotuloDeContenedor } from "./embarques-contenedores";
 import {
   buildTimeline,
   computeProgress,
@@ -321,10 +316,9 @@ export function progresoDelContenedor(
 }
 
 /**
- * Nombre visible del contenedor. Con número DTD en las notas usa el mismo
- * rótulo que Embarques (SDD-0643): «DDP 64», «FCL 65» o «Contenedor 64»,
- * según los servicios de los embarques que lleva. Sin ese número se conserva
- * la referencia o el número ISO, como siempre.
+ * Nombre visible del contenedor. Usa el mismo rótulo que Embarques
+ * (SDD-0643/0748): «DDP 64», «FCL 65» o «Contenedor 64», según los servicios
+ * de los embarques que lleva. Sin número DTD usa el ISO; nunca la ref interna.
  */
 export function nombreDelContenedor(
   c: Pick<ContenedorCrudo, "ref" | "container_no" | "notes">,
@@ -334,17 +328,7 @@ export function nombreDelContenedor(
     client_name: string | null;
   }[] = [],
 ): string {
-  const numeroDtd = numeroDtdDeNotas(c.notes);
-  if (numeroDtd === null) return c.ref ?? c.container_no ?? "Contenedor sin referencia";
-  const tipo = tipoDeContenedor(filas);
-  const prefijo = prefijoDeContenedor(
-    tipo,
-    filas.map((f) => f.shipment_service),
-  );
-  return nombreDeContenedor(
-    { numeroDtd, containerNo: c.container_no, ref: c.ref },
-    prefijo,
-  );
+  return rotuloDeContenedor(c, filas);
 }
 
 /**
@@ -390,17 +374,17 @@ export function filasDeTipoDeContenedor(
 }
 
 /**
- * Etiqueta corta para el punto del mapa: el número DTD del nombre o de la
- * referencia. Sin número, las primeras letras del nombre.
+ * Etiqueta corta para el punto del mapa: el número DTD o el ISO del nombre.
+ * La referencia interna no participa, ni siquiera para componer una abreviatura.
  */
 export function etiquetaCortaDelMapa(
-  c: Pick<ContenedorVista, "nombre" | "ref">,
+  c: Pick<ContenedorVista, "nombre">,
 ): string {
-  const m =
-    /^(?:FCL|DDP|Contenedor)\s+(\d{1,4})$/.exec(c.nombre) ??
-    /(\d{1,4})$/.exec(c.ref ?? "");
-  if (m) return String(Number(m[1]));
-  return c.nombre.slice(0, 8);
+  const numero = /^(?:FCL|DDP|Contenedor)\s+(\d{1,4})$/.exec(c.nombre);
+  if (numero) return String(Number(numero[1]));
+  const iso = /^Contenedor\s+(\S+)$/.exec(c.nombre);
+  if (iso && c.nombre !== "Contenedor sin número") return iso[1].slice(0, 8);
+  return c.nombre === "Contenedor sin número" ? "—" : c.nombre.slice(0, 8);
 }
 
 export function armarContenedor(

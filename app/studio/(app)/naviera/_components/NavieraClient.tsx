@@ -40,6 +40,7 @@ import {
   type Sailing,
 } from "@/lib/studio/naviera/types";
 import { buildSeaRatesTrackingUrl } from "@/lib/studio/naviera-tracking/searates-deeplink";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
 import { ContainerIsoView } from "./ContainerIsoView";
 import { PlanCargaCard } from "./PlanCargaCard";
 import type { ConsolidationPlan } from "@/lib/studio/naviera/plan-queries";
@@ -544,7 +545,7 @@ function ConsolidationTab({
       <EmptyState
         eyebrow="Sin contenedores"
         title="Todavía no hay contenedores de consolidación."
-        description="Crea un contenedor (DTD-CONSOL-NNNN), elige el tipo y empieza a sumarle carga suelta de China."
+        description="Crea un contenedor, elige el tipo y empieza a sumarle carga suelta de China."
         action={
           <button
             type="button"
@@ -615,7 +616,7 @@ function ConsolidationTab({
                     color: "var(--ink)",
                   }}
                 >
-                  {c.ref}
+                  {rotuloDeContenedor(c)}
                 </code>
                 <Badge tone={containerStatusTone(c.status)} size="sm">
                   {containerStatusLabel(c.status)}
@@ -756,8 +757,8 @@ function RequestRow({
       setAuthorizing(false);
       toast.success(
         result.replayed
-          ? `Autorización recuperada · ${result.ref ?? "contenedor listo"}`
-          : `Contenedor autorizado · ${result.ref ?? "ya puede estibar"}`,
+          ? "Autorización recuperada · contenedor listo"
+          : "Contenedor autorizado · ya puede estibar",
       );
       router.refresh();
     } catch {
@@ -932,7 +933,7 @@ function ContainerDetail({
   const totalEnvios = new Set(
     detail.items.map((i) => i.shipment_id).filter((id): id is string => !!id),
   ).size;
-  const refContenedor = c.ref ?? "el contenedor";
+  const nombreContenedor = rotuloDeContenedor(c);
   const sailing = c.sailing_id
     ? sailings.find((s) => s.id === c.sailing_id) ?? null
     : null;
@@ -988,7 +989,7 @@ function ContainerDetail({
                   color: "var(--ink)",
                 }}
               >
-                {c.ref}
+                {nombreContenedor}
               </code>
               <Badge tone={containerStatusTone(c.status)}>
                 {containerStatusLabel(c.status)}
@@ -1037,7 +1038,7 @@ function ContainerDetail({
           {c.status === "cerrado" && (
             <AvanceContenedorAccion
               to="zarpado"
-              consolidationRef={refContenedor}
+              consolidationRef={nombreContenedor}
               totalEnvios={totalEnvios}
               onAvanzar={() => changeConsolidationStatus(c.id, "zarpado")}
               onResumen={setUltimoAvance}
@@ -1046,7 +1047,7 @@ function ContainerDetail({
           {c.status === "zarpado" && (
             <AvanceContenedorAccion
               to="arribado"
-              consolidationRef={refContenedor}
+              consolidationRef={nombreContenedor}
               totalEnvios={totalEnvios}
               onAvanzar={() => changeConsolidationStatus(c.id, "arribado")}
               onResumen={setUltimoAvance}
@@ -1223,12 +1224,12 @@ function ContainerDetail({
       </div>
 
       {/* SDD-0530 · qué pasó con los envíos al zarpar o arribar. */}
-      {ultimoAvance && <AvanceContenedorResumen resumen={ultimoAvance} />}
+      {ultimoAvance && <AvanceContenedorResumen resumen={ultimoAvance} nombreContenedor={nombreContenedor} />}
 
       {/* SDD-0721: plan manual editable por cualquier empleado del Studio. */}
       <TrackingPlanCard
         consolidationId={c.id}
-        consolidationRef={c.ref}
+        consolidationRef={nombreContenedor}
         initialPlan={trackingPlan}
       />
 

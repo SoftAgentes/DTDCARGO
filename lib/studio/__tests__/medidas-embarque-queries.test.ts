@@ -52,10 +52,11 @@ describe("SDD-0673 · leerCargaDelEmbarque y estaEnContenedor", () => {
   it("con línea en un contenedor vivo devuelve sus medidas", async () => {
     const db = doble({
       consolidation_items: { data: [{ consolidation_id: "c1", pieces: 5, cbm: "1.780", weight_kg: "300.00" }], error: null },
-      consolidations: { data: [{ id: "c1", ref: "DTD-CONSOL-0001", container_no: "ABCU1234567", status: "zarpado" }], error: null },
+      consolidations: { data: [{ id: "c1", ref: "DTD-CONSOL-0004", container_no: "ABCU1234567", status: "zarpado", notes: "Carga X · contenedor DTD #64 · DDP" }], error: null },
     });
     const carga = await leerCargaDelEmbarque(db, "s1");
     expect(carga).toMatchObject({ enContenedor: true, cajas: 5, cbm: 1.78, pesoKg: 300 });
+    expect(carga.contenedor?.nombre).toBe("DDP 64");
     expect(carga.lecturaFallida).toBeUndefined();
   });
 

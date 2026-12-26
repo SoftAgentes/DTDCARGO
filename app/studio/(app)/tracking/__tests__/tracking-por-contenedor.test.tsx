@@ -192,7 +192,7 @@ describe("/studio/tracking por contenedor", () => {
 
   it("el panel trae buque, ETA, carga y los clientes del contenedor", async () => {
     await pintar(VALENCIA);
-    const panel = screen.getByRole("region", { name: "Contenedor DDP 64" });
+    const panel = screen.getByRole("region", { name: "DDP 64" });
     expect(within(panel).getByText(/DTDU6400183 · 40HC · Buque de prueba/)).toBeInTheDocument();
     expect(within(panel).getByText("según el itinerario")).toBeInTheDocument();
     expect(within(panel).getByText("4 m³")).toBeInTheDocument();
@@ -231,7 +231,7 @@ describe("/studio/tracking por contenedor", () => {
     await pintar(VALENCIA);
     const mapa = screen.getByRole("group", { name: /Mapa del Pacífico/ });
     expect(
-      within(mapa).getByRole("link", { name: "Contenedor DTD-CONSOL-0066: Consolidando" }),
+      within(mapa).getByRole("link", { name: "Contenedor sin número: Consolidando" }),
     ).toHaveAttribute("href", "/studio/tracking?g=origen&c=00000000-0000-4000-8000-000000000c66");
     // El elegido no es enlace a sí mismo.
     expect(within(mapa).queryByRole("link", { name: /DDP 64/ })).toBeNull();
@@ -239,7 +239,7 @@ describe("/studio/tracking por contenedor", () => {
 
   it("`?id=` de un envío con contenedor abre su contenedor con el envío resaltado", async () => {
     await pintar(VALENCIA, { id: "00000000-0000-4000-8000-0000000000a2" });
-    const panel = screen.getByRole("region", { name: "Contenedor DDP 64" });
+    const panel = screen.getByRole("region", { name: "DDP 64" });
     expect(panel.querySelector("details")).toHaveAttribute("open");
     expect(panel.querySelector('tr[data-resaltado="true"]')?.textContent).toContain("DTD-9077");
   });
@@ -285,7 +285,8 @@ describe("/studio/tracking por contenedor", () => {
     cleanup();
 
     await pintar(VALENCIA, { c: "00000000-0000-4000-8000-000000000c61" });
-    expect(screen.getByRole("region", { name: "Contenedor DTD-CONSOL-0061" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenedor DTDU6100048" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("DTD-CONSOL");
   });
 
   it("buscar por BL encuentra el contenedor de esa reserva", async () => {
@@ -429,7 +430,7 @@ describe("/studio/tracking por contenedor", () => {
 
   it("un id de la URL que no es UUID se ignora: la página abre como sin él", async () => {
     await pintar(VALENCIA, { c: "no-es-un-uuid", id: "1 or 1=1", e: "x" });
-    expect(screen.getByRole("region", { name: "Contenedor DDP 64" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "DDP 64" })).toBeInTheDocument();
     const filtros = screen.getByRole("navigation", { name: "Filtrar por ubicación" });
     expect(within(filtros).getByRole("link", { name: /En mar/ })).toHaveAttribute(
       "aria-current",

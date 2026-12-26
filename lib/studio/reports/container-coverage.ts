@@ -1,5 +1,6 @@
 /** SDD-0574 · Consulta documental por embarque; no acredita tarifa ni emisión. */
 import { claveMarkbox } from "@/lib/studio/exc0674";
+import type { ShipmentService } from "@/lib/studio/shipment-types";
 export const COBERTURAS = ["solo_borrador", "otro_vigente", "sin_documento", "conflicto", "no_verificable"] as const;
 export type Cobertura = typeof COBERTURAS[number];
 export const COBERTURA_LABEL: Record<Cobertura, string> = {
@@ -13,6 +14,7 @@ export const ORIGEN_LABEL: Record<Origen, string> = {
 export type EmbarqueCobertura = {
   id: string; code: string; client_markbox: string | null; client_name: string | null;
   status: string; tenant_id: string; origen?: Origen; provisional?: boolean;
+  shipment_service?: ShipmentService | null;
 };
 export type DocumentoCobertura = {
   id: string; invoice_code: string | null; status: string; tenant_id: string;

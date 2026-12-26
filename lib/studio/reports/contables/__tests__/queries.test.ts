@@ -100,14 +100,18 @@ const COLUMNA_0537 = {
 describe("consultarPylContenedores (queries.ts)", () => {
   it("lee clientes y atribuye el gasto con expense_client_id al embarque del cliente", async () => {
     const supabase = stub({
-      consolidations: [{ id: "C1", ref: "DTD-CONSOL-1", container_no: "MSCU1", status: "arribado", deleted_at: null }],
+      consolidations: [
+        { id: "C1", ref: "DTD-CONSOL-1", notes: "Carga · contenedor DTD #64 · ddp", container_no: "MSCU1", status: "arribado", deleted_at: null },
+        { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", notes: "Carga · contenedor DTD #63 · fcl", container_no: null, status: "consolidando", deleted_at: null },
+        { id: "C3", ref: "DTD-CONSOL-9999", notes: null, container_no: "TLLU7792550", status: "consolidando", deleted_at: null },
+      ],
       consolidation_items: [
         { consolidation_id: "C1", shipment_id: "S1", cbm: 10 },
         { consolidation_id: "C1", shipment_id: "S2", cbm: 10 },
       ],
       shipments: [
-        { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", created_at: "2026-03-01T12:00:00Z", deleted_at: null },
-        { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", created_at: "2026-03-02T12:00:00Z", deleted_at: null },
+        { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", shipment_service: "puerta_a_puerta_DDP", created_at: "2026-03-01T12:00:00Z", deleted_at: null },
+        { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", shipment_service: "puerta_a_puerta_DDP", created_at: "2026-03-02T12:00:00Z", deleted_at: null },
       ],
       invoices: [],
       supplier_bills: [],
@@ -139,6 +143,14 @@ describe("consultarPylContenedores (queries.ts)", () => {
     const consulta = await consultarPylContenedores(supabase, FILTROS);
     expect(consulta.enlacesContenedorDisponibles).toBe(true);
     expect(consulta.enlacesGastosDisponibles).toBe(true);
+    expect(consulta.opciones.contenedores.map((c) => c.label)).toEqual([
+      "Contenedor TLLU7792550",
+      "DDP 64",
+      "FCL 63",
+    ]);
+    expect(consulta.opciones.contenedores.map((c) => c.label).join(" ")).not.toMatch(
+      /DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/,
+    );
     const c1 = consulta.resultado.contenedores.find((c) => c.id === "C1")!;
     expect(c1.costosUsd).toBe(90);
     const gasto = c1.costos.find((d) => d.codigo === "EXP-1")!;

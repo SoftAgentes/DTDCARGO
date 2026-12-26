@@ -409,7 +409,7 @@ export default async function TrackingPage({
     const marcadores: MarcadorDelMapa[] = enMapa.map((v) => ({
       id: v.id,
       etiqueta: etiquetaCortaDelMapa(v),
-      titulo: `Contenedor ${v.nombre}: ${v.estadoLabel}`,
+      titulo: `${v.nombre}: ${v.estadoLabel}`,
       ...ubicarEnMapa(v.grupo, v.posicion),
       activo: v.id === elegido!.id,
       alerta: v.alertas > 0,

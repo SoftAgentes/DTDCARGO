@@ -11,7 +11,9 @@ import {
   formatFecha,
   nombreDeContenedor,
   prefijoDeContenedor,
+  prefijoDeNotas,
   numeroDtdDeNotas,
+  rotuloDeContenedor,
   tipoDeContenedor,
   type ContenedorDeEmbarques,
 } from "../embarques-contenedores";
@@ -93,17 +95,33 @@ describe("nombreDeContenedor", () => {
     expect(nombreDeContenedor(cont({ id: "a", numeroDtd: 64 }), "DDP")).toBe("DDP 64");
     expect(nombreDeContenedor(cont({ id: "b", numeroDtd: 63 }), "FCL")).toBe("FCL 63");
   });
-  it("sin número DTD usa el ISO y, si falta, la ref", () => {
+  it("sin número DTD usa el ISO y nunca expone la ref interna", () => {
     expect(nombreDeContenedor(cont({ id: "a", containerNo: "ABCU1234567" }), "FCL")).toBe("FCL ABCU1234567");
-    expect(nombreDeContenedor(cont({ id: "0009" }), "Contenedor")).toBe("Contenedor DTD-CONSOL-0009");
+    expect(nombreDeContenedor(cont({ id: "0009" }), "Contenedor")).toBe("Contenedor sin número");
   });
-  it("sin número DTD, ISO ni ref devuelve «Contenedor sin referencia»", () => {
-    expect(
-      nombreDeContenedor({ numeroDtd: null, containerNo: null, ref: null }, "DDP"),
-    ).toBe("Contenedor sin referencia");
-    expect(
-      nombreDeContenedor({ numeroDtd: null, containerNo: "  ", ref: null }, "FCL"),
-    ).toBe("Contenedor sin referencia");
+  it("sin número DTD ni ISO devuelve «Contenedor sin número»", () => {
+    expect(nombreDeContenedor({ numeroDtd: null, containerNo: null }, "DDP")).toBe("Contenedor sin número");
+    expect(nombreDeContenedor({ numeroDtd: null, containerNo: "  " }, "FCL")).toBe("Contenedor sin número");
+  });
+});
+
+describe("rotuloDeContenedor", () => {
+  it("usa los servicios cuando están disponibles", () => {
+    const c = { ref: "DTD-CONSOL-0004", container_no: "TLLU7792550", notes: "contenedor DTD #64" };
+    expect(rotuloDeContenedor(c, [fila("puerta_a_puerta_DDP")])).toBe("DDP 64");
+    expect(rotuloDeContenedor(c, [fila("fcl_directo")])).toBe("FCL 64");
+  });
+
+  it("sin servicios lee DDP, FCL o mixto de las notas del cargador", () => {
+    expect(prefijoDeNotas("Carga X · contenedor DTD #64 · DDP")).toBe("DDP");
+    expect(prefijoDeNotas("Carga X · contenedor DTD #63 · FCL")).toBe("FCL");
+    expect(prefijoDeNotas("Carga X · contenedor DTD #65 · mixto")).toBe("DDP");
+    expect(rotuloDeContenedor({ ref: "DTD-CONSOL-0004", notes: "Carga X · contenedor DTD #64 · mixto" })).toBe("DDP 64");
+  });
+
+  it("sin número DTD ni modalidad cae al ISO, jamás a DTD-CONSOL", () => {
+    expect(rotuloDeContenedor({ ref: "DTD-CONSOL-0004", container_no: "TLLU7792550", notes: null })).toBe("Contenedor TLLU7792550");
+    expect(rotuloDeContenedor({ ref: "DTD-CONSOL-0004", notes: null })).toBe("Contenedor sin número");
   });
 });
 
@@ -162,7 +180,7 @@ describe("agruparPorContenedor", () => {
 
   it("arma contenedor → cliente → embarques, con nombres y conteos", () => {
     const g = agruparPorContenedor(filas, datos);
-    expect(g.map((x) => x.nombre)).toEqual(["DDP 64", "FCL 63", "DDP DTD-CONSOL-cx", "Sin contenedor"]);
+    expect(g.map((x) => x.nombre)).toEqual(["DDP 64", "FCL 63", "Contenedor sin número", "Sin contenedor"]);
     const g64 = g[0];
     expect(g64.tipo).toBe("consolidado");
     expect(g64.embarques).toBe(3);

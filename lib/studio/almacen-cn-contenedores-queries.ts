@@ -108,7 +108,7 @@ export async function leerContenedorVigentePorEnvio(
       : await fetchAllByIds<Fila>(consIds, (lote, d, h) =>
           supabase
             .from("consolidations")
-            .select("id, status, ref, notes")
+            .select("id, status, ref, notes, container_no")
             .in("id", lote)
             .is("deleted_at", null)
             .order("id", { ascending: true })
@@ -123,6 +123,8 @@ export async function leerContenedorVigentePorEnvio(
         status: String(c.status),
         numeroDtd: numeroDtdDeNotas(texto(c.notes)),
         ref: texto(c.ref),
+        notes: texto(c.notes),
+        containerNo: texto(c.container_no),
       },
     ]),
   );

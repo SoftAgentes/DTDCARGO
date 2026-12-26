@@ -419,6 +419,44 @@ describe("tasaVigenteEn · la misma elección que fx_rate_on", () => {
   });
 });
 
+describe("Costo de contenedor · rótulo visible", () => {
+  it("el resumen y las opciones muestran DDP/FCL, nunca DTD-CONSOL ni UUID", () => {
+    const uuid = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    render(
+      <BillDrawer
+        payable={buildPayable(CXP_VES, TODAY)}
+        supplier={proveedor("VES")}
+        cashAccounts={[{ id: "c1", code: "1.1.1", name: "Banco" }]}
+        costLinks={{
+          available: true,
+          containers: [
+            { id: "c64", ref: "DTD-CONSOL-0064", label: "DDP 64", status: "zarpado", containerType: null, shipments: [] },
+            { id: "c63", ref: uuid, label: "FCL 63", status: "zarpado", containerType: null, shipments: [] },
+          ],
+          links: {
+            [CXP_VES.id]: { consolidationId: "c64", shipmentId: null, costCategory: "freight" },
+          },
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    const section = screen.getByRole("region", { name: "Costo de contenedor" });
+    expect(section.textContent).toContain("DDP 64");
+    expect(section.textContent).not.toContain("DTD-CONSOL");
+    expect(section.textContent).not.toContain(uuid);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar" }));
+    const selector = screen.getByLabelText("Contenedor") as HTMLSelectElement;
+    expect([...selector.options].map((option) => option.textContent)).toEqual([
+      "Sin contenedor",
+      "DDP 64 · zarpado",
+      "FCL 63 · zarpado",
+    ]);
+    expect(selector.textContent).not.toContain("DTD-CONSOL");
+    expect(selector.textContent).not.toContain(uuid);
+  });
+});
+
 describe("Nueva CxP · la tasa que se anuncia es la que congelará el servidor", () => {
   function abrir(filas: TasaDelCatalogo[]) {
     render(

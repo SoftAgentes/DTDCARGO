@@ -1270,7 +1270,6 @@ function ListaDeContenedores({
                   >
                     <span>{c.naviera ?? "Sin naviera"}</span>
                     <span>ETA {c.eta ? formatFecha(c.eta) : "sin fecha"}</span>
-                    <span style={{ font: "500 11.5px/1.3 var(--f-mono)" }}>{c.ref}</span>
                   </span>
                 ) : (
                   <span style={{ font: "500 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>

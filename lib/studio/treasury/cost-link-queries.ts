@@ -9,14 +9,27 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import type { BillCostLink } from "./types";
 import type { CostCategoryKey } from "@/lib/studio/costing/types";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
+import type { ShipmentService } from "@/lib/studio/shipment-types";
+
+export type ContainerShipmentOption = {
+  id: string;
+  code: string | null;
+  shipment_service?: ShipmentService | null;
+  client_markbox?: string | null;
+  client_name?: string | null;
+};
 
 /** Un contenedor elegible y los embarques asignados a él. */
 export type ContainerOption = {
   id: string;
+  /** Identificador interno; la UI usa `label`. */
   ref: string;
+  /** Nombre visible: DDP NN, FCL NN o Contenedor NN. */
+  label: string;
   status: string;
   containerType: string | null;
-  shipments: { id: string; code: string | null }[];
+  shipments: ContainerShipmentOption[];
 };
 
 export type CostLinkData = {
@@ -40,7 +53,7 @@ export async function listCostLinkData(supabase: SupabaseClient): Promise<CostLi
   const [consRes, linksRes] = await Promise.all([
     supabase
       .from("consolidations")
-      .select("id, ref, status, container_type, created_at")
+      .select("id, ref, container_no, notes, status, container_type, created_at")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(CONTAINER_LIMIT),
@@ -67,18 +80,20 @@ export async function listCostLinkData(supabase: SupabaseClient): Promise<CostLi
   const cons = (consRes.data ?? []) as {
     id: string;
     ref: string;
+    container_no: string | null;
+    notes: string | null;
     status: string;
     container_type: string | null;
   }[];
 
-  const shipmentsBy = new Map<string, { id: string; code: string | null }[]>();
+  const shipmentsBy = new Map<string, ContainerShipmentOption[]>();
   if (cons.length > 0) {
     // Paginado y filtrado en JS: 300 ids no caben bien en un `.in()` de URL.
     const wanted = new Set(cons.map((c) => c.id));
     const { rows: items, complete } = await fetchAllPaged<Record<string, unknown>>((d, h) =>
       supabase
         .from("consolidation_items")
-        .select("id, consolidation_id, shipment_id, shipments(code)")
+        .select("id, consolidation_id, shipment_id, shipments(code, shipment_service, client_markbox, client_name)")
         .not("shipment_id", "is", null)
         .order("id", { ascending: true })
         .range(d, h),
@@ -87,12 +102,21 @@ export async function listCostLinkData(supabase: SupabaseClient): Promise<CostLi
     for (const it of (items.filter((r) => wanted.has(r.consolidation_id as string))) as unknown as {
       consolidation_id: string;
       shipment_id: string;
-      shipments: { code: string | null } | { code: string | null }[] | null;
+      shipments:
+        | Omit<ContainerShipmentOption, "id">
+        | Omit<ContainerShipmentOption, "id">[]
+        | null;
     }[]) {
       const ship = Array.isArray(it.shipments) ? it.shipments[0] : it.shipments;
       const list = shipmentsBy.get(it.consolidation_id) ?? [];
       if (!list.some((s) => s.id === it.shipment_id)) {
-        list.push({ id: it.shipment_id, code: ship?.code ?? null });
+        list.push({
+          id: it.shipment_id,
+          code: ship?.code ?? null,
+          shipment_service: ship?.shipment_service ?? null,
+          client_markbox: ship?.client_markbox ?? null,
+          client_name: ship?.client_name ?? null,
+        });
       }
       shipmentsBy.set(it.consolidation_id, list);
     }
@@ -116,13 +140,24 @@ export async function listCostLinkData(supabase: SupabaseClient): Promise<CostLi
 
   return {
     available,
-    containers: cons.map((c) => ({
-      id: c.id,
-      ref: c.ref,
-      status: c.status,
-      containerType: c.container_type,
-      shipments: (shipmentsBy.get(c.id) ?? []).sort((a, b) => (a.code ?? "").localeCompare(b.code ?? "")),
-    })),
+    containers: cons.map((c) => {
+      const shipments = (shipmentsBy.get(c.id) ?? [])
+        .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? ""));
+      return {
+        id: c.id,
+        ref: c.ref,
+        label: rotuloDeContenedor(c, shipments.flatMap((s) => s.shipment_service
+          ? [{
+              shipment_service: s.shipment_service,
+              client_markbox: s.client_markbox ?? null,
+              client_name: s.client_name ?? null,
+            }]
+          : [])),
+        status: c.status,
+        containerType: c.container_type,
+        shipments,
+      };
+    }),
     links,
   };
 }

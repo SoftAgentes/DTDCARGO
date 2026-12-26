@@ -68,7 +68,7 @@ export function ConsolidationDrawer({
       setError(r.error);
       return;
     }
-    toast.success(`Contenedor ${r.consolidationRef ?? ""} creado`);
+    toast.success("Contenedor creado");
     onClose();
     router.refresh();
   };
@@ -76,7 +76,7 @@ export function ConsolidationDrawer({
   return (
     <DrawerShell
       title="Nuevo contenedor"
-      subtitle="Consolidación LCL → FCL · DTD-CONSOL-NNNN"
+      subtitle="Consolidación LCL → FCL · define el tipo y la carga"
       onClose={onClose}
       pending={pending}
       width={560}

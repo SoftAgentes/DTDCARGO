@@ -58,6 +58,7 @@ import {
   type PylResultado,
   type ReciboRow,
   type ReportePagoRow,
+  rotuloContenedorReporte,
   rangoAnterior,
   sumarDias,
 } from "./types";
@@ -274,7 +275,7 @@ async function leerContenedores(supabase: SupabaseClient): Promise<ContenedorRow
   return leerCompleto<ContenedorRow>("Contenedores", (from, to) =>
     supabase
       .from("consolidations")
-      .select("id, ref, container_no, status, container_type, deleted_at")
+      .select("id, ref, container_no, notes, status, container_type, deleted_at")
       .is("deleted_at", null)
       .order("id", { ascending: true })
       .range(from, to),
@@ -295,7 +296,7 @@ async function leerEmbarques(supabase: SupabaseClient): Promise<EmbarqueRow[]> {
   return leerCompleto<EmbarqueRow>("Embarques", (from, to) =>
     supabase
       .from("shipments")
-      .select("id, code, client_markbox, client_name, volume_m3, created_at, deleted_at")
+      .select("id, code, client_markbox, client_name, shipment_service, volume_m3, created_at, deleted_at")
       .is("deleted_at", null)
       .order("id", { ascending: true })
       .range(from, to),
@@ -598,16 +599,29 @@ async function cargarAsientosDeDocumentos(
 
 function opcionesDe(
   contenedores: readonly ContenedorRow[],
+  items: readonly ItemRow[],
   embarques: readonly EmbarqueRow[],
   facturas: readonly FacturaRow[],
   clientesCatalogo: readonly ClienteRow[] = [],
 ): OpcionesReporte {
+  const embarquesPorId = new Map(embarques.map((s) => [s.id, s]));
   const contenedoresOpt = contenedores
     .filter((c) => c.deleted_at == null)
-    .map((c) => ({
-      value: c.id,
-      label: `${c.ref}${c.container_no ? ` · ${c.container_no}` : ""}`,
-    }))
+    .map((c) => {
+      const ids = new Set(
+        items
+          .filter((item) => item.consolidation_id === c.id && item.shipment_id)
+          .map((item) => item.shipment_id as string),
+      );
+      const filas = [...ids].flatMap((id) => {
+        const shipment = embarquesPorId.get(id);
+        return shipment ? [shipment] : [];
+      });
+      return {
+        value: c.id,
+        label: rotuloContenedorReporte(c, filas),
+      };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const clientes = new Map<string, string>();
@@ -691,7 +705,7 @@ export async function consultarPylContenedores(
   };
   return {
     resultado: calcularPylContenedores(input),
-    opciones: opcionesDe(contenedores, embarques, facturas, clientes),
+    opciones: opcionesDe(contenedores, items, embarques, facturas, clientes),
     enlacesContenedorDisponibles: cxpRes.disponibles && gastosRes.disponibles,
     enlacesGastosDisponibles: gastosRes.disponibles,
   };
@@ -803,7 +817,7 @@ export async function consultarAging(
   );
   return {
     resultado: calcularAging(input),
-    opciones: opcionesDe(datos.contenedores, datos.embarques, datos.facturas),
+    opciones: opcionesDe(datos.contenedores, datos.items, datos.embarques, datos.facturas),
   };
 }
 
@@ -847,7 +861,7 @@ export async function consultarSaldosPorCliente(
     leerClientes(supabase),
   ]);
   const { actual, anterior } = agingActualYAnterior(datos, filtros);
-  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas, clientes);
+  const base = opcionesDe(datos.contenedores, datos.items, datos.embarques, datos.facturas, clientes);
   return {
     resultado: calcularSaldosPorCliente({
       filtros,
@@ -873,7 +887,7 @@ export async function consultarSaldosPorProveedor(
     leerProveedoresReporte(supabase),
   ]);
   const { actual, anterior } = agingActualYAnterior(datos, filtros);
-  const base = opcionesDe(datos.contenedores, datos.embarques, datos.facturas);
+  const base = opcionesDe(datos.contenedores, datos.items, datos.embarques, datos.facturas);
   return {
     resultado: calcularSaldosPorProveedor({
       filtros,
@@ -1822,6 +1836,7 @@ async function leerDatosVentas(supabase: SupabaseClient): Promise<DatosVentas> {
 function opcionesVentasDe(datos: DatosVentas): OpcionesVentasReporte {
   const base = opcionesDe(
     datos.contenedores,
+    datos.items,
     datos.embarques,
     datos.facturas,
     datos.clientes,

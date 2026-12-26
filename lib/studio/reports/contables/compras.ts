@@ -38,9 +38,11 @@ import {
   etiquetaCategoria,
   hrefDocumento,
   rangoAnterior,
+  rotuloContenedorReporte,
   round2,
   variacion,
   type AsientoRow,
+  type ContenedorAgingMeta,
   type ContenedorRow,
   type EmbarqueRow,
   type ItemRow,
@@ -282,19 +284,19 @@ function resolverCuenta(
   return { key: "sin-cuenta", nombre: "Sin cuenta (sin clasificar)" };
 }
 
-type ContenedorIndice = Map<string, { id: string; ref: string; shipments: Map<string, number> }>;
+type ContenedorIndice = ReadonlyMap<string, ContenedorAgingMeta>;
 
 function contenedoresDeBill(
   b: Pick<CxpGastosRow, "shipment_id" | "consolidation_id">,
   indice: ContenedorIndice,
-): { id: string; ref: string; fraccion: number }[] {
+): { id: string; ref: string; label: string; fraccion: number }[] {
   if (b.shipment_id) {
     const lista = contenedoresDeEmbarqueAging(b.shipment_id, indice);
     if (lista.length > 0) return lista;
   }
   if (b.consolidation_id) {
     const meta = indice.get(b.consolidation_id);
-    if (meta) return [{ id: meta.id, ref: meta.ref, fraccion: 1 }];
+    if (meta) return [{ id: meta.id, ref: meta.ref, label: meta.label, fraccion: 1 }];
   }
   return [];
 }
@@ -302,10 +304,10 @@ function contenedoresDeBill(
 function contenedoresDeGasto(
   g: Pick<GastoGastosRow, "expense_consolidation_id" | "shipment_id">,
   indice: ContenedorIndice,
-): { id: string; ref: string; fraccion: number }[] {
+): { id: string; ref: string; label: string; fraccion: number }[] {
   if (g.expense_consolidation_id) {
     const meta = indice.get(g.expense_consolidation_id);
-    if (meta) return [{ id: meta.id, ref: meta.ref, fraccion: 1 }];
+    if (meta) return [{ id: meta.id, ref: meta.ref, label: meta.label, fraccion: 1 }];
   }
   if (g.shipment_id) return contenedoresDeEmbarqueAging(g.shipment_id, indice);
   return [];
@@ -488,7 +490,7 @@ function prepararContexto(input: ComprasInput): ContextoCompras {
     proveedoresPorId,
     proveedoresCnPorId,
     cuentasPorId,
-    indiceContenedores: construirIndiceContenedoresAging(input.contenedores ?? [], input.items ?? []),
+    indiceContenedores: construirIndiceContenedoresAging(input.contenedores ?? [], input.items ?? [], input.embarques ?? []),
     billsPorId,
     billsVivosPorId,
     billsConGasto,
@@ -1411,12 +1413,24 @@ export function opcionesDeCompras(input: ComprasInput): OpcionesCompras {
 
   if (haySinProducto) productos.set(CLAVE_SIN_PRODUCTO, ETIQUETA_SIN_PRODUCTO);
 
+  const embarquesPorId = new Map((input.embarques ?? []).map((s) => [s.id, s]));
   const contenedores = (input.contenedores ?? [])
     .filter((c) => c.deleted_at == null)
-    .map((c) => ({
-      value: c.id,
-      label: `${c.ref}${c.container_no ? ` · ${c.container_no}` : ""}`,
-    }))
+    .map((c) => {
+      const ids = new Set(
+        (input.items ?? [])
+          .filter((item) => item.consolidation_id === c.id && item.shipment_id)
+          .map((item) => item.shipment_id as string),
+      );
+      const filas = [...ids].flatMap((id) => {
+        const shipment = embarquesPorId.get(id);
+        return shipment ? [shipment] : [];
+      });
+      return {
+        value: c.id,
+        label: rotuloContenedorReporte(c, filas),
+      };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return {

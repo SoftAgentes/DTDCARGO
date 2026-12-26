@@ -156,7 +156,10 @@ export function PlContenedorDetalleView({
       <header>
         <span className="studio-eyebrow">P&amp;L por contenedor · Detalle</span>
         <h1 className="studio-display" style={{ margin: "var(--s-2) 0" }}>
-          {contenedor.ref}{contenedor.containerNo ? ` · ${contenedor.containerNo}` : ""}
+          {contenedor.label}
+          {contenedor.containerNo && !contenedor.label.includes(contenedor.containerNo)
+            ? ` · ${contenedor.containerNo}`
+            : ""}
         </h1>
         <p style={{ color: "var(--ink-soft)", margin: 0 }}>
           Estado: {contenedor.status || "—"} · {contenedor.containerType ?? "Tipo no indicado"} ·

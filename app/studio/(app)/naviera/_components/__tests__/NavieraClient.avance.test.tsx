@@ -58,7 +58,7 @@ function detalle(status: Consolidation["status"]): ConsolidationDetail {
     container_type: "40HC",
     container_no: null,
     status,
-    notes: null,
+    notes: "Carga X · contenedor DTD #64 · DDP",
     requested_by_operario_id: null,
     requested_at: null,
     authorized_by: null,
@@ -121,8 +121,8 @@ describe("NavieraClient · zarpe con sus envíos", () => {
     const { rerender } = render(vista("cerrado"));
 
     await user.click(screen.getByRole("button", { name: "Marcar zarpado" }));
-    const dialogo = screen.getByRole("dialog", { name: "Marcar zarpado · DTD-CONSOL-0101" });
-    expect(dialogo).toHaveTextContent("Los 2 envíos de DTD-CONSOL-0101 pasan a «Embarcado».");
+    const dialogo = screen.getByRole("dialog", { name: "Marcar zarpado · DDP 64" });
+    expect(dialogo).toHaveTextContent("Los 2 envíos de DDP 64 pasan a «Embarcado».");
     expect(mocks.change).not.toHaveBeenCalled();
     await user.click(within(dialogo).getByRole("button", { name: "Marcar zarpado" }));
 
@@ -146,8 +146,8 @@ describe("NavieraClient · zarpe con sus envíos", () => {
     mocks.change.mockResolvedValue({ error: "No tienes permiso para cambiar el estado de este contenedor." });
     render(vista("zarpado"));
     await user.click(screen.getByRole("button", { name: "Marcar arribado" }));
-    const dialogo = screen.getByRole("dialog", { name: "Marcar arribado · DTD-CONSOL-0101" });
-    expect(dialogo).toHaveTextContent("Los 2 envíos de DTD-CONSOL-0101 pasan a «En aduana».");
+    const dialogo = screen.getByRole("dialog", { name: "Marcar arribado · DDP 64" });
+    expect(dialogo).toHaveTextContent("Los 2 envíos de DDP 64 pasan a «En aduana».");
     await user.click(within(dialogo).getByRole("button", { name: "Marcar arribado" }));
     expect(mocks.change).toHaveBeenCalledWith("con-1", "arribado");
     expect(screen.getByRole("dialog")).toHaveTextContent("No tienes permiso para cambiar el estado de este contenedor.");

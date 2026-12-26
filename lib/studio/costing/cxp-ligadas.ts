@@ -17,6 +17,8 @@
 
 import { roundCbm } from "@/lib/shared/cbm";
 import { usdOrNull } from "@/lib/shared/fx";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
+import type { ShipmentService } from "@/lib/studio/shipment-types";
 import {
   COST_CATEGORY_KEYS,
   emptyCosts,
@@ -46,7 +48,10 @@ export type ConsolidationItemRow = {
 
 export type ConsolidationRow = {
   id: string;
+  /** Identificador interno; nunca se usa como rótulo visible. */
   ref: string;
+  container_no?: string | null;
+  notes?: string | null;
   status: string;
   container_type: string | null;
   deleted_at: string | null;
@@ -226,11 +231,17 @@ export type ContainerShipmentInput = {
   totalCost: number;
   /** Facturas o CxP sin tasa del embarque: su margen no se certifica. */
   sinTasa: number;
+  shipmentService?: ShipmentService | null;
+  clientMarkbox?: string | null;
+  clientName?: string | null;
 };
 
 export type ContainerMarginRow = {
   id: string;
+  /** Identificador interno, conservado solo para orden y trazabilidad de datos. */
   ref: string;
+  /** Nombre visible: DDP NN, FCL NN o Contenedor NN. */
+  label: string;
   status: string;
   containerType: string | null;
   shipments: number;
@@ -303,9 +314,20 @@ export function marginByContainer(
       cost = round2(cost);
       const margin = round2(revenue - cost);
       const marginPct = revenue > 0 ? (margin / revenue) * 100 : 0;
+      const filasRotulo = [...seen].flatMap((shipmentId) => {
+        const row = byShipment.get(shipmentId);
+        return row?.shipmentService
+          ? [{
+              shipment_service: row.shipmentService,
+              client_markbox: row.clientMarkbox ?? null,
+              client_name: row.clientName ?? null,
+            }]
+          : [];
+      });
       return {
         id: c.id,
         ref: c.ref,
+        label: rotuloDeContenedor(c, filasRotulo),
         status: c.status,
         containerType: c.container_type,
         shipments: seen.size,

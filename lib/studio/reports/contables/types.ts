@@ -26,6 +26,8 @@ import {
   type CostCategoryKey,
 } from "@/lib/studio/costing/types";
 import { ESTADOS_FACTURA_CON_SALDO } from "@/lib/studio/client-account";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
+import type { ShipmentService } from "@/lib/studio/shipment-types";
 
 // ── Filtros, fechas y moneda ───────────────────────────────────
 
@@ -368,8 +370,10 @@ export function hrefAsiento(
 
 export type ContenedorRow = {
   id: string;
+  /** Identificador interno; no se imprime en reportes. */
   ref: string;
   container_no?: string | null;
+  notes?: string | null;
   status?: string | null;
   container_type?: string | null;
   deleted_at?: string | null;
@@ -388,10 +392,30 @@ export type EmbarqueRow = {
   code: string;
   client_markbox?: string | null;
   client_name?: string | null;
+  shipment_service?: ShipmentService | null;
   created_at?: string | null;
   deleted_at?: string | null;
   volume_m3?: number | string | null;
 };
+
+/** Deriva el mismo nombre visible de Embarques sin exponer `ref` ni el UUID. */
+export function rotuloContenedorReporte(
+  contenedor: ContenedorRow,
+  embarques: readonly EmbarqueRow[],
+): string {
+  // Las filas antiguas de pruebas/clientes pueden no traer servicio. Si ninguno
+  // lo trae, las notas del cargador deciden; si hay servicios, se conservan
+  // todos los embarques para que la regla FCL/consolidado no pierda clientes.
+  const hayServicios = embarques.some((s) => s.shipment_service != null);
+  const filas = hayServicios
+    ? embarques.map((s) => ({
+        shipment_service: s.shipment_service ?? ("consolidado_lcl" as const),
+        client_markbox: s.client_markbox ?? null,
+        client_name: s.client_name ?? null,
+      }))
+    : [];
+  return rotuloDeContenedor(contenedor, filas);
+}
 
 export type FacturaLineaRow = {
   subtotal?: boolean;
@@ -658,7 +682,10 @@ export type EmbarqueContenedor = {
 
 export type ContenedorPyl = {
   id: string;
+  /** Identificador interno, conservado para orden y compatibilidad de datos. */
   ref: string;
+  /** Nombre visible en pantalla, CSV y PDF. */
+  label: string;
   containerNo: string | null;
   status: string;
   containerType: string | null;
@@ -746,6 +773,7 @@ export type PylInput = {
 
 type ContainerMeta = {
   container: ContenedorRow;
+  label: string;
   shipments: Map<
     string,
     {
@@ -925,7 +953,15 @@ function construirMetaContenedores(
       }
       entry.itemsCbm = entry.cbm;
     }
-    metas.set(c.id, { container: c, shipments, cbmTotalRepartible });
+    metas.set(c.id, {
+      container: c,
+      label: rotuloContenedorReporte(
+        c,
+        [...shipments.values()].map((entry) => entry.shipment),
+      ),
+      shipments,
+      cbmTotalRepartible,
+    });
   }
   return { lives, metas, embarquesVivos };
 }
@@ -1886,6 +1922,7 @@ export function calcularPylContenedores(input: PylInput): PylResultado {
     contenedoresOut.push({
       id,
       ref: meta.container.ref,
+      label: meta.label,
       containerNo: meta.container.container_no ?? null,
       status: meta.container.status ?? "",
       containerType: meta.container.container_type ?? null,
@@ -2060,6 +2097,15 @@ export type PagoAging = {
   origenHref: string;
 };
 
+export type ContenedorAging = {
+  id: string;
+  /** Identificador interno; no se muestra. */
+  ref: string;
+  /** Nombre visible del contenedor. */
+  label: string;
+  fraccion: number;
+};
+
 export type DocumentoAging = {
   lado: "cxc" | "cxp";
   id: string;
@@ -2082,7 +2128,7 @@ export type DocumentoAging = {
   /** Fracción del saldo atribuida al contenedor filtrado (1 si no hay filtro). */
   fraccionContenedor: number;
   /** Todos los contenedores vivos a los que pertenece la factura/CxP. */
-  contenedores: { id: string; ref: string; fraccion: number }[];
+  contenedores: ContenedorAging[];
   sinTasa: boolean;
   pagos: PagoAging[];
   asientoId: string | null;
@@ -2178,6 +2224,7 @@ function sumarTramo(
 export type ContenedorAgingMeta = {
   id: string;
   ref: string;
+  label: string;
   /** Fracción 0..1 que le corresponde de cada embarque (por CBM o apariciones). */
   shipments: Map<string, number>;
 };
@@ -2185,6 +2232,7 @@ export type ContenedorAgingMeta = {
 export function construirIndiceContenedoresAging(
   contenedores: readonly ContenedorRow[],
   items: readonly ItemRow[],
+  embarques: readonly EmbarqueRow[],
 ): Map<string, ContenedorAgingMeta> {
   const lives = contenedores.filter((c) => c.deleted_at == null);
   const liveIds = new Set(lives.map((c) => c.id));
@@ -2201,6 +2249,9 @@ export function construirIndiceContenedoresAging(
     );
     itemsPorEmbarque.set(sid, (itemsPorEmbarque.get(sid) ?? 0) + 1);
   }
+  const embarquesPorId = new Map(
+    embarques.filter((s) => s.deleted_at == null).map((s) => [s.id, s]),
+  );
   const out = new Map<string, ContenedorAgingMeta>();
   for (const c of lives) {
     const shipments = new Map<string, number>();
@@ -2224,7 +2275,16 @@ export function construirIndiceContenedoresAging(
             : 0;
       if (fraccion > 0) shipments.set(sid, fraccion);
     }
-    out.set(c.id, { id: c.id, ref: c.ref, shipments });
+    const filas = [...shipments.keys()].flatMap((shipmentId) => {
+      const shipment = embarquesPorId.get(shipmentId);
+      return shipment ? [shipment] : [];
+    });
+    out.set(c.id, {
+      id: c.id,
+      ref: c.ref,
+      label: rotuloContenedorReporte(c, filas),
+      shipments,
+    });
   }
   return out;
 }
@@ -2232,13 +2292,18 @@ export function construirIndiceContenedoresAging(
 export function contenedoresDeEmbarqueAging(
   shipmentId: string | null | undefined,
   indice: ReadonlyMap<string, ContenedorAgingMeta>,
-): { id: string; ref: string; fraccion: number }[] {
+): ContenedorAging[] {
   if (!shipmentId) return [];
-  const out: { id: string; ref: string; fraccion: number }[] = [];
+  const out: ContenedorAging[] = [];
   for (const meta of indice.values()) {
     const fraccion = meta.shipments.get(shipmentId) ?? 0;
     if (fraccion > 0) {
-      out.push({ id: meta.id, ref: meta.ref, fraccion: round2(fraccion * 10000) / 10000 });
+      out.push({
+        id: meta.id,
+        ref: meta.ref,
+        label: meta.label,
+        fraccion: round2(fraccion * 10000) / 10000,
+      });
     }
   }
   return out.sort((a, b) => a.ref.localeCompare(b.ref) || a.id.localeCompare(b.id));
@@ -2263,6 +2328,7 @@ function calcularAgingPeriodo(
   const indiceContenedores = construirIndiceContenedoresAging(
     input.contenedores,
     input.items,
+    input.embarques,
   );
   const recibosPorFactura = new Map<string, ReciboRow[]>();
   const recibosConReporte = new Set<string>(input.vinculosReporteRecibo ?? []);
@@ -2322,13 +2388,13 @@ function calcularAgingPeriodo(
     if (clienteFiltro && !compararCliente(f.client_markbox, clienteFiltro)) continue;
 
     const allocs = resolverEmbarquesDeFactura(f, embarquesVivos, embarquesPorCodigo);
-    const porContenedor = new Map<string, { id: string; ref: string; fraccion: number }>();
+    const porContenedor = new Map<string, ContenedorAging>();
     for (const a of allocs) {
       for (const c of contenedoresDeEmbarqueAging(a.shipment.id, indiceContenedores)) {
         const aporte = a.peso * c.fraccion;
         const prev = porContenedor.get(c.id);
         if (prev) prev.fraccion += aporte;
-        else porContenedor.set(c.id, { id: c.id, ref: c.ref, fraccion: aporte });
+        else porContenedor.set(c.id, { id: c.id, ref: c.ref, label: c.label, fraccion: aporte });
       }
     }
     const contenedoresFactura = [...porContenedor.values()]
@@ -2436,15 +2502,19 @@ function calcularAgingPeriodo(
     if (!emision || emision > corte) continue;
 
     const shipment = b.shipment_id ? embarquesVivos.get(b.shipment_id) : null;
-    let contenedoresCxp: { id: string; ref: string; fraccion: number }[] = [];
+    let contenedoresCxp: ContenedorAging[] = [];
     const contsEmbarque = contenedoresDeEmbarqueAging(b.shipment_id, indiceContenedores);
     if (contsEmbarque.length > 0) {
       contenedoresCxp = contsEmbarque;
     } else if (b.consolidation_id) {
-      const ref =
-        input.contenedores.find((c) => c.id === b.consolidation_id)?.ref ??
-        b.consolidation_id;
-      contenedoresCxp = [{ id: b.consolidation_id, ref, fraccion: 1 }];
+      const container = input.contenedores.find((c) => c.id === b.consolidation_id);
+      const meta = indiceContenedores.get(b.consolidation_id);
+      contenedoresCxp = [{
+        id: b.consolidation_id,
+        ref: container?.ref ?? b.consolidation_id,
+        label: meta?.label ?? "Contenedor sin número",
+        fraccion: 1,
+      }];
     }
     const fraccionContenedor = filtros.contenedor
       ? contenedoresCxp.find((c) => c.id === filtros.contenedor)?.fraccion ?? 0

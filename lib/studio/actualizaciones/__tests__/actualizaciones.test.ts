@@ -412,6 +412,10 @@ describe("archivos reales en docs/actualizaciones", () => {
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
+      fecha: "2026-12-26",
+      versiones: ["2026.12.26.1"],
+    });
+    expect(agrupadas[1]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
         "2026.12.23.17",
@@ -433,7 +437,7 @@ describe("archivos reales en docs/actualizaciones", () => {
         "2026.12.23.1",
       ],
     });
-    expect(agrupadas[1]).toMatchObject({
+    expect(agrupadas[2]).toMatchObject({
       fecha: "2026-12-22",
       versiones: [
         "2026.12.22.5",
@@ -1001,4 +1005,25 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 
+  it("registra 2026.12.26.1 de SDD-0759 sin alterar 2026-12-23", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-26");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toEqual(["2026.12.26.1"]);
+
+    const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
+    expect(v1).toBeDefined();
+    expect(v1!.fecha).toBe("2026-12-26");
+    expect(v1!.cambios).toHaveLength(1);
+    const [cambioRotulo] = v1!.cambios;
+    expect(cambioRotulo.titulo).toBe(
+      "El número de embarque identifica al contenedor en todo Studio",
+    );
+    expect(cambioRotulo.tipo).toBe("correccion");
+    expect(cambioRotulo.modulo).toBe("Operaciones");
+    expect(cambioRotulo.enlace).toBe("/studio/embarques");
+    expect(cambioRotulo.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/958");
+    expect(cambioRotulo.descripcion.trim().length).toBeGreaterThan(0);
+  });
 });

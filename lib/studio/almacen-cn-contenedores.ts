@@ -17,6 +17,7 @@ import {
   type ContenedorVista,
   type GrupoContenedor,
 } from "@/lib/studio/tracking-contenedores";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
 
 /**
  * Estados de contenedor que entran en «En camino»: solo `zarpado`. Los que se
@@ -38,6 +39,8 @@ export type ContenedorDeRecepcion = {
   status: string;
   numeroDtd: number | null;
   ref: string | null;
+  notes?: string | null;
+  containerNo?: string | null;
 };
 
 /** Dónde se ve una recepción: en la bodega, en «En camino» o en ninguna (ya llegó). */
@@ -97,9 +100,11 @@ export function lineaVigentePorEnvio(
   return new Map([...mejor].map(([sid, l]) => [sid, l.consolidationId]));
 }
 
-/** Nombre del contenedor para la etiqueta «En contenedor DTD #N, sin zarpar»: el número DTD o la ref. */
-export function nombreParaEtiqueta(c: Pick<ContenedorDeRecepcion, "numeroDtd" | "ref">): string {
-  return c.numeroDtd !== null ? `DTD #${c.numeroDtd}` : (c.ref ?? "—");
+/** Nombre del contenedor para la etiqueta de una recepción todavía sin zarpar. */
+export function nombreParaEtiqueta(
+  c: Pick<ContenedorDeRecepcion, "numeroDtd" | "notes" | "containerNo">,
+): string {
+  return rotuloDeContenedor(c);
 }
 
 /** Una recepción dentro del contenedor: sin nombre de importador. */
@@ -179,7 +184,7 @@ export function enCaminoOrdenados(
     .filter((c): c is ContenedorEnCamino => c !== null);
 }
 
-/** Lo que se muestra como nombre del contenedor: «DTD #64», o la referencia si no hay número. */
-export function rotuloDelContenedor(c: Pick<ContenedorEnCamino, "numeroDtd" | "nombre">): string {
-  return c.numeroDtd !== null ? `DTD #${c.numeroDtd}` : c.nombre;
+/** El mismo rótulo DDP/FCL/Contenedor calculado por Tracking. */
+export function rotuloDelContenedor(c: Pick<ContenedorEnCamino, "nombre">): string {
+  return c.nombre;
 }

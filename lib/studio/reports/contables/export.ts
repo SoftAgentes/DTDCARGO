@@ -121,7 +121,7 @@ function metaFiltros(
       : "Todos";
   const labelContenedor =
     filtros.contenedor
-      ? (opciones?.contenedores.find((c) => c.value === filtros.contenedor)?.label ?? filtros.contenedor)
+      ? (opciones?.contenedores.find((c) => c.value === filtros.contenedor)?.label ?? "Contenedor seleccionado")
       : "Todos";
   const out: { label: string; value: string }[] = [
     { label: "Período", value: `${filtros.desde} a ${filtros.hasta}` },
@@ -187,6 +187,13 @@ function porcentajeTxt(n: number): string {
   return `${String(Math.round(n * 100) / 100).replace(".", ",")} %`;
 }
 
+function textoContenedorPyl(contenedor: ContenedorPyl): string {
+  const iso = contenedor.containerNo?.trim();
+  return iso && !contenedor.label.includes(iso)
+    ? `${contenedor.label} · ${iso}`
+    : contenedor.label;
+}
+
 function documentoCsv(d: DocumentoPyl, filtros: FiltrosReporte): CsvValue[] {
   return [
     d.tipo,
@@ -237,7 +244,7 @@ export function buildPlContenedorCsv(
     "Costos sin tasa",
   ];
   const rows: CsvValue[][] = resultado.contenedores.map((c) => [
-    c.ref,
+    c.label,
     c.containerNo ?? "",
     c.status,
     c.embarques.length,
@@ -327,7 +334,7 @@ export function buildPlContenedorDetalleCsv(
     "Costos sin tasa",
   ];
   const resumen: CsvValue[][] = [[
-    contenedor.ref,
+    contenedor.label,
     contenedor.containerNo ?? "",
     contenedor.status,
     contenedor.embarques.length,
@@ -357,7 +364,7 @@ export function buildPlContenedorDetalleCsv(
     "Origen",
   ];
   const lineas = [
-    ...csvMeta(`P&L por contenedor · ${contenedor.ref}`, f, opciones, { grupo: contenedor.ref }),
+    ...csvMeta(`P&L por contenedor · ${contenedor.label}`, f, opciones, { grupo: contenedor.label }),
     csvLinea(["Período anterior", `${resultado.rangoAnterior.desde} a ${resultado.rangoAnterior.hasta}`]),
     "",
     csvLinea(["RESUMEN DEL CONTENEDOR"]),
@@ -389,7 +396,7 @@ export function buildPlContenedorDetalleCsv(
     ),
   ];
   return {
-    filename: reportFilename(`pyl-contenedor-${contenedor.ref}`, hoy),
+    filename: reportFilename(`pyl-contenedor-${contenedor.label}`, hoy),
     content: lineas.join("\r\n"),
   };
 }
@@ -509,7 +516,7 @@ export function buildAgingDetalleCsv(
     Math.round(d.fraccionContenedor * 10000) / 100,
     d.saldoOriginal,
     montoCsv(d.saldoUsd, f),
-    d.contenedores.map((c) => `${c.ref} (${Math.round(c.fraccion * 10000) / 100} %)`).join("; "),
+    d.contenedores.map((c) => `${c.label} (${Math.round(c.fraccion * 10000) / 100} %)`).join("; "),
     d.sinTasa ? "Sí" : "No",
     d.pagos
       .map((p) => `${p.codigo} ${p.fecha} ${p.montoOriginal} ${p.moneda}`)
@@ -548,7 +555,7 @@ function seccionContenedores(resultado: PylResultado, titulo = "Resumen por cont
       { label: "Margen", width: 0.7, align: "right" },
     ],
     filas: resultado.contenedores.map((c) => [
-      `${c.ref}${c.containerNo ? ` · ${c.containerNo}` : ""}`,
+      textoContenedorPyl(c),
       String(c.embarques.length),
       valorUsd(c.ingresosUsd, f),
       valorUsd(c.costosUsd, f),
@@ -683,7 +690,7 @@ export function buildPlContenedorDetallePdf(
         { label: "Margen", width: 0.7, align: "right" },
       ],
       filas: [[
-        `${contenedor.ref}${contenedor.containerNo ? ` · ${contenedor.containerNo}` : ""}`,
+        textoContenedorPyl(contenedor),
         String(contenedor.embarques.length),
         valorUsd(contenedor.ingresosUsd, f),
         valorUsd(contenedor.costosUsd, f),
@@ -695,11 +702,11 @@ export function buildPlContenedorDetallePdf(
     seccionDocumentosPyl("Costos (sin doble conteo)", contenedor.costos, f),
   ];
   return {
-    titulo: `P&L por contenedor · ${contenedor.ref}`,
+    titulo: `P&L por contenedor · ${contenedor.label}`,
     subtitulo: `${contenedor.containerNo ?? "Sin número físico"} · ${contenedor.status} · ${f.moneda}`,
     generadoEl,
     filtros: [
-      ...metaFiltros(f, opciones, { grupo: contenedor.ref }),
+      ...metaFiltros(f, opciones, { grupo: contenedor.label }),
       { label: "Período anterior", value: `${resultado.rangoAnterior.desde} a ${resultado.rangoAnterior.hasta}` },
     ],
     avisos: resultado.advertencias,
@@ -780,7 +787,7 @@ export function buildAgingPdf(
               ? ` (de ${d.monedaOriginal} ${d.saldoOriginalDocumento.toFixed(2)} · ${Math.round(d.fraccionContenedor * 10000) / 100} %)`
               : ""
           }`,
-          d.contenedores.map((c) => c.ref).join("; ") || "—",
+          d.contenedores.map((c) => c.label).join("; ") || "—",
           valorUsd(d.saldoUsd, f),
           d.pagos.length
             ? d.pagos.map((p) => `${p.codigo} ${p.fecha}`).join("; ")

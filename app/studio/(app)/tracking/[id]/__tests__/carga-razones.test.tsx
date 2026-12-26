@@ -13,7 +13,7 @@ const lugares={shipment:{cbm:2,weightKg:3},receipt:{boxes:4},consolidationItem:n
 const corregir={outcome:'preview',before:lugares,after:lugares,blockers:{},warnings:{}};
 const partir={outcome:'preview',parts:{original:{boxes:3,cbm:1,weightKg:2},nueva:{code:'ENV-001234-B',clientMarkbox:'DTD-001234',boxes:1,cbm:1,weightKg:1},boxCodes:['CAJA-00001234']},blockers:{},warnings:{}};
 function montar(permiso=true) {
-  return render(<CargaDelEmbarque shipmentId="id-fixture" shipmentCode="ENV-001234" carga={{enContenedor:true,cajas:4,cbm:2,pesoKg:3,contenedor:{containerNo:'CONT-001234'}} as never} cbmEmbarque={2} pesoEmbarque={3} grupo={undefined} puedeEditarGrupo={false} puedeCorregir={permiso} puedePartir={permiso} puedeVerNombres={permiso}/>);
+  return render(<CargaDelEmbarque shipmentId="id-fixture" shipmentCode="ENV-001234" carga={{enContenedor:true,cajas:4,cbm:2,pesoKg:3,contenedor:{containerNo:'CONT-001234',ref:'DTD-CONSOL-0004',nombre:'DDP 64'}} as never} cbmEmbarque={2} pesoEmbarque={3} grupo={undefined} puedeEditarGrupo={false} puedeCorregir={permiso} puedePartir={permiso} puedeVerNombres={permiso}/>);
 }
 function abrir(mode:'corregir'|'partir') {fireEvent.click(screen.getByRole('button',{name:mode==='corregir'?'Corregir medidas':'Partir embarque'}));return within(screen.getByRole('dialog'));}
 function escribir(id:string,value:string){const e=document.getElementById(id)!;fireEvent.change(e,{target:{value}});fireEvent.blur(e);}
@@ -33,6 +33,9 @@ beforeEach(()=>{vi.clearAllMocks();actions.previewCorrect.mockResolvedValue({ok:
 afterEach(()=>{expect(actions.correct).not.toHaveBeenCalled();expect(actions.split).not.toHaveBeenCalled();cleanup();});
 
 describe('Carga · razones efectivas de acciones',()=>{
+  it('identifica el contenedor por su número de embarque, no por la consolidación interna',()=>{
+    montar();expect(screen.getByText(/En el contenedor DDP 64/)).toBeInTheDocument();expect(document.body.textContent).not.toContain('DTD-CONSOL');
+  });
   it('expone requisitos visibles sin foco del disabled y no cambia cero por ausencia',()=>{
     montar();const d=abrir('partir');const review=d.getByRole('button',{name:'Revisar las dos partes'});
     expect(review).toBeDisabled();const note=descripcion(review);

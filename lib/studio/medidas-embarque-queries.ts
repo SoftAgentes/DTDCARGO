@@ -7,13 +7,14 @@
  * tolerancia: sin la migr 0563 la columna no existe y la ficha no lo muestra.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
 
 export type CargaDelEmbarque = {
   /** Tiene línea vigente en un contenedor vivo. */
   enContenedor: boolean;
   /** No se pudo leer: quien guarda trata el embarque como si estuviera en un contenedor. */
   lecturaFallida?: boolean;
-  contenedor: { ref: string | null; containerNo: string | null; status: string | null } | null;
+  contenedor: { ref: string | null; containerNo: string | null; status: string | null; nombre: string } | null;
   cajas: number | null;
   cbm: number | null;
   pesoKg: number | null;
@@ -42,7 +43,7 @@ export async function leerCargaDelEmbarque(
   const ids = [...new Set(items.map((i) => String(i.consolidation_id)))];
   const { data: cons, error: consError } = await supabase
     .from("consolidations")
-    .select("id, ref, container_no, status")
+    .select("id, ref, container_no, status, notes")
     .in("id", ids)
     .is("deleted_at", null);
   if (consError) return { ...vacio, lecturaFallida: true };
@@ -56,6 +57,10 @@ export async function leerCargaDelEmbarque(
       ref: typeof c.ref === "string" ? c.ref : null,
       containerNo: typeof c.container_no === "string" ? c.container_no : null,
       status: typeof c.status === "string" ? c.status : null,
+      nombre: rotuloDeContenedor({
+        container_no: typeof c.container_no === "string" ? c.container_no : null,
+        notes: typeof c.notes === "string" ? c.notes : null,
+      }),
     },
     cajas: num(vigente.pieces),
     cbm: num(vigente.cbm),

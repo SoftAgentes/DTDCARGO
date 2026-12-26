@@ -236,7 +236,7 @@ describe("armar el contenedor", () => {
       AHORA,
     )!;
     expect(v).toMatchObject({
-      nombre: "DTD-CONSOL-0064",
+      nombre: "Contenedor DTDU6400183",
       grupo: "mar",
       estadoLabel: "Zarpado",
       statusEnvio: "in_transit",
@@ -310,7 +310,7 @@ describe("armar el contenedor", () => {
     expect(fcl.nombre).toBe("FCL 65");
   });
 
-  it("sin número DTD conserva la referencia o el ISO, como antes", () => {
+  it("sin número DTD usa el ISO y nunca expone la referencia interna", () => {
     const v = armarContenedor(
       contenedor({ ref: "DTD-CONSOL-0003" }),
       [],
@@ -319,7 +319,7 @@ describe("armar el contenedor", () => {
       null,
       AHORA,
     )!;
-    expect(v.nombre).toBe("DTD-CONSOL-0003");
+    expect(v.nombre).toBe("Contenedor DTDU6400183");
     expect(
       armarContenedor(
         contenedor({ ref: "DTD-CONSOL-0003", container_no: "DTDU6400183" }),
@@ -329,7 +329,7 @@ describe("armar el contenedor", () => {
         null,
         AHORA,
       )!.nombre,
-    ).toBe("DTD-CONSOL-0003");
+    ).toBe("Contenedor DTDU6400183");
   });
 
   it("sin itinerario no hay ETA ni días; tipo desconocido no tiene capacidad", () => {
@@ -342,14 +342,14 @@ describe("armar el contenedor", () => {
       AHORA,
     )!;
     expect(v).toMatchObject({
-      nombre: "DTDU6400183",
+      nombre: "Contenedor DTDU6400183",
       eta: null,
       etaFuente: null,
       diasRestantes: null,
       capCbm: null,
     });
     expect(armarContenedor(contenedor({ ref: null, container_no: null }), [], envios([]), null, null, AHORA)!.nombre)
-      .toBe("Contenedor sin referencia");
+      .toBe("Contenedor sin número");
   });
 
   it("una solicitud no se arma", () => {
@@ -359,15 +359,15 @@ describe("armar el contenedor", () => {
 
 describe("etiqueta corta del mapa", () => {
   it("toma el número DTD del rótulo FCL, DDP o Contenedor", () => {
-    expect(etiquetaCortaDelMapa({ nombre: "FCL 65", ref: "DTD-CONSOL-0003" })).toBe("65");
-    expect(etiquetaCortaDelMapa({ nombre: "DDP 64", ref: "DTD-CONSOL-0064" })).toBe("64");
-    expect(etiquetaCortaDelMapa({ nombre: "Contenedor 70", ref: null })).toBe("70");
+    expect(etiquetaCortaDelMapa({ nombre: "FCL 65" })).toBe("65");
+    expect(etiquetaCortaDelMapa({ nombre: "DDP 64" })).toBe("64");
+    expect(etiquetaCortaDelMapa({ nombre: "Contenedor 70" })).toBe("70");
   });
 
-  it("sin número DTD usa el final de la referencia o las primeras letras", () => {
-    expect(etiquetaCortaDelMapa({ nombre: "DTD-CONSOL-0066", ref: "DTD-CONSOL-0066" })).toBe("66");
-    expect(etiquetaCortaDelMapa({ nombre: "DTD-CONSOL-0003", ref: "DTD-CONSOL-0003" })).toBe("3");
-    expect(etiquetaCortaDelMapa({ nombre: "SinReferencia", ref: null })).toBe("SinRefer");
+  it("sin número DTD usa el ISO o un rótulo genérico, nunca la referencia interna", () => {
+    expect(etiquetaCortaDelMapa({ nombre: "Contenedor TLLU7792550" })).toBe("TLLU7792");
+    expect(etiquetaCortaDelMapa({ nombre: "Contenedor sin número" })).toBe("—");
+    expect(etiquetaCortaDelMapa({ nombre: "SinReferencia" })).toBe("SinRefer");
   });
 });
 

@@ -37,7 +37,7 @@ export function CoberturaContenedor({ datos, puedeEmbarques }: { datos: Consulta
         { key: "cobertura", label: "Cobertura", type: "text" }, { key: "documentos", label: "Documentos", type: "text" }, { key: "siguiente", label: "Siguiente paso", type: "text" }],
         rows: filas.map((f) => ({ id: f.shipmentId, embarque: f.shipmentCode, marca: f.markbox, cliente: f.client,
           origen: ORIGEN_LABEL[f.origen], tipoMarca: MARCAS[f.marca], cobertura: COBERTURA_LABEL[f.cobertura], documentos: f.documentos.map((d) => `${d.code} (${d.status})`).join("; "), siguiente: siguientePasoCobertura(f) })) },
-      filtros: [{ label: "Contenedor", value: `${datos.seleccionado?.container_no ?? ""} · ${datos.seleccionado?.ref ?? ""} · ${datos.seleccionado?.id ?? ""}` },
+      filtros: [{ label: "Contenedor", value: `${datos.seleccionado?.nombre ?? ""}${datos.seleccionado?.container_no ? ` · ${datos.seleccionado.container_no}` : ""}` },
         ...Object.entries(filtros).map(([label, value]) => ({ label, value: value || "Todos" }))],
       criterios: [{ label: "Unidad", value: "Una fila por embarque" }, { label: "Período efectivo", value: "Estado actual al extraer; no es un corte histórico reproducible" },
         { label: "Padrón", value: padron ? "Aportado manualmente por quien consulta; cotejo local sin certificación documental" : "No disponible; origen sin cotejar" },
@@ -55,7 +55,7 @@ export function CoberturaContenedor({ datos, puedeEmbarques }: { datos: Consulta
       <label style={{ display: "grid", gap: "var(--s-1)", flex: "1 1 16rem" }}>Contenedor
         <select className="studio-input" name="contenedor" defaultValue={datos.seleccionado?.id ?? ""} required>
           <option value="">Selecciona un contenedor</option>
-          {datos.contenedores.map((c) => <option key={c.id} value={c.id}>{c.container_no ?? "Sin número físico"} · {c.ref} · {c.id}</option>)}
+          {datos.contenedores.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.container_no ? ` · ${c.container_no}` : ""}</option>)}
         </select>
       </label><button type="submit" className="studio-btn studio-btn-primary">Consultar contenedor</button>
     </form>
