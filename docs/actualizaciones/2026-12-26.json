@@ -11,7 +11,7 @@
           "tipo": "correccion",
           "modulo": "Operaciones",
           "enlace": "/studio/embarques",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/958"
         }
       ]
     }

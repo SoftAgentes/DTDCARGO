@@ -14,7 +14,7 @@ Rescatar la propuesta local de rótulo unificado de contenedor del checkout `rot
 - [x] SDD obtenida con `node scripts/next-number.mjs`: `0759` (salida: `1277 refs + worktrees; spec siguiente: 0759; migración siguiente: 0606`). Spec y handoff renombrados a `0759-rotulo-contenedor-unificado`.
 - [x] Versión diaria libre: `2026.12.26.1` en `docs/actualizaciones/2026-12-26.json`; registro actualizado en `lib/studio/actualizaciones/registro.ts` y pruebas de actualizaciones ajustadas sin colisión con `2026.12.23.1..17`.
 - [x] Deltas funcionales portados sobre main actual; no se copiaron versiones viejas de archivos completos.
-- [x] 6 MIXTO resueltos conservando lo de main (`lib/studio/reports/contables/types.ts`, `queries.ts`, `export.ts`, `docs/specs/README.md`, `docs/actualizaciones/...`, `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`; la versión diaria original `2026-12-23.json` se reemplazó por `2026-12-26.json`).
+- [x] 6 MIXTO resueltos conservando lo de main (`lib/studio/reports/contables/types.ts`, `queries.ts`, `export.ts`, `docs/specs/README.md`, `docs/actualizaciones/...`, `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`); `docs/actualizaciones/2026-12-23.json` no fue reemplazado y sigue intacto en main, y la versión nueva vive en `docs/actualizaciones/2026-12-26.json`.
 - [x] Intactos: referencias internas, UUID, permisos, lógica contable, esquema, datos, montos e identificadores; solo se conserva `ref`/`id` para lógica, filtros y relaciones.
 - [x] Sin push, sin PR, sin merge, sin publicación, sin producción, sin Sentry, sin borrar worktrees.
 

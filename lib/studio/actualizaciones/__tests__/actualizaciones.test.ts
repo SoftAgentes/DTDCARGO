@@ -1023,7 +1023,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioRotulo.tipo).toBe("correccion");
     expect(cambioRotulo.modulo).toBe("Operaciones");
     expect(cambioRotulo.enlace).toBe("/studio/embarques");
-    expect(cambioRotulo.pr).toBeNull();
+    expect(cambioRotulo.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/958");
     expect(cambioRotulo.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
