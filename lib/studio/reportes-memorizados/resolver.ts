@@ -10,7 +10,7 @@
 import { rutaInternaSegura } from "@/lib/studio/busqueda/contrato-catalogo";
 import { resolverPeriodo } from "./periodo";
 import { puedeVerMemoria } from "./permisos";
-import type { ActorMemoria, MemoriaReporte } from "./tipos";
+import type { AccesoMemoria, ActorMemoria, MemoriaReporte } from "./tipos";
 
 const PARAMETROS_SISTEMA = new Set(["desde", "hasta", "orden", "columnas", "agrupacion", "moneda", "comparacion"]);
 
@@ -62,8 +62,12 @@ export function etiquetaPeriodoVigente(memoria: MemoriaReporte, hoy: string): st
 export { puedeVerMemoria } from "./permisos";
 
 /** Filtra y ordena para la UI: solo memorizados visibles y no eliminados. */
-export function memoriasVisibles(estado: { memorias: readonly MemoriaReporte[] }, actor: ActorMemoria): MemoriaReporte[] {
+export function memoriasVisibles(
+  estado: { memorias: readonly MemoriaReporte[] },
+  actor: ActorMemoria,
+  accesos?: readonly AccesoMemoria[],
+): MemoriaReporte[] {
   return estado.memorias
-    .filter((m) => puedeVerMemoria(m, actor))
+    .filter((m) => puedeVerMemoria(m, actor, accesos))
     .sort((a, b) => (a.actualizadoEn < b.actualizadoEn ? 1 : a.actualizadoEn > b.actualizadoEn ? -1 : a.nombre.localeCompare(b.nombre, "es")));
 }

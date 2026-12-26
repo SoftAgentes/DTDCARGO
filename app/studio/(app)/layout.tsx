@@ -39,6 +39,7 @@ import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
 import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
 import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
+import { cargarMemoriasAction } from "./reportes-memorizados/actions";
 import {
   actorDe,
   construirIndice,
@@ -203,6 +204,8 @@ export default async function StudioAppLayout({
     indiceBase: construirIndice(contextoBusqueda),
     facetasPermitidas: facetasPermitidasPara(contextoBusqueda),
     actor: actorDe(contextoBusqueda),
+    // SDD-0762: el grupo Memorizados se carga del servidor al abrir el buscador.
+    cargarMemorias: cargarMemoriasAction,
   };
 
   return (

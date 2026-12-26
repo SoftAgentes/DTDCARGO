@@ -6,9 +6,10 @@
  * configuración; al leerlo se sanea y se descartan campos desconocidos, de modo
  * que cifras o filas antiguas nunca pueden quedar guardadas como vigentes.
  *
- * Persistencia local por tenant vía `localStorage` mientras no exista la tabla
- * del servidor (fuera de alcance: sin migración en esta tarea). La misma
- * interfaz `AlmacenMemorias` queda lista para inyectar un almacén del servidor.
+ * SDD-0762: la persistencia de producción es el almacén del servidor
+ * (`almacen-servidor.ts` + migración 0606). `crearAlmacenLocal` queda como
+ * adaptador local legado mientras la UI se conecta a las acciones del servidor
+ * (pendiente de wiring); no es la fuente de verdad multi-dispositivo.
  */
 
 import { rutaInternaSegura } from "@/lib/studio/busqueda/contrato-catalogo";
@@ -18,6 +19,7 @@ import {
   ESTADO_MEMORIAS_VACIO,
   MONEDAS_REPORTE,
   PRESETS_PERIODO,
+  type AccesoMemoria,
   type ActorMemoria,
   type CambioMemoria,
   type CarpetaMemorias,
@@ -68,6 +70,20 @@ export function etiquetaPeriodo(periodo: PeriodoMemoria): string {
 }
 
 /** Sanea filtros: solo claves y valores de texto; descarta claves peligrosas. */
+/** Claves que nunca pueden guardarse en filtros: cifras o resultados calculados. */
+export const CLAVES_FILTRO_PROHIBIDAS: ReadonlySet<string> = new Set([
+  "cifras",
+  "filas",
+  "resultados",
+  "totales",
+  "valores",
+  "datos",
+  "montos",
+  "importes",
+  "favorito",
+  "favoritos",
+]);
+
 export function sanearFiltros(valor: unknown): Record<string, string | string[]> | null {
   if (valor === undefined || valor === null) return {};
   if (typeof valor !== "object" || Array.isArray(valor)) return null;
@@ -77,6 +93,7 @@ export function sanearFiltros(valor: unknown): Record<string, string | string[]>
     if (n >= 100) break;
     if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(clave)) continue;
     if (clave === "__proto__" || clave === "constructor" || clave === "prototype") continue;
+    if (CLAVES_FILTRO_PROHIBIDAS.has(clave.toLowerCase())) continue;
     if (typeof v === "string") {
       salida[clave] = v.slice(0, 500);
       n += 1;
@@ -133,11 +150,24 @@ interface ConfigValidada {
   visibilidad: VisibilidadMemoria;
 }
 
+interface OpcionesValidacionEntrada {
+  /** Dueño de las carpetas válidas (el propietario de la memoria al editar). */
+  duenoCarpetaId?: string;
+  /**
+   * Carpeta que se conserva tal cual la del propietario: al editar como
+   * beneficiario con permiso `editar`, no se exige tener la carpeta en el
+   * estado visible del actor.
+   */
+  conservarCarpetaId?: string | null;
+}
+
 function validarEntrada(
   entrada: EntradaMemoria,
   estado: EstadoMemorias,
   actor: ActorMemoria,
+  opciones: OpcionesValidacionEntrada = {},
 ): { ok: true; config: ConfigValidada } | { ok: false; error: string } {
+  const duenoCarpetaId = opciones.duenoCarpetaId ?? actor.usuarioId;
   if (!actor.usuarioId || !actor.tenantId) return { ok: false, error: "Sesión sin usuario o tenant." };
   if (!actor.puedeVerReportes) return { ok: false, error: "No tienes permiso para guardar reportes." };
   if (!actor.puedeEditar) return { ok: false, error: "No tienes permiso para crear o editar reportes memorizados." };
@@ -167,9 +197,15 @@ function validarEntrada(
   if (!esVisibilidad(visibilidad)) return { ok: false, error: "La visibilidad no es válida." };
   const carpetaId = entrada.carpetaId ?? null;
   if (carpetaId) {
-    const carpeta = estado.carpetas.find((c) => c.id === carpetaId);
-    if (!carpeta || carpeta.tenantId !== actor.tenantId || carpeta.propietarioId !== actor.usuarioId) {
-      return { ok: false, error: "La carpeta no existe o no es tuya." };
+    const conservada =
+      opciones.conservarCarpetaId !== undefined &&
+      opciones.conservarCarpetaId !== null &&
+      carpetaId === opciones.conservarCarpetaId;
+    if (!conservada) {
+      const carpeta = estado.carpetas.find((c) => c.id === carpetaId);
+      if (!carpeta || carpeta.tenantId !== actor.tenantId || carpeta.propietarioId !== duenoCarpetaId) {
+        return { ok: false, error: "La carpeta no existe o no es tuya." };
+      }
     }
   }
   return {
@@ -214,6 +250,7 @@ export function crearMemoria(
   const memoria: MemoriaReporte = {
     id: nuevoId("mem", opciones.id),
     ...v.config,
+    soloDestinatarios: false,
     propietarioId: actor.usuarioId,
     tenantId: actor.tenantId,
     autor,
@@ -241,10 +278,23 @@ export function editarMemoria(
   cambios: CambiosMemoria,
   actor: ActorMemoria,
   opciones: OpcionesMutacion = {},
+  accesos?: readonly AccesoMemoria[],
 ): ResultadoMemoria {
   const actual = estado.memorias.find((m) => m.id === id);
   if (!actual) return { ok: false, error: "El reporte memorizado no existe." };
-  if (!puedeEditarMemoria(actual, actor)) return { ok: false, error: "No tienes permiso para editar este reporte memorizado." };
+  if (!puedeEditarMemoria(actual, actor, accesos)) return { ok: false, error: "No tienes permiso para editar este reporte memorizado." };
+  const esPropietario = actor.usuarioId === actual.propietarioId;
+  // SDD-0762: un beneficiario con permiso `editar` puede modificar el contenido
+  // de la vista (incluida la carpeta original del dueño si no la cambia), pero
+  // la carpeta y la visibilidad siguen siendo del propietario.
+  if (!esPropietario) {
+    if (cambios.carpetaId !== undefined && cambios.carpetaId !== actual.carpetaId) {
+      return { ok: false, error: "Solo el propietario puede cambiar la carpeta de este reporte memorizado." };
+    }
+    if (cambios.visibilidad !== undefined && cambios.visibilidad !== actual.visibilidad) {
+      return { ok: false, error: "Solo el propietario puede cambiar la visibilidad de este reporte memorizado." };
+    }
+  }
   const propuesta: EntradaMemoria = {
     nombre: cambios.nombre ?? actual.nombre,
     reporteId: cambios.reporteId ?? actual.reporteId,
@@ -256,10 +306,13 @@ export function editarMemoria(
     agrupacion: cambios.agrupacion === undefined ? actual.agrupacion : cambios.agrupacion,
     moneda: cambios.moneda ?? actual.moneda,
     comparacion: cambios.comparacion ?? actual.comparacion,
-    carpetaId: cambios.carpetaId === undefined ? actual.carpetaId : cambios.carpetaId,
-    visibilidad: cambios.visibilidad ?? actual.visibilidad,
+    carpetaId: esPropietario ? (cambios.carpetaId === undefined ? actual.carpetaId : cambios.carpetaId) : actual.carpetaId,
+    visibilidad: esPropietario ? (cambios.visibilidad ?? actual.visibilidad) : actual.visibilidad,
   };
-  const v = validarEntrada(propuesta, estado, actor);
+  const v = validarEntrada(propuesta, estado, actor, {
+    duenoCarpetaId: actual.propietarioId,
+    conservarCarpetaId: esPropietario ? undefined : actual.carpetaId,
+  });
   if (!v.ok) return v;
 
   const camposCambiados: string[] = [];
@@ -293,9 +346,12 @@ export function editarMemoria(
         ? `Visibilidad: ${actual.visibilidad} → ${v.config.visibilidad}`
         : `Cambios: ${camposCambiados.join(", ")}`,
   };
+  const soloDestinatarios =
+    v.config.visibilidad === "compartida" ? actual.soloDestinatarios === true : false;
   const memoria: MemoriaReporte = {
     ...actual,
     ...v.config,
+    soloDestinatarios,
     actualizadoEn: fecha,
     historial: [...actual.historial, entradaHistorial],
   };
@@ -312,10 +368,11 @@ export function renombrarMemoria(
   nombre: string,
   actor: ActorMemoria,
   opciones: OpcionesMutacion = {},
+  accesos?: readonly AccesoMemoria[],
 ): ResultadoMemoria {
   const actual = estado.memorias.find((m) => m.id === id);
   if (!actual) return { ok: false, error: "El reporte memorizado no existe." };
-  if (!puedeEditarMemoria(actual, actor)) return { ok: false, error: "No tienes permiso para renombrar este reporte memorizado." };
+  if (!puedeEditarMemoria(actual, actor, accesos)) return { ok: false, error: "No tienes permiso para renombrar este reporte memorizado." };
   const limpio = typeof nombre === "string" ? nombre.trim() : "";
   if (!limpio) return { ok: false, error: "El nombre es obligatorio." };
   if (limpio.length > 120) return { ok: false, error: "El nombre no puede superar 120 caracteres." };
@@ -343,10 +400,11 @@ export function duplicarMemoria(
   id: string,
   actor: ActorMemoria,
   opciones: OpcionesMutacion = {},
+  accesos?: readonly AccesoMemoria[],
 ): ResultadoMemoria {
   const original = estado.memorias.find((m) => m.id === id);
   if (!original) return { ok: false, error: "El reporte memorizado no existe." };
-  if (!puedeDuplicarMemoria(original, actor)) return { ok: false, error: "No tienes permiso para duplicar este reporte memorizado." };
+  if (!puedeDuplicarMemoria(original, actor, accesos)) return { ok: false, error: "No tienes permiso para duplicar este reporte memorizado." };
   if (!actor.puedeVerReportes || !actor.puedeEditar) return { ok: false, error: "No tienes permiso para guardar reportes." };
   const fecha = ahoraIso(opciones.ahora);
   const autor = autorDe(actor);
@@ -356,6 +414,7 @@ export function duplicarMemoria(
     nombre: `${original.nombre} (copia)`.slice(0, 120),
     carpetaId: null,
     visibilidad: "personal",
+    soloDestinatarios: false,
     propietarioId: actor.usuarioId,
     tenantId: actor.tenantId,
     autor,
@@ -377,10 +436,11 @@ export function eliminarMemoria(
   id: string,
   actor: ActorMemoria,
   opciones: OpcionesMutacion = {},
+  accesos?: readonly AccesoMemoria[],
 ): ResultadoEstado {
   const actual = estado.memorias.find((m) => m.id === id);
   if (!actual) return { ok: false, error: "El reporte memorizado no existe." };
-  if (!puedeEliminarMemoria(actual, actor)) return { ok: false, error: "No tienes permiso para eliminar este reporte memorizado." };
+  if (!puedeEliminarMemoria(actual, actor, accesos)) return { ok: false, error: "No tienes permiso para eliminar este reporte memorizado." };
   const fecha = ahoraIso(opciones.ahora);
   const autor = autorDe(actor);
   const memoria: MemoriaReporte = {
@@ -473,9 +533,13 @@ export function eliminarCarpeta(
   return { ok: true, estado: { memorias, carpetas: estado.carpetas.filter((c) => c.id !== id) } };
 }
 
-export function listarMemoriasParaActor(estado: EstadoMemorias, actor: ActorMemoria): MemoriaReporte[] {
+export function listarMemoriasParaActor(
+  estado: EstadoMemorias,
+  actor: ActorMemoria,
+  accesos?: readonly AccesoMemoria[],
+): MemoriaReporte[] {
   return estado.memorias
-    .filter((m) => puedeVerMemoria(m, actor))
+    .filter((m) => puedeVerMemoria(m, actor, accesos))
     .sort((a, b) => (a.actualizadoEn < b.actualizadoEn ? 1 : a.actualizadoEn > b.actualizadoEn ? -1 : a.nombre.localeCompare(b.nombre, "es")));
 }
 
@@ -512,7 +576,7 @@ function texto(v: unknown, max = 200): string | null {
 }
 
 /** Sanea una memoria leída del almacén; devuelve null si le falta lo esencial. */
-function parsearMemoria(crudo: unknown): MemoriaReporte | null {
+export function parsearMemoria(crudo: unknown): MemoriaReporte | null {
   if (!crudo || typeof crudo !== "object") return null;
   const m = crudo as Record<string, unknown>;
   const id = texto(m.id, 80);
@@ -530,6 +594,7 @@ function parsearMemoria(crudo: unknown): MemoriaReporte | null {
   const moneda = esMoneda(m.moneda) ? m.moneda : "USD";
   const comparacion = m.comparacion === true;
   const visibilidad = esVisibilidad(m.visibilidad) ? m.visibilidad : "personal";
+  const soloDestinatarios = visibilidad === "compartida" && m.soloDestinatarios === true;
   const propietarioId = texto(m.propietarioId, 80);
   const tenantId = texto(m.tenantId, 80);
   const autor = texto(m.autor, 120);
@@ -569,6 +634,7 @@ function parsearMemoria(crudo: unknown): MemoriaReporte | null {
     comparacion,
     carpetaId,
     visibilidad,
+    soloDestinatarios,
     propietarioId,
     tenantId,
     autor,
@@ -580,7 +646,7 @@ function parsearMemoria(crudo: unknown): MemoriaReporte | null {
   };
 }
 
-function parsearCarpeta(crudo: unknown): CarpetaMemorias | null {
+export function parsearCarpeta(crudo: unknown): CarpetaMemorias | null {
   if (!crudo || typeof crudo !== "object") return null;
   const c = crudo as Record<string, unknown>;
   const id = texto(c.id, 80);

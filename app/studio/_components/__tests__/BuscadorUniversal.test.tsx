@@ -580,4 +580,70 @@ describe("BuscadorUniversal · aislamiento por permisos y registros remotos", ()
     expect(await screen.findByRole("alert", {}, { timeout: 1500 })).toHaveTextContent(/No se pudo completar la búsqueda/);
     expect(campo).toHaveValue("cliente");
   });
+
+  it("no lee memorizados de localStorage: los carga del servidor con sus accesos (vista restringida)", async () => {
+    const base = {
+      usuarioId: "u-1",
+      tenantId: "t-1",
+      autor: "Ana",
+      puedeVerReportes: true,
+      puedeEditar: true,
+    };
+    const restringida = crearMemoria(
+      { memorias: [], carpetas: [] },
+      {
+        nombre: "Vista restringida servidor",
+        reporteId: "estado-resultados",
+        rutaBase: "/studio/reportes/estado-resultados",
+        periodo: { tipo: "relativo", preset: "mes-anterior" },
+        visibilidad: "compartida",
+      },
+      { ...base, usuarioId: "u-2" },
+      { id: "mem-srv", ahora: "2026-12-26T10:00:00.000Z" },
+    );
+    const local = crearMemoria(
+      { memorias: [], carpetas: [] },
+      {
+        nombre: "Memoria vieja local",
+        reporteId: "estado-resultados",
+        rutaBase: "/studio/reportes/estado-resultados",
+        periodo: { tipo: "relativo", preset: "mes-anterior" },
+      },
+      base,
+      { id: "mem-local", ahora: "2026-12-26T10:00:00.000Z" },
+    );
+    if (!restringida.ok || !local.ok) throw new Error("fixtures");
+    window.localStorage.setItem(
+      "dtd-reportes-memorizados-v1:t-1",
+      JSON.stringify(local.estado),
+    );
+    const memoriaRestringida: MemoriaReporte = { ...restringida.memoria, soloDestinatarios: true };
+    const carga = vi.fn(async () => ({
+      memorias: [memoriaRestringida],
+      accesos: [
+        {
+          id: "acc-1",
+          tenantId: "t-1",
+          memoriaId: "mem-srv",
+          sujetoTipo: "rol" as const,
+          sujetoId: "accounting",
+          permiso: "ver" as const,
+          otorgadoPor: "Luis",
+          otorgadoEn: "2026-12-26T10:05:00.000Z",
+          revocadoEn: null,
+          revocadoPor: null,
+          motivoRevocacion: null,
+        },
+      ],
+    }));
+    render(<BuscadorUniversal {...propsPara({}, { cargarMemorias: carga })} />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const campo = await screen.findByRole("combobox", { name: "Buscar en DTD Studio" });
+    await waitFor(() => expect(carga).toHaveBeenCalled());
+    fireEvent.change(campo, { target: { value: "restringida" } });
+    expect(await screen.findByRole("option", { name: /Vista restringida servidor/ })).toBeInTheDocument();
+    fireEvent.change(campo, { target: { value: "vieja local" } });
+    expect(screen.queryByRole("option", { name: /Memoria vieja local/ })).toBeNull();
+    window.localStorage.clear();
+  });
 });

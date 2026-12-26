@@ -17,7 +17,27 @@ import {
   puedeVerReporte,
   type AccesoReportes,
 } from "@/lib/studio/reportes/catalogo-reportes";
+import { actorReportesDeSesion } from "@/lib/studio/reportes-memorizados/actor";
+import {
+  crearAlmacenServidor,
+  type EstadoMemoriasServidor,
+} from "@/lib/studio/reportes-memorizados/almacen-servidor";
+import { crearPuenteSupabase } from "@/lib/studio/reportes-memorizados/almacen-supabase";
+import { ESTADO_MEMORIAS_VACIO } from "@/lib/studio/reportes-memorizados/tipos";
 import { ReportesMemorizadosClient } from "./_components/ReportesMemorizadosClient";
+import {
+  cargarMemoriasAction,
+  compartirMemoriaAction,
+  crearCarpetaAction,
+  crearMemoriaAction,
+  duplicarMemoriaAction,
+  editarMemoriaAction,
+  eliminarCarpetaAction,
+  eliminarMemoriaAction,
+  renombrarCarpetaAction,
+  renombrarMemoriaAction,
+  revocarAccesoAction,
+} from "./actions";
 
 export const metadata = { title: "Reportes memorizados" };
 export const dynamic = "force-dynamic";
@@ -63,6 +83,32 @@ export default async function ReportesMemorizadosPage() {
   const autorNombre =
     nombrePerfil || (correo ? correo.split("@")[0] : "") || "Usuario";
 
+  const actorMemoria = actorReportesDeSesion({
+    usuarioId: acceso.userId,
+    tenantId: acceso.tenantId,
+    role: acceso.role,
+    overrides: acceso.overrides,
+    grants: acceso.grants,
+    autor: autorNombre,
+    reportesPermitidos: reportes.map((r) => r.id),
+  });
+
+  // SDD-0762: carga inicial desde las tablas del servidor (RLS); si la
+  // migración 0606 aún no está aplicada o falla, arranca vacío sin romper.
+  let estadoInicial: EstadoMemoriasServidor = {
+    ...ESTADO_MEMORIAS_VACIO,
+    memorias: [],
+    carpetas: [],
+    accesos: [],
+  };
+  if (puedeVerReportes) {
+    try {
+      estadoInicial = await crearAlmacenServidor(crearPuenteSupabase(supabase)).cargar(actorMemoria);
+    } catch {
+      estadoInicial = { ...estadoInicial, memorias: [], carpetas: [], accesos: [] };
+    }
+  }
+
   return (
     <ReportesMemorizadosClient
       actor={{
@@ -71,9 +117,24 @@ export default async function ReportesMemorizadosPage() {
         autorNombre,
         puedeVerReportes,
         puedeEditar,
+        ...(acceso.role ? { rol: acceso.role } : {}),
       }}
       reportes={reportes}
       catalogoConectado={catalogoConectado}
+      estadoInicial={estadoInicial}
+      acciones={{
+        cargar: cargarMemoriasAction,
+        crear: crearMemoriaAction,
+        editar: editarMemoriaAction,
+        renombrar: renombrarMemoriaAction,
+        duplicar: duplicarMemoriaAction,
+        eliminar: eliminarMemoriaAction,
+        crearCarpeta: crearCarpetaAction,
+        renombrarCarpeta: renombrarCarpetaAction,
+        eliminarCarpeta: eliminarCarpetaAction,
+        compartir: compartirMemoriaAction,
+        revocarAcceso: revocarAccesoAction,
+      }}
     />
   );
 }

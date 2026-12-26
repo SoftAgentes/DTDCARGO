@@ -26,7 +26,7 @@ import { Badge } from "../../_components/ui/Badge";
 import { pathToModuleLabel } from "./StudioSidebar";
 import { signOut } from "../actions";
 import { useDTDWiring } from "../../_components/wiring/WiringProvider";
-import { BuscadorUniversal } from "../../_components/BuscadorUniversal";
+import { BuscadorUniversal, type CargaMemoriasBuscador } from "../../_components/BuscadorUniversal";
 import type { Indice } from "@/lib/studio/busqueda/indice";
 import type { GlobalSearchFacetId } from "@/lib/studio/global-search/types";
 import type { ActorMemoria } from "@/lib/studio/reportes-memorizados/tipos";
@@ -60,6 +60,8 @@ interface StudioTopbarProps {
     indiceBase: Indice;
     facetasPermitidas: readonly GlobalSearchFacetId[];
     actor: ActorMemoria;
+    /** SDD-0762: carga de memorizados desde el servidor (server action). */
+    cargarMemorias?: () => Promise<CargaMemoriasBuscador> | CargaMemoriasBuscador;
   };
 }
 
@@ -164,6 +166,7 @@ export function StudioTopbar({
                 puedeEditar: false,
               }
             }
+            cargarMemorias={buscador?.cargarMemorias}
             alAbrir={cerrarMenuMovilAntesDeBuscar}
           />
         </div>
