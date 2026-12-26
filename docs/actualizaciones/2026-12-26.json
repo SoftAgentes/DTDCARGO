@@ -58,6 +58,28 @@
           "pr": null
         }
       ]
+    },
+    {
+      "version": "2026.12.26.4",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Reportes memorizados con persistencia en el servidor",
+          "descripcion": "Las vistas memorizadas se guardan en el servidor y se comparten entre dispositivos y usuarios del tenant con permisos por rol, equipo o persona; la revocación y la baja lógica quedan registradas con rastro.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": null
+        },
+        {
+          "titulo": "Compartir y revocar accesos de un reporte memorizado",
+          "descripcion": "En Reportes memorizados el dueño puede otorgar acceso de ver o editar a un rol, equipo o usuario y revocarlo después; el buscador universal lee las vistas memorizadas desde el servidor.",
+          "tipo": "mejora",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": null
+        }
+      ]
     }
   ]
 }

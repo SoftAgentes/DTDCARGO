@@ -320,7 +320,7 @@ No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
 | Ausencia de cifras / datos financieros expuestos | cumplimiento | columnas tipadas sin importes, trigger que rechaza claves de cifras y `sanearFiltros`; pruebas |
 | Datos personales / privacidad | no aplica (captura nueva) | solo guarda configuración de vista y autor; sin PII nueva ni datos de negocio; fixtures sintéticos |
 | SGE-00 / MP-01 / AUD-01 / AUD-02 (auditoría y rastro) | cumplimiento | historial append-only con autor/fecha/acción, baja lógica y revocación con motivo |
-| Versionado diario / últimas actualizaciones | no aplica | cambio de persistencia sin cambio visible en UI en esta pasada |
+| Versionado diario / últimas actualizaciones | cumplimiento | versión `2026.12.26.4` agregada en la rama de integración (`docs/actualizaciones/2026-12-26.json`) con persistencia servidor, compartir/revocar y lectura de memorizados desde el servidor; `pr: null` hasta abrir la PR |
 | Migraciones / ledger de producción | no conformidad controlada (esperada) | 0606 no aplicada; contrato SQL formal en `supabase/tests/0606_reportes_memorizados.test.sql` + PGlite; la aplicación a producción queda pendiente hasta OK nominal y runbook |
 | localStorage solo preferencia local | cumplimiento | UI y buscador leen memorizados del servidor; `localStorage` queda para recientes/claves de UI, no para vistas compartidas |
 | Producción / Sentry / cron / publicación | no aplica | tarea local sin push/PR/despliegue |

@@ -416,7 +416,12 @@ describe("archivos reales en docs/actualizaciones", () => {
     );
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
-      versiones: ["2026.12.26.3", "2026.12.26.2", "2026.12.26.1"],
+      versiones: [
+        "2026.12.26.4",
+        "2026.12.26.3",
+        "2026.12.26.2",
+        "2026.12.26.1",
+      ],
     });
     expect(agrupadas.find((d) => d.fecha === "2026-12-23")).toMatchObject({
       fecha: "2026-12-23",
@@ -1013,11 +1018,12 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-26");
     expect(hoy).toBeDefined();
-    // Integración SDD-0760 + SDD-0761: las tres versiones del día conviven.
+    // Integración SDD-0760 + SDD-0761 + SDD-0762: las cuatro versiones conviven.
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.26.1",
       "2026.12.26.2",
       "2026.12.26.3",
+      "2026.12.26.4",
     ]);
 
     const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
@@ -1043,5 +1049,16 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(v3).toBeDefined();
     expect(v3!.cambios.map((c) => c.titulo)).toContain("Buscador universal Ctrl+K en la cabecera");
     expect(v3!.cambios.map((c) => c.titulo)).toContain("Centro de Reportes Memorizados");
+
+    // Persistencia de memorizados en servidor (.4, SDD-0762 integrada).
+    const v4 = hoy!.versiones.find((v) => v.version === "2026.12.26.4");
+    expect(v4).toBeDefined();
+    expect(v4!.cambios.map((c) => c.titulo)).toContain(
+      "Reportes memorizados con persistencia en el servidor",
+    );
+    expect(v4!.cambios.map((c) => c.titulo)).toContain(
+      "Compartir y revocar accesos de un reporte memorizado",
+    );
+    expect(v4!.cambios.every((c) => c.pr === null)).toBe(true);
   });
 });
