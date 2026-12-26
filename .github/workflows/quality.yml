@@ -117,7 +117,7 @@ jobs:
         # El primer runner privado agotó el heap implícito de ~2 GiB (exit 134).
         # Límite explícito, no memoria reservada: deja margen al SO del runner.
         env:
-          NODE_OPTIONS: "--max-old-space-size=4096"
+          NODE_OPTIONS: "--max-old-space-size=6144"
         run: pnpm typecheck
 
       - name: Edge Functions
@@ -146,7 +146,7 @@ jobs:
         # Next vuelve a comprobar tipos en su propio proceso; sus procesos Node heredan este límite.
         # 2026-12-24 (run 51477425550, job 159088929421): el typecheck de Next dentro de
         # check-build agotó 4096 MiB (heap vivo ~4070 MiB) tras compilar; 6144 MiB da margen
-        # sin desactivar la comprobación de tipos ni el build. El typecheck aislado sigue en 4096.
+        # sin desactivar la comprobación de tipos ni el build. El typecheck aislado también usa 6144 (Item 98).
         if: needs.clasificar.outputs.construir == 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
