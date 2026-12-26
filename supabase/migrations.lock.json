@@ -3888,6 +3888,15 @@
         "fecha": "2026-12-24",
         "forma": "exacta"
       }
+    },
+    "0606_reportes_memorizados_servidor": {
+      "sha256": "66f665474fd7fd4074a0a6d48932fc6225ee2dc80531274663195649d2e1cc11",
+      "md5": "77187fd5d403c495411835551d8f1507",
+      "bytes": 40449,
+      "ledger": {
+        "fecha": "2026-12-26",
+        "forma": "exacta"
+      }
     }
   }
 }

@@ -316,11 +316,11 @@ No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
 |---|---|---|
 | Cambio de comportamiento Studio (SDD + allowlist) | cumplimiento | esta spec y tabla §4 |
 | Permisos y acceso (RBAC / lectura de dinero / fail-closed) | cumplimiento | `puedeVerMemoria`/`puedeEditarMemoria` con accesos, `studio_can_read_money()` y rol accounting/admin en RLS 0606, pruebas de tenant/rol/equipo/revocación |
-| Multi-tenant / RLS (AUD-01/AUD-02) | cumplimiento local; aplicación en producción **pendiente de OK nominal** | migración 0606 con RLS y policies por operación; no aplicada |
+| Multi-tenant / RLS (AUD-01/AUD-02) | cumplimiento | migración 0606 con RLS y policies por operación aplicada en producción el 2026-12-26 (OK nominal `DTD-AGT-035`, COMMIT `2026-12-26T15:32:49.501Z`, ledger `20261226153249`, md5 `77187fd5d403c495411835551d8f1507`, 40449 bytes, evidencia `/srv/ops/evidencias/apply-0606-dtd-cargo-20261226T153248Z`) |
 | Ausencia de cifras / datos financieros expuestos | cumplimiento | columnas tipadas sin importes, trigger que rechaza claves de cifras y `sanearFiltros`; pruebas |
 | Datos personales / privacidad | no aplica (captura nueva) | solo guarda configuración de vista y autor; sin PII nueva ni datos de negocio; fixtures sintéticos |
 | SGE-00 / MP-01 / AUD-01 / AUD-02 (auditoría y rastro) | cumplimiento | historial append-only con autor/fecha/acción, baja lógica y revocación con motivo |
 | Versionado diario / últimas actualizaciones | cumplimiento | versión `2026.12.26.4` agregada en la rama de integración (`docs/actualizaciones/2026-12-26.json`) con persistencia servidor, compartir/revocar y lectura de memorizados desde el servidor; `pr: null` hasta abrir la PR |
-| Migraciones / ledger de producción | no conformidad controlada (esperada) | 0606 no aplicada; contrato SQL formal en `supabase/tests/0606_reportes_memorizados.test.sql` + PGlite; la aplicación a producción queda pendiente hasta OK nominal y runbook |
+| Migraciones / ledger de producción | cumplimiento | 0606 aplicada en producción con OK nominal `DTD-AGT-035` y runbook `aplicar-migraciones-prod.md`; fila en el ledger `version 20261226153249`, `created_by servidor-propio:psql:SDD-0762`, md5 `77187fd5d403c495411835551d8f1507`, 40449 bytes; sellada en `supabase/migrations.lock.json` (580 selladas, mayor 0606); contrato SQL formal en `supabase/tests/0606_reportes_memorizados.test.sql` + PGlite |
 | localStorage solo preferencia local | cumplimiento | UI y buscador leen memorizados del servidor; `localStorage` queda para recientes/claves de UI, no para vistas compartidas |
 | Producción / Sentry / cron / publicación | no aplica | tarea local sin push/PR/despliegue |
