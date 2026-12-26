@@ -91,7 +91,7 @@
           "tipo": "mejora",
           "modulo": "Finanzas",
           "enlace": "/studio/tesoreria",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/962"
         },
         {
           "titulo": "Rendiciones ahora se abre desde Centro de reportes",
@@ -99,7 +99,7 @@
           "tipo": "mejora",
           "modulo": "Reportes",
           "enlace": "/studio/rendiciones",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/962"
         }
       ]
     }

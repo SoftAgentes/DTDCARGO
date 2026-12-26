@@ -1072,6 +1072,8 @@ describe("archivos reales en docs/actualizaciones", () => {
       "Menú de Finanzas sin el rótulo Tesorería",
       "Rendiciones ahora se abre desde Centro de reportes",
     ]);
-    expect(v5!.cambios.every((c) => c.pr === null)).toBe(true);
+    expect(
+      v5!.cambios.every((c) => c.pr === "https://github.com/SoftAgentes/DTDCARGO/pull/962"),
+    ).toBe(true);
   });
 });
