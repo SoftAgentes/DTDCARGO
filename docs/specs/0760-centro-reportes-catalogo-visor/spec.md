@@ -244,6 +244,15 @@ Todos exigen `reports` + `reports.lectura-dinero`.
   `reports.lectura-dinero`, que hoy equivale a rol Contabilidad o
   Administración (`denegacionLecturaReportesContables` + RLS
   `studio_can_read_money()`).
+- **Integración SDD-0760 + SDD-0761 aplicada (`task_7416619b60ef`):** el
+  buscador universal y los memorizados importan `ReporteDef` y
+  `puedeVerReporte` directamente de este catálogo real (sin copias espejo en
+  `lib/studio/busqueda/contrato-catalogo.ts`) y usan `listarReportes` en
+  `app/studio/(app)/layout.tsx` y `app/studio/(app)/reportes-memorizados/page.tsx`.
+  Un rol con vista a `reports` sin lectura de dinero no ve reportes, ni el
+  item de navegación «Reportes memorizados», ni contenido/avisos de
+  memorizados (fail-closed). Ver spec 0761 §2 y handoff
+  `.agents/handoffs/task_7416619b60ef.md`.
 
 ### 4.4 Compatibilidad de rutas
 

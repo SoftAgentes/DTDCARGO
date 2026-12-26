@@ -1,20 +1,22 @@
 /**
- * Centro de Reportes Memorizados (SDD-0761).
+ * Centro de Reportes Memorizados (SDD-0761 + integración SDD-0760).
  *
  * Server component con la misma puerta que el módulo Reportes
- * (`requireModuleView("reports")`). El catálogo de reportes se inyecta por
- * contrato desde `lib/studio/busqueda/contrato-catalogo.ts`; el punto de
- * integración con el constructor del catálogo está documentado en la spec y
- * abajo en `PROVEEDOR` (mientras no exista el archivo del catálogo se usa el
- * proveedor vacío y la UI lo explica).
+ * (`requireModuleView("reports")`). El catálogo de reportes es el REAL:
+ * `listarReportes` de `lib/studio/reportes/catalogo-reportes.ts`, filtrado con
+ * su `puedeVerReporte` (módulo reports + lectura de dinero fail-closed).
  */
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
-import { canEditModule } from "@/lib/studio/rbac";
-import { CATALOGO_VACIO, accesoReportesDe, esReporteDefValido } from "@/lib/studio/busqueda/contrato-catalogo";
-import { permisoVerReporte } from "@/lib/studio/busqueda/indice";
+import { canAccessModule, canEditModule } from "@/lib/studio/rbac";
+import { esReporteDefValido } from "@/lib/studio/busqueda/contrato-catalogo";
+import {
+  listarReportes,
+  puedeVerReporte,
+  type AccesoReportes,
+} from "@/lib/studio/reportes/catalogo-reportes";
 import { ReportesMemorizadosClient } from "./_components/ReportesMemorizadosClient";
 
 export const metadata = { title: "Reportes memorizados" };
@@ -26,19 +28,22 @@ export default async function ReportesMemorizadosPage() {
   const acceso = await getStudioAccess(supabase);
   if (!acceso.userId || !acceso.tenantId) redirect("/studio/dashboard");
 
-  const proveedor = CATALOGO_VACIO; // Punto de integración: `{ listarReportes }` del catálogo real.
-  let crudos: ReturnType<typeof proveedor.listarReportes> = [];
+  let crudos: ReturnType<typeof listarReportes> = [];
   try {
-    crudos = proveedor.listarReportes();
+    crudos = listarReportes();
   } catch {
     crudos = [];
   }
   const catalogoConectado = crudos.length > 0;
+  // Regla exacta del catálogo real (fail-closed): ver reports y, como todos
+  // los reportes exigen `reports.lectura-dinero`, rol Contabilidad/Administración.
+  const accesoReportes: AccesoReportes = {
+    moduloReports: canAccessModule(acceso.role, "reports", acceso.overrides, acceso.grants),
+    leeDinero: acceso.role === "accounting" || acceso.role === "admin",
+  };
   const reportes = crudos
     .filter(esReporteDefValido)
-    .filter((r) => permisoVerReporte(acceso, r));
-  // Misma regla del catálogo real: módulo reports + lectura de dinero vigente.
-  const accesoReportes = accesoReportesDe(acceso);
+    .filter((r) => puedeVerReporte(r, accesoReportes));
   const puedeVerReportes = accesoReportes.moduloReports && accesoReportes.leeDinero;
   const puedeEditar =
     puedeVerReportes && canEditModule(acceso.role, "reports", acceso.overrides, acceso.grants);

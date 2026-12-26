@@ -112,7 +112,7 @@ Contrato real consumido (`ReporteDef`):
 | `ruta` | `string` | destino real interno validado con `rutaInternaSegura` |
 | `tipo` | `"formal" \| "analisis"` | detalle, búsqueda y validación de forma |
 | `permisos` | `readonly ("reports" \| "reports.lectura-dinero")[]` | filtro de acceso (abajo) |
-| `metodologia` | `string` en el catálogo real; opcional en nuestro contrato (un `string` es asignable a `string \| undefined`) | búsqueda |
+| `metodologia` | `string` (obligatoria en el catálogo real; ya no hay copia espejo) | búsqueda |
 | `descripcion?` | `string` | búsqueda |
 | `palabrasClave?` | `readonly string[]` | búsqueda instantánea |
 
@@ -131,32 +131,37 @@ Contrato real consumido (`ReporteDef`):
    desconocidos, o una ruta externa hacen fallar la validación de forma
    (fail-closed: el reporte se descarta incluso para admin).
 
-Esta regla se implementa una sola vez en
-`lib/studio/busqueda/contrato-catalogo.ts` (`accesoReportesDe` y
-`puedeVerReporte`) y `lib/studio/busqueda/indice.ts` la invoca; el
-`actorDe` del buscador también expone `puedeVerReportes = moduloReports &&
-leeDinero` y `puedeEditar = puedeVerReportes && canEditModule("reports")`, de
-modo que memorizados y UI usan la misma frontera.
+**Integración aplicada (task_7416619b60ef, rama
+`SoftAgentes/integracion-0760-0761`):** la regla de dinero y el tipo
+`ReporteDef` ya NO se copian en `lib/studio/busqueda/contrato-catalogo.ts`; se
+importan directamente de `lib/studio/reportes/catalogo-reportes.ts`
+(`puedeVerReporte` es la función real y `ReporteDef` el contrato real). El
+archivo de contrato del buscador conserva solo los helpers de validación de
+forma/ruta interna (`esReporteDefValido`, `rutaInternaSegura`) y
+`accesoReportesDe` (que traduce `role/overrides/grants` a `AccesoReportes` del
+catálogo real). `indice.ts`, `page.tsx` de memorizados y las pruebas consumen
+`puedeVerReporte`/`ReporteDef` desde el catálogo real; `CATALOGO_VACIO` se
+eliminó y ambos puntos de inyección usan `listarReportes`: en
+`app/studio/(app)/layout.tsx` (`contextoBusqueda.catalogo = { listarReportes }`)
+y en `app/studio/(app)/reportes-memorizados/page.tsx`.
 
-- `lib/studio/busqueda/contrato-catalogo.ts` declara `AreaReporte`,
-  `TipoReporte`, `PermisoReporte`, `ReporteDef`, `AccesoReportes`,
-  `ListarReportes`, `ProveedorCatalogoReportes`, `esReporteDefValido`,
-  `rutaInternaSegura`, `accesoReportesDe` y `puedeVerReporte`, con
-  `CATALOGO_VACIO` como proveedor por defecto.
 - `construirIndice` y el Centro de Reportes Memorizados reciben el proveedor
-  inyectado (`{ listarReportes }`).
-- **Punto de integración exacto:** en `app/studio/(app)/layout.tsx`
-  (`contextoBusqueda.catalogo`) y en
-  `app/studio/(app)/reportes-memorizados/page.tsx` (`proveedor`), cambiar
-  `CATALOGO_VACIO` por:
-  ```ts
-  import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
-  const proveedor = { listarReportes };
-  ```
+  `{ listarReportes }` del catálogo real.
+- `actorDe` expone `puedeVerReportes = moduloReports && leeDinero` y
+  `puedeEditar = puedeVerReportes && canEditModule("reports")`, de modo que
+  memorizados y UI usan la misma frontera.
+- **Fail-closed de memorizados (decisión de integración):** un rol con vista a
+  `reports` (grant u override) pero sin lectura de dinero ya no ve el ítem de
+  navegación «Reportes memorizados» en `indice.ts` ni el contenido de
+  memorizados en `ReportesMemorizadosClient.tsx` (no muestra pestañas,
+  carpetas, lista, botón Nuevo ni aviso de solo-vista; en su lugar un aviso
+  explícito de sin permiso y no se leen memorizados del almacén). Solo
+  Contabilidad y Administración (más el módulo `reports` vigente) ven ese
+  acceso y contenido.
 - Las pruebas usan fixtures propios en `lib/studio/busqueda/__tests__/` con la
-  forma real del contrato (incluidas rutas reales verificadas contra las
-  páginas existentes de `app/studio/(app)/reportes/`) y casos fail-closed de
-  lectura de dinero.
+  forma real del contrato y casos fail-closed de lectura de dinero, además de
+  `integracion-catalogo.test.ts` que prueba el catálogo real con el buscador
+  (rol sin dinero no ve reportes, ni navegación, ni memorizados de dinero).
 
 ### 2.1 Conflicto esperado de versiones diarias
 
@@ -167,11 +172,11 @@ ramas distintas y confluyen al integrar:
 - `2026.12.26.2` — constructor del catálogo (SDD-0760 / feat-0760).
 - `2026.12.26.3` — esta rama (SDD-0761), conservada sin cambiar.
 
-En esta rama `docs/actualizaciones/2026-12-26.json` contiene solo `.3`; al
-integrar se resuelve el conflicto del archivo del día conservando las tres
-versiones ordenadas `.1` (rótulo), `.2` (catálogo) y `.3` (buscador y
-memorizados), con el import único en `lib/studio/actualizaciones/registro.ts`.
-No se renumera `.3` ni se pisa `.1`/`.2`.
+En la rama de integración `SoftAgentes/integracion-0760-0761` el conflicto
+quedó resuelto conservando las tres versiones ordenadas `.1` (rótulo), `.2`
+(catálogo) y `.3` (buscador y memorizados), con el import único en
+`lib/studio/actualizaciones/registro.ts` y la prueba del día actualizada. No
+se renumera `.3` ni se pisa `.1`/`.2`.
 
 ## 3. Allowlist exacta
 
@@ -234,7 +239,7 @@ completo ni e2e.
 | Política / control | Clasificación | Evidencia |
 |---|---|---|
 | Cambio de comportamiento Studio (SDD + allowlist) | cumplimiento | esta spec y tabla §3 |
-| Permisos y acceso (RBAC / lectura de dinero / fail-closed) | cumplimiento | `accesoReportesDe`/`puedeVerReporte` en `contrato-catalogo.ts` (regla idéntica al catálogo real), `construirIndice`, `facetasPermitidasPara`, `elementosDeRegistros`; pruebas de aislamiento y de grant sin lectura de dinero |
+| Permisos y acceso (RBAC / lectura de dinero / fail-closed) | cumplimiento | `puedeVerReporte`/`ReporteDef` importados del catálogo real (`lib/studio/reportes/catalogo-reportes.ts`), `accesoReportesDe`, `construirIndice`, `facetasPermitidasPara`, `elementosDeRegistros`; navegación y contenido de memorizados ocultos sin lectura de dinero; pruebas de aislamiento, grant sin lectura de dinero e integración con catálogo real |
 | Datos personales / privacidad | no aplica (captura nueva) | no se capturan datos personales nuevos; fixtures sintéticos sin PII; registros reutilizan el buscador permission-aware existente |
 | BUS-01 (alcance, ranking, teclado, recientes, sin mutación oculta) | cumplimiento | `coincidencia.ts`, `BuscadorUniversal.tsx` y pruebas de teclado/permisos |
 | A11Y-01 (teclado, foco, combobox/listbox, anuncios, táctil 44 px) | cumplimiento | `useDialogA11y`, ARIA en `BuscadorUniversal.tsx`, pruebas de foco y teclado |

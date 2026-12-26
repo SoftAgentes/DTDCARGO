@@ -38,7 +38,7 @@ import { DeniedToast } from "./_components/DeniedToast";
 import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
 import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
-import { CATALOGO_VACIO } from "@/lib/studio/busqueda/contrato-catalogo";
+import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
 import {
   actorDe,
   construirIndice,
@@ -185,10 +185,10 @@ export default async function StudioAppLayout({
     preferenciasIniciales: leerPreferenciasAccionesRapidas(user.user_metadata),
   };
 
-  // SDD-0761: índice del Buscador Universal resuelto en servidor con los mismos
-  // permisos del sidebar/acciones. Punto de integración del catálogo de Reportes:
-  // cuando exista `lib/studio/reportes/catalogo-reportes.ts`, inyecta su
-  // `listarReportes` aquí en vez de `CATALOGO_VACIO`.
+  // SDD-0761 + SDD-0760: índice del Buscador Universal resuelto en servidor con
+  // los mismos permisos del sidebar/acciones, alimentado por el catálogo REAL
+  // de Reportes (`listarReportes`). El índice filtra con `puedeVerReporte`
+  // (fail-closed: módulo reports + lectura de dinero cuando aplica).
   const contextoBusqueda: ContextoIndice = {
     usuarioId: user.id,
     tenantId: tenantLink.tenant_id,
@@ -197,7 +197,7 @@ export default async function StudioAppLayout({
     overrides: roleModuleOverrides,
     grants: myModuleGrants,
     flags: featureFlags,
-    catalogo: CATALOGO_VACIO,
+    catalogo: { listarReportes },
   };
   const buscador = {
     indiceBase: construirIndice(contextoBusqueda),

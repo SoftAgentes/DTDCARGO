@@ -1013,7 +1013,12 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-26");
     expect(hoy).toBeDefined();
-    expect(hoy!.versiones.map((v) => v.version)).toEqual(["2026.12.26.1"]);
+    // Integración SDD-0760 + SDD-0761: las tres versiones del día conviven.
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.26.1",
+      "2026.12.26.2",
+      "2026.12.26.3",
+    ]);
 
     const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
     expect(v1).toBeDefined();
@@ -1028,5 +1033,15 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioRotulo.enlace).toBe("/studio/embarques");
     expect(cambioRotulo.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/958");
     expect(cambioRotulo.descripcion.trim().length).toBeGreaterThan(0);
+
+    // Centro de Reportes (.2) y buscador/memorizados (.3) se conservan.
+    const v2 = hoy!.versiones.find((v) => v.version === "2026.12.26.2");
+    expect(v2).toBeDefined();
+    expect(v2!.cambios.map((c) => c.titulo)).toContain("Centro de Reportes");
+    expect(v2!.cambios.find((c) => c.titulo === "Centro de Reportes")!.pr).toBeNull();
+    const v3 = hoy!.versiones.find((v) => v.version === "2026.12.26.3");
+    expect(v3).toBeDefined();
+    expect(v3!.cambios.map((c) => c.titulo)).toContain("Buscador universal Ctrl+K en la cabecera");
+    expect(v3!.cambios.map((c) => c.titulo)).toContain("Centro de Reportes Memorizados");
   });
 });

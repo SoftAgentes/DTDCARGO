@@ -10,7 +10,8 @@ import {
   type ContextoIndice,
   type Indice,
 } from "@/lib/studio/busqueda/indice";
-import type { ProveedorCatalogoReportes, ReporteDef } from "@/lib/studio/busqueda/contrato-catalogo";
+import type { ProveedorCatalogoReportes } from "@/lib/studio/busqueda/contrato-catalogo";
+import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import { crearMemoria } from "@/lib/studio/reportes-memorizados/almacen";
 import type { MemoriaReporte } from "@/lib/studio/reportes-memorizados/tipos";
 
@@ -55,6 +56,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes/posicion-iva",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       palabrasClave: ["iva", "fiscal"],
     },
     {
@@ -64,6 +66,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes/pl-contenedor",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       palabrasClave: ["contenedor", "margen"],
     },
   ],

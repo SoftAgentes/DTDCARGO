@@ -34,12 +34,14 @@ import {
 import type { StudioUserRole, WarehouseScope } from "@/lib/studio/user-types";
 import { accionesRapidasDisponibles } from "@/lib/studio/acciones-rapidas/acceso";
 import {
+  puedeVerReporte,
+  type ReporteDef,
+} from "@/lib/studio/reportes/catalogo-reportes";
+import {
   accesoReportesDe,
   esReporteDefValido,
-  puedeVerReporte as puedeVerReporteCatalogo,
   rutaInternaSegura,
   type ProveedorCatalogoReportes,
-  type ReporteDef,
 } from "./contrato-catalogo";
 import { etiquetaPeriodoVigente, construirUrlMemoria, memoriasVisibles } from "@/lib/studio/reportes-memorizados/resolver";
 import { hoyIsoLocal } from "@/lib/studio/reportes-memorizados/periodo";
@@ -152,7 +154,7 @@ export function modulosVisibles(acceso: AccesoBusqueda): ModuleDef[] {
  */
 export function permisoVerReporte(acceso: AccesoBusqueda, reporte: ReporteDef): boolean {
   if (!esReporteDefValido(reporte) || !rutaInternaSegura(reporte.ruta)) return false;
-  return puedeVerReporteCatalogo(reporte, accesoReportesDe(acceso));
+  return puedeVerReporte(reporte, accesoReportesDe(acceso));
 }
 
 /** Facetas de registros que el rol puede consultar (misma matriz que el ⌘K actual). */
@@ -173,7 +175,10 @@ function grupoNavegacion(acceso: AccesoBusqueda): GrupoIndice {
     icono: m.icon,
     ruta: m.slug,
   }));
-  if (moduloVisible(acceso, "reports")) {
+  // Fail-closed (SDD-0760/0761): memorizados guardan configuración de
+  // reportes de dinero. Un rol con vista a `reports` pero sin lectura de
+  // dinero (no Contabilidad/Administración) no ve el acceso ni el contenido.
+  if (moduloVisible(acceso, "reports") && accesoReportesDe(acceso).leeDinero) {
     elementos.push({
       clave: `${GRUPO_NAVEGACION}:/studio/reportes-memorizados`,
       titulo: "Reportes memorizados",

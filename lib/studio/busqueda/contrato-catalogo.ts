@@ -1,23 +1,15 @@
 /**
- * Contrato compartido con el catálogo de reportes (SDD-0761).
+ * Puente del buscador universal (SDD-0761) con el catálogo real de reportes
+ * (SDD-0760).
  *
- * El catálogo real lo publica el constructor de Reportes (SDD-0760, feat-0760)
- * en `lib/studio/reportes/catalogo-reportes.ts`. Este módulo NO edita ni
- * duplica ese catálogo: copia su contrato de tipos y su regla de permisos para
- * que el buscador universal y el Centro de Reportes Memorizados consuman la
- * misma semántica (verificado contra el archivo real en solo lectura).
+ * Integración: el contrato `ReporteDef`, `AccesoReportes`, `AreaReporte`,
+ * `PermisoReporte`, `TipoReporte`, `AREAS_REPORTES` y la regla
+ * `puedeVerReporte` viven en `lib/studio/reportes/catalogo-reportes.ts`. Este
+ * archivo NO los copia: solo conserva los helpers de validación de forma y
+ * ruta interna que usa el buscador/memorizados, y `accesoReportesDe` para
+ * traducir el acceso del Studio al tipo del catálogo real.
  *
- * Punto de integración:
- *   import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
- *   const catalogo: ProveedorCatalogoReportes = { listarReportes };
- *
- * `ReporteDef` real: `id`, `titulo`, `area`, `ruta`, `tipo` (formal | analisis),
- * `permisos` (`reports` | `reports.lectura-dinero`), `metodologia` (obligatoria
- * en el catálogo real; opcional aquí porque un `string` es asignable a
- * `string | undefined`), `descripcion?` y `palabrasClave?`. La búsqueda indexa
- * descripción y palabras clave además de título, área y metodología.
- *
- * Permisos (regla exacta del catálogo real `puedeVerReporte`):
+ * Regla exacta de dinero (fail-closed):
  *   - `moduloReports = canAccessModule(role, "reports", overrides, grants)`.
  *   - `leeDinero = role === "accounting" || role === "admin"`.
  *   - Sin `moduloReports` no se ve ningún reporte.
@@ -29,53 +21,12 @@
 
 import { canAccessModule, type RoleModuleOverrides, type UserModuleGrants } from "@/lib/studio/rbac";
 import type { StudioUserRole } from "@/lib/studio/user-types";
-
-export type AreaReporte =
-  | "Estados financieros"
-  | "Tesorería y bancos"
-  | "Cobros y pagos"
-  | "Ventas y clientes"
-  | "Compras y gastos"
-  | "Contabilidad y fiscal"
-  | "Logística y rentabilidad"
-  | "Analítica operacional"
-  | "Analítica comercial";
-
-export const AREAS_REPORTES: readonly AreaReporte[] = [
-  "Estados financieros",
-  "Tesorería y bancos",
-  "Cobros y pagos",
-  "Ventas y clientes",
-  "Compras y gastos",
-  "Contabilidad y fiscal",
-  "Logística y rentabilidad",
-  "Analítica operacional",
-  "Analítica comercial",
-];
-
-export type TipoReporte = "formal" | "analisis";
-
-export type PermisoReporte = "reports" | "reports.lectura-dinero";
-
-export interface ReporteDef {
-  id: string;
-  titulo: string;
-  area: AreaReporte;
-  ruta: string;
-  tipo: TipoReporte;
-  permisos: readonly PermisoReporte[];
-  metodologia?: string;
-  descripcion?: string;
-  palabrasClave?: readonly string[];
-}
-
-/** Acceso resuelto del usuario para filtrar el catálogo (nunca abre de más). */
-export interface AccesoReportes {
-  /** Resultado de `canAccessModule(role, "reports", overrides, grants)`. */
-  moduloReports: boolean;
-  /** `role === "accounting" || role === "admin"` (lectura de dinero). */
-  leeDinero: boolean;
-}
+import {
+  AREAS_REPORTES,
+  type AccesoReportes,
+  type PermisoReporte,
+  type ReporteDef,
+} from "@/lib/studio/reportes/catalogo-reportes";
 
 /** Firma que publica `lib/studio/reportes/catalogo-reportes.ts`. */
 export type ListarReportes = () => readonly ReporteDef[];
@@ -83,11 +34,6 @@ export type ListarReportes = () => readonly ReporteDef[];
 export interface ProveedorCatalogoReportes {
   listarReportes: ListarReportes;
 }
-
-/** Proveedor por defecto mientras el catálogo de Reportes no está integrado. */
-export const CATALOGO_VACIO: ProveedorCatalogoReportes = {
-  listarReportes: () => [],
-};
 
 /** ¿La ruta es un destino interno real del Studio, sin saltos de origen? */
 export function rutaInternaSegura(ruta: string): boolean {
@@ -99,9 +45,12 @@ export function rutaInternaSegura(ruta: string): boolean {
 
 const AREAS: ReadonlySet<string> = new Set(AREAS_REPORTES);
 const TIPOS: ReadonlySet<string> = new Set(["formal", "analisis"]);
-const PERMISOS: ReadonlySet<string> = new Set(["reports", "reports.lectura-dinero"]);
+const PERMISOS: ReadonlySet<string> = new Set<PermisoReporte>([
+  "reports",
+  "reports.lectura-dinero",
+]);
 
-/** Valida la forma mínima y los valores conocidos de un ReporteDef. */
+/** Valida la forma mínima y los valores conocidos de un ReporteDef real. */
 export function esReporteDefValido(reporte: unknown): reporte is ReporteDef {
   if (!reporte || typeof reporte !== "object") return false;
   const r = reporte as Record<string, unknown>;
@@ -134,15 +83,4 @@ export function accesoReportesDe(acceso: {
     moduloReports: canAccessModule(acceso.role, "reports", acceso.overrides, acceso.grants),
     leeDinero: acceso.role === "accounting" || acceso.role === "admin",
   };
-}
-
-/**
- * Regla exacta del catálogo real: exige `moduloReports` y, si el reporte pide
- * `reports.lectura-dinero`, exige `leeDinero` (Contabilidad o Administración).
- */
-export function puedeVerReporte(reporte: ReporteDef, acceso: AccesoReportes): boolean {
-  if (!acceso.moduloReports) return false;
-  if (reporte.permisos.includes("reports") && !acceso.moduloReports) return false;
-  if (reporte.permisos.includes("reports.lectura-dinero") && !acceso.leeDinero) return false;
-  return true;
 }

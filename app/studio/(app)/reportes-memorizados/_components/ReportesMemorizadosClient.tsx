@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
-import type { ReporteDef } from "@/lib/studio/busqueda/contrato-catalogo";
+import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import {
   crearAlmacenLocal,
   crearCarpeta,
@@ -195,6 +195,11 @@ export function ReportesMemorizadosClient({
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      // Fail-closed: sin permiso de lectura de dinero no se leen memorizados.
+      if (!actor.puedeVerReportes) {
+        setListo(true);
+        return;
+      }
       setHoyVigente(hoy ?? hoyIsoLocal());
       setEstado(almacen.cargar(actor.tenantId));
       setListo(true);
@@ -202,7 +207,7 @@ export function ReportesMemorizadosClient({
     return () => {
       cancelled = true;
     };
-  }, [almacen, actor.tenantId, hoy]);
+  }, [almacen, actor.tenantId, actor.puedeVerReportes, hoy]);
 
   const persistir = (nuevo: EstadoMemorias) => {
     setEstado(nuevo);
@@ -357,6 +362,24 @@ export function ReportesMemorizadosClient({
   };
 
   const puedeCrear = actor.puedeEditar && actor.puedeVerReportes && catalogoConectado;
+
+  // Fail-closed (SDD-0760/0761): los memorizados son configuración de reportes
+  // de dinero. Un perfil con vista a `reports` pero sin lectura de dinero
+  // (no Contabilidad/Administración) no ve lista, carpetas, avisos de
+  // solo-vista ni controles: nada de contenido de memorizados.
+  if (!actor.puedeVerReportes) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 720 }}>
+        <h1 style={{ margin: 0, font: "900 26px/1.1 var(--f-display)", color: "var(--ink)" }}>
+          Reportes memorizados
+        </h1>
+        <Aviso tono="error" titulo="Sin permiso para ver reportes memorizados">
+          Los reportes memorizados guardan configuraciones de reportes de dinero y
+          requieren un perfil de Contabilidad o Administración.
+        </Aviso>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 1120 }}>

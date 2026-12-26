@@ -5,7 +5,8 @@ import { FEATURE_FLAG_DEFAULTS } from "@/lib/studio/feature-flags-types";
 import { canAccessModule } from "@/lib/studio/rbac";
 import type { GlobalSearchResult } from "@/lib/studio/global-search/types";
 import type { RoleModuleOverrides } from "@/lib/studio/rbac";
-import type { ProveedorCatalogoReportes, ReporteDef } from "../contrato-catalogo";
+import type { ProveedorCatalogoReportes } from "../contrato-catalogo";
+import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import {
   GRUPO_ACCIONES,
   GRUPO_MEMORIZADOS,
@@ -46,6 +47,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes/posicion-iva",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       descripcion: "Débito fiscal y crédito fiscal del período.",
       palabrasClave: ["iva", "fiscal", "seniat"],
     },
@@ -56,6 +58,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes/pl-contenedor",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       palabrasClave: ["contenedor", "margen"],
     },
     {
@@ -65,6 +68,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes/estado-flujos-efectivo",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       palabrasClave: ["flujo", "efectivo", "caja"],
     },
     {
@@ -74,6 +78,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "/studio/reportes?cat=op&rep=routes",
       tipo: "analisis",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
       palabrasClave: ["ruta", "corredor"],
     },
     {
@@ -83,6 +88,7 @@ const CATALOGO: ProveedorCatalogoReportes = {
       ruta: "https://evil.example/robo",
       tipo: "formal",
       permisos: ["reports"],
+      metodologia: "Ficticia para pruebas.",
     },
     {
       id: "permiso-invalido",
@@ -495,6 +501,7 @@ describe("índice del buscador universal · permisos y grupos", () => {
       ruta: "/studio/reportes/estado-resultados",
       tipo: "formal",
       permisos: ["reports", "reports.lectura-dinero"],
+      metodologia: "Ficticia para pruebas.",
     };
     expect(permisoVerReporte({ role: "admin" }, conDinero)).toBe(true);
     expect(permisoVerReporte({ role: "accounting" }, conDinero)).toBe(true);

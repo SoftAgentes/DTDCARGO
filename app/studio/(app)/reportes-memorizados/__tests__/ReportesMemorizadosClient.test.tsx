@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ReporteDef } from "@/lib/studio/busqueda/contrato-catalogo";
+import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import { crearAlmacenLocal, crearMemoria } from "@/lib/studio/reportes-memorizados/almacen";
 import { ReportesMemorizadosClient } from "../_components/ReportesMemorizadosClient";
 
@@ -12,6 +12,7 @@ const REPORTES: readonly ReporteDef[] = [
     ruta: "/studio/reportes/estado-resultados",
     tipo: "formal",
     permisos: ["reports", "reports.lectura-dinero"],
+    metodologia: "Ficticia para pruebas.",
   },
   {
     id: "posicion-iva",
@@ -20,6 +21,7 @@ const REPORTES: readonly ReporteDef[] = [
     ruta: "/studio/reportes/posicion-iva",
     tipo: "formal",
     permisos: ["reports", "reports.lectura-dinero"],
+    metodologia: "Ficticia para pruebas.",
   },
 ];
 
@@ -173,5 +175,25 @@ describe("Centro de Reportes Memorizados · UI", () => {
     fireEvent.click(within(original).getByRole("button", { name: "Confirmar eliminación" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Renombrado" })).toBeNull());
     expect(screen.getByRole("heading", { name: "Renombrado (copia)" })).toBeInTheDocument();
+  });
+
+  it("sin lectura de dinero no muestra contenido ni aviso de solo-vista de memorizados", async () => {
+    // Aunque el módulo reports esté concedido, sin lectura de dinero (rol no
+    // Contabilidad/Administración) los memorizados de dinero quedan cerrados.
+    render(
+      <ReportesMemorizadosClient
+        actor={{ ...ACTOR_BASE, puedeVerReportes: false, puedeEditar: false }}
+        reportes={[]}
+        catalogoConectado
+        hoy="2026-12-26"
+      />,
+    );
+    expect(await screen.findByText("Sin permiso para ver reportes memorizados")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Todas" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Carpetas" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Nuevo reporte memorizado/ })).toBeNull();
+    expect(screen.queryByText(/Tu perfil puede ver reportes memorizados/)).toBeNull();
+    expect(screen.queryByText(/No hay reportes memorizados en esta vista/)).toBeNull();
   });
 });
