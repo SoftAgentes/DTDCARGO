@@ -38,6 +38,14 @@ import { DeniedToast } from "./_components/DeniedToast";
 import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
 import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
+import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
+import { cargarMemoriasAction } from "./reportes-memorizados/actions";
+import {
+  actorDe,
+  construirIndice,
+  facetasPermitidasPara,
+  type ContextoIndice,
+} from "@/lib/studio/busqueda/indice";
 
 export default async function StudioAppLayout({
   children,
@@ -178,6 +186,28 @@ export default async function StudioAppLayout({
     preferenciasIniciales: leerPreferenciasAccionesRapidas(user.user_metadata),
   };
 
+  // SDD-0761 + SDD-0760: índice del Buscador Universal resuelto en servidor con
+  // los mismos permisos del sidebar/acciones, alimentado por el catálogo REAL
+  // de Reportes (`listarReportes`). El índice filtra con `puedeVerReporte`
+  // (fail-closed: módulo reports + lectura de dinero cuando aplica).
+  const contextoBusqueda: ContextoIndice = {
+    usuarioId: user.id,
+    tenantId: tenantLink.tenant_id,
+    role,
+    warehouseScope,
+    overrides: roleModuleOverrides,
+    grants: myModuleGrants,
+    flags: featureFlags,
+    catalogo: { listarReportes },
+  };
+  const buscador = {
+    indiceBase: construirIndice(contextoBusqueda),
+    facetasPermitidas: facetasPermitidasPara(contextoBusqueda),
+    actor: actorDe(contextoBusqueda),
+    // SDD-0762: el grupo Memorizados se carga del servidor al abrir el buscador.
+    cargarMemorias: cargarMemoriasAction,
+  };
+
   return (
     <LocaleProvider locale={locale} region={region}>
       <ToastProvider>
@@ -219,6 +249,7 @@ export default async function StudioAppLayout({
                 userId={user.id}
                 initialNotifications={initialNotifications}
                 accionesRapidas={accionesRapidas}
+                buscador={buscador}
               />
               {/* El tope de ancho vive en `.studio-content` (studio.css) para que una
                   pantalla que lo pide (SDD-0648: Embudos del CRM) use todo el ancho. */}

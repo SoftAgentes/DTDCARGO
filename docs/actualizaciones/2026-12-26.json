@@ -14,6 +14,72 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/958"
         }
       ]
+    },
+    {
+      "version": "2026.12.26.2",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Centro de Reportes",
+          "descripcion": "Nuevo catálogo único por áreas con búsqueda instantánea, favoritos y recientes por usuario, acceso directo a cada reporte y metodología bajo demanda, conservando los 24 reportes formales y los 11 análisis existentes.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes",
+          "pr": null
+        },
+        {
+          "titulo": "Aviso de reporte desactualizado sin perder filtros",
+          "descripcion": "Las pantallas de reportes avisan cuando llevan tiempo sin actualizarse y se actualizan conservando fechas, cuenta, moneda, tasa y comparación.",
+          "tipo": "mejora",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes",
+          "pr": null
+        }
+      ]
+    },
+    {
+      "version": "2026.12.26.3",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Buscador universal Ctrl+K en la cabecera",
+          "descripcion": "El botón Buscar abre un buscador con Ctrl+K o «/» que recorre navegación, registros autorizados, reportes, memorizados y acciones permitidas; busca sin acentos, por alias y códigos, resalta lo encontrado y respeta los permisos del perfil.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Studio",
+          "enlace": null,
+          "pr": null
+        },
+        {
+          "titulo": "Centro de Reportes Memorizados",
+          "descripcion": "Guarda nombre, reporte base, período fijo o relativo, filtros, orden, columnas, agrupación, moneda y comparación; al abrir recalcula el período con los datos actualizados. Incluye vistas personales o compartidas, carpetas, edición, duplicado, historial de cambios y autor.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": null
+        }
+      ]
+    },
+    {
+      "version": "2026.12.26.4",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Reportes memorizados con persistencia en el servidor",
+          "descripcion": "Las vistas memorizadas se guardan en el servidor y se comparten entre dispositivos y usuarios del tenant con permisos por rol, equipo o persona; la revocación y la baja lógica quedan registradas con rastro.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/960"
+        },
+        {
+          "titulo": "Compartir y revocar accesos de un reporte memorizado",
+          "descripcion": "En Reportes memorizados el dueño puede otorgar acceso de ver o editar a un rol, equipo o usuario y revocarlo después; el buscador universal lee las vistas memorizadas desde el servidor.",
+          "tipo": "mejora",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/960"
+        }
+      ]
     }
   ]
 }

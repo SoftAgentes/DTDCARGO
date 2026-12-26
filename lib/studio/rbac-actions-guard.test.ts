@@ -317,8 +317,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 97,
-      exactos: 63,
+      total: 98,
+      exactos: 64,
       conPrefijo: 34,
     });
   });
@@ -548,7 +548,12 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // `importarPresupuestoCsvAction`); las tres llevan `moduleEditGate(supabase,
     // "accounting")` al tope antes de leer o escribir y pasan el veredicto por
     // acción sin entrar en EXCEPCIONES ni en DEUDA.
-    expect(reportes.length).toBe(540);
+    // SDD-0761/0762 suma `reportes-memorizados/actions.ts` con once acciones
+    // (540 -> 551): `cargarMemoriasAction` lee con `moduleViewDenial(supabase,
+    // "reports")` al tope y las diez mutaciones llevan
+    // `moduleEditDenial(supabase, "reports")` antes de tocar datos; todas pasan
+    // el veredicto por accion sin entrar en EXCEPCIONES ni en DEUDA.
+    expect(reportes.length).toBe(551);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -605,6 +610,37 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
       expect(r.gated, r.name).toBe(true);
       expect(r.guard?.name, r.name).toBe("moduleEditGate");
       expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
+  });
+
+  it("SDD-0761/0762: las acciones de reportes memorizados llevan candado antes de tocar datos", () => {
+    const memorizados = reportes.filter(({ rel }) => rel === "reportes-memorizados/actions.ts");
+    expect(memorizados.map(({ r }) => r.name).sort()).toEqual([
+      "cargarMemoriasAction",
+      "compartirMemoriaAction",
+      "crearCarpetaAction",
+      "crearMemoriaAction",
+      "duplicarMemoriaAction",
+      "editarMemoriaAction",
+      "eliminarCarpetaAction",
+      "eliminarMemoriaAction",
+      "renombrarCarpetaAction",
+      "renombrarMemoriaAction",
+      "revocarAccesoAction",
+    ]);
+    for (const { r } of memorizados) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.guard?.name, r.name).toBe(
+        r.name === "cargarMemoriasAction" ? "moduleViewDenial" : "moduleEditDenial",
+      );
+    }
+    const lectura = memorizados.find(({ r }) => r.name === "cargarMemoriasAction")?.r;
+    expect(lectura?.guard?.clase).toBe("view");
+    expect(lectura?.editGuard).toBeNull();
+    for (const { r } of memorizados) {
+      if (r.name === "cargarMemoriasAction") continue;
+      expect(r.guard?.clase, r.name).toBe("edit");
+      expect(r.editGuard?.name, r.name).toBe("moduleEditDenial");
     }
   });
 
