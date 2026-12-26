@@ -1,16 +1,18 @@
 "use client";
 
 /**
- * UI del Centro de Reportes Memorizados (SDD-0761).
+ * UI del Centro de Reportes Memorizados (SDD-0761 + SDD-0762).
  *
  * Guarda solo configuración (nombre, reporte base, período fijo o relativo,
  * filtros, orden, columnas, agrupación, moneda y comparación); al abrir recalcula
  * el período con la fecha de hoy y enlaza al reporte real, que vuelve a calcular
  * sus cifras. Nunca guarda ni muestra cifras antiguas como vigentes.
  *
- * La persistencia es local por tenant (`crearAlmacenLocal`) mientras no exista
- * la tabla del servidor. Los permisos personales/compartidos se aplican con las
- * funciones puras de `lib/studio/reportes-memorizados/permisos.ts`.
+ * SDD-0762: la persistencia de las vistas es el servidor (tablas con RLS vía
+ * server actions); esta UI ya NO lee ni escribe `localStorage` para memorizados.
+ * La carga inicial llega del server component y cada mutación pasa por las
+ * acciones inyectadas (`acciones`). Los permisos personales/compartidos se
+ * aplican con las funciones puras de `lib/studio/reportes-memorizados/permisos.ts`.
  */
 
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
@@ -18,21 +20,18 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
 import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import {
-  crearAlmacenLocal,
-  crearCarpeta,
-  crearMemoria,
-  duplicarMemoria,
-  editarMemoria,
-  eliminarCarpeta,
-  eliminarMemoria,
   listarCarpetasParaActor,
   listarMemoriasParaActor,
   presetsPeriodo,
-  renombrarCarpeta,
-  renombrarMemoria,
-  type ResultadoEstado,
-  type ResultadoMemoria,
+  type CambiosMemoria,
 } from "@/lib/studio/reportes-memorizados/almacen";
+import type {
+  EntradaAcceso,
+  EstadoMemoriasServidor,
+  ResultadoCarpetaServidor,
+  ResultadoEstadoServidor,
+  ResultadoMemoriaServidor,
+} from "@/lib/studio/reportes-memorizados/almacen-servidor";
 import {
   construirUrlMemoria,
   etiquetaPeriodoVigente,
@@ -45,7 +44,6 @@ import {
   type ActorMemoria,
   type CarpetaMemorias,
   type EntradaMemoria,
-  type EstadoMemorias,
   type MemoriaReporte,
   type MonedaReporte,
   type PeriodoMemoria,
@@ -59,15 +57,49 @@ export interface ActorClienteMemorizados {
   autorNombre: string;
   puedeVerReportes: boolean;
   puedeEditar: boolean;
+  rol?: string;
+  equipos?: readonly string[];
+}
+
+export interface ResultadoCargaMemoriasCliente {
+  ok: boolean;
+  estado?: EstadoMemoriasServidor;
+  error?: string;
+}
+
+/** Acciones de servidor (inyectables en pruebas con dobles ficticios). */
+export interface AccionesMemoriasCliente {
+  cargar?: () => Promise<ResultadoCargaMemoriasCliente>;
+  crear: (entrada: EntradaMemoria) => Promise<ResultadoMemoriaServidor>;
+  editar: (id: string, cambios: CambiosMemoria) => Promise<ResultadoMemoriaServidor>;
+  renombrar: (id: string, nombre: string) => Promise<ResultadoMemoriaServidor>;
+  duplicar: (id: string) => Promise<ResultadoMemoriaServidor>;
+  eliminar: (id: string) => Promise<ResultadoEstadoServidor>;
+  crearCarpeta: (nombre: string) => Promise<ResultadoCarpetaServidor>;
+  renombrarCarpeta: (id: string, nombre: string) => Promise<ResultadoCarpetaServidor>;
+  eliminarCarpeta: (id: string) => Promise<ResultadoEstadoServidor>;
+  compartir?: (id: string, entradas: readonly EntradaAcceso[]) => Promise<ResultadoEstadoServidor>;
+  revocarAcceso?: (accesoId: string, motivo?: string) => Promise<ResultadoEstadoServidor>;
 }
 
 export interface ReportesMemorizadosClientProps {
   actor: ActorClienteMemorizados;
   reportes: readonly ReporteDef[];
   catalogoConectado: boolean;
+  /** Estado inicial cargado en servidor; si falta se pide con `acciones.cargar`. */
+  estadoInicial?: EstadoMemoriasServidor;
+  /** Server actions del módulo; sin ellas las mutaciones fallan cerradas. */
+  acciones?: AccionesMemoriasCliente;
   /** Fecha de hoy `AAAA-MM-DD`; inyectable en pruebas. */
   hoy?: string;
 }
+
+const ESTADO_CLIENTE_VACIO: EstadoMemoriasServidor = {
+  ...ESTADO_MEMORIAS_VACIO,
+  memorias: [],
+  carpetas: [],
+  accesos: [],
+};
 
 interface FormularioMemoria {
   id: string | null;
@@ -160,10 +192,12 @@ export function ReportesMemorizadosClient({
   actor,
   reportes,
   catalogoConectado,
+  estadoInicial,
+  acciones,
   hoy,
 }: ReportesMemorizadosClientProps) {
-  const [estado, setEstado] = useState<EstadoMemorias>(ESTADO_MEMORIAS_VACIO);
-  const [listo, setListo] = useState(false);
+  const [estado, setEstado] = useState<EstadoMemoriasServidor>(() => estadoInicial ?? ESTADO_CLIENTE_VACIO);
+  const [listo, setListo] = useState(() => Boolean(estadoInicial) || !actor.puedeVerReportes);
   const [hoyVigente, setHoyVigente] = useState(hoy ?? "");
   const [vista, setVista] = useState<"todas" | "personales" | "compartidas">("todas");
   const [carpetaFiltro, setCarpetaFiltro] = useState<string>("");
@@ -184,37 +218,57 @@ export function ReportesMemorizadosClient({
       autor: actor.autorNombre,
       puedeVerReportes: actor.puedeVerReportes,
       puedeEditar: actor.puedeEditar,
+      ...(actor.rol ? { rol: actor.rol } : {}),
+      ...(actor.equipos ? { equipos: actor.equipos } : {}),
       ...(catalogoConectado ? { reportesPermitidos: reportes.map((r) => r.id) } : {}),
     }),
     [actor, catalogoConectado, reportes],
   );
 
-  const almacen = useMemo(() => crearAlmacenLocal(), []);
-
   useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      // Fail-closed: sin permiso de lectura de dinero no se leen memorizados.
       if (!actor.puedeVerReportes) {
         setListo(true);
         return;
       }
       setHoyVigente(hoy ?? hoyIsoLocal());
-      setEstado(almacen.cargar(actor.tenantId));
-      setListo(true);
+      if (estadoInicial) {
+        setEstado(estadoInicial);
+        setListo(true);
+        return;
+      }
+      if (!acciones?.cargar) {
+        setEstado(ESTADO_CLIENTE_VACIO);
+        setListo(true);
+        return;
+      }
+      setListo(false);
+      Promise.resolve()
+        .then(() => acciones.cargar?.())
+        .then((r) => {
+          if (cancelled) return;
+          if (r?.ok && r.estado) setEstado(r.estado);
+          else if (r && !r.ok) setAviso({ tono: "error", texto: r.error ?? "No se pudieron cargar los reportes memorizados." });
+          setListo(true);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setAviso({ tono: "error", texto: "No se pudieron cargar los reportes memorizados." });
+          setListo(true);
+        });
     });
     return () => {
       cancelled = true;
     };
-  }, [almacen, actor.tenantId, actor.puedeVerReportes, hoy]);
+  }, [acciones, actor.puedeVerReportes, estadoInicial, hoy]);
 
-  const persistir = (nuevo: EstadoMemorias) => {
+  const persistir = (nuevo: EstadoMemoriasServidor) => {
     setEstado(nuevo);
-    almacen.guardar(actor.tenantId, nuevo);
   };
 
-  const aplicarMemoria = (resultado: ResultadoMemoria, mensaje: string) => {
+  const aplicarMemoria = (resultado: ResultadoMemoriaServidor, mensaje: string) => {
     if (!resultado.ok) {
       setFormError(resultado.error);
       return;
@@ -225,7 +279,7 @@ export function ReportesMemorizadosClient({
     setAviso({ tono: "exito", texto: mensaje });
   };
 
-  const aplicarEstado = (resultado: ResultadoEstado, mensaje: string) => {
+  const aplicarEstado = (resultado: ResultadoEstadoServidor, mensaje: string) => {
     if (!resultado.ok) {
       setAviso({ tono: "error", texto: resultado.error });
       return;
@@ -234,9 +288,12 @@ export function ReportesMemorizadosClient({
     setAviso({ tono: "exito", texto: mensaje });
   };
 
+  const errorSinAcciones = "La persistencia del servidor no está conectada.";
+  const errorRed = "No se pudo completar la operación con el servidor. Inténtalo de nuevo.";
+
   const carpetas = useMemo(() => listarCarpetasParaActor(estado, actorMemoria), [estado, actorMemoria]);
   const memorias = useMemo(() => {
-    return listarMemoriasParaActor(estado, actorMemoria).filter((m) => {
+    return listarMemoriasParaActor(estado, actorMemoria, estado.accesos).filter((m) => {
       if (vista === "personales" && !(m.propietarioId === actor.usuarioId && m.visibilidad === "personal")) return false;
       if (vista === "compartidas" && m.visibilidad !== "compartida") return false;
       if (carpetaFiltro === "__sin__" && m.carpetaId !== null) return false;
@@ -245,7 +302,8 @@ export function ReportesMemorizadosClient({
     });
   }, [estado, actorMemoria, vista, carpetaFiltro, actor.usuarioId]);
 
-  const nombreCarpeta = (id: string | null) => (id ? (carpetas.find((c) => c.id === id)?.nombre ?? "Sin carpeta") : "Sin carpeta");
+  const nombreCarpeta = (id: string | null) =>
+    id ? (carpetas.find((c) => c.id === id)?.nombre ?? "Carpeta del propietario") : "Sin carpeta";
 
   const abrirNuevo = () => {
     setFormError(null);
@@ -257,9 +315,13 @@ export function ReportesMemorizadosClient({
     setFormulario(formularioDesdeMemoria(m));
   };
 
-  const enviarFormulario = (e: FormEvent) => {
+  const enviarFormulario = async (e: FormEvent) => {
     e.preventDefault();
     if (!formulario) return;
+    if (!acciones) {
+      setFormError(errorSinAcciones);
+      return;
+    }
     const actual = formulario.id ? estado.memorias.find((m) => m.id === formulario.id) : undefined;
     const rutaBase =
       actual && actual.reporteId === formulario.reporteId
@@ -284,84 +346,149 @@ export function ReportesMemorizadosClient({
       carpetaId: formulario.carpetaId || null,
       visibilidad: formulario.visibilidad,
     };
-    if (formulario.id) {
-      aplicarMemoria(editarMemoria(estado, formulario.id, entrada, actorMemoria), "Cambios guardados.");
-    } else {
-      aplicarMemoria(crearMemoria(estado, entrada, actorMemoria), "Reporte guardado. Al abrirlo se recalculan los datos.");
+    try {
+      if (formulario.id) {
+        const r = await acciones.editar(formulario.id, entrada);
+        aplicarMemoria(r, "Cambios guardados.");
+      } else {
+        const r = await acciones.crear(entrada);
+        aplicarMemoria(r, "Reporte guardado. Al abrirlo se recalculan los datos.");
+      }
+    } catch {
+      setFormError(errorRed);
     }
   };
 
-  const guardarRenombre = (m: MemoriaReporte) => {
-    const r = renombrarMemoria(estado, m.id, nombreNuevo, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const guardarRenombre = async (m: MemoriaReporte) => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
-    setRenombrandoId(null);
-    setNombreNuevo("");
-    setAviso({ tono: "exito", texto: "Reporte renombrado." });
+    try {
+      const r = await acciones.renombrar(m.id, nombreNuevo);
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+      setRenombrandoId(null);
+      setNombreNuevo("");
+      setAviso({ tono: "exito", texto: "Reporte renombrado." });
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const duplicar = (m: MemoriaReporte) => {
-    const r = duplicarMemoria(estado, m.id, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const duplicar = async (m: MemoriaReporte) => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
-    setAviso({ tono: "exito", texto: `Copia creada: ${r.memoria.nombre}.` });
+    try {
+      const r = await acciones.duplicar(m.id);
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+      setAviso({ tono: "exito", texto: `Copia creada: ${r.memoria.nombre}.` });
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const moverCarpeta = (m: MemoriaReporte, carpetaId: string) => {
-    const r = editarMemoria(estado, m.id, { carpetaId: carpetaId || null }, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const moverCarpeta = async (m: MemoriaReporte, carpetaId: string) => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
+    try {
+      const r = await acciones.editar(m.id, { carpetaId: carpetaId || null });
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const confirmarEliminar = (m: MemoriaReporte) => {
-    const r = eliminarMemoria(estado, m.id, actorMemoria);
+  const confirmarEliminar = async (m: MemoriaReporte) => {
+    if (!acciones) {
+      setEliminandoId(null);
+      setAviso({ tono: "error", texto: errorSinAcciones });
+      return;
+    }
     setEliminandoId(null);
-    aplicarEstado(r, "Reporte memorizado eliminado.");
+    try {
+      const r = await acciones.eliminar(m.id);
+      aplicarEstado(r, "Reporte memorizado eliminado.");
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const agregarCarpeta = () => {
-    const r = crearCarpeta(estado, nuevaCarpeta, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const agregarCarpeta = async () => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
-    setNuevaCarpeta("");
-    setAviso({ tono: "exito", texto: "Carpeta creada." });
+    try {
+      const r = await acciones.crearCarpeta(nuevaCarpeta);
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+      setNuevaCarpeta("");
+      setAviso({ tono: "exito", texto: "Carpeta creada." });
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const guardarRenombreCarpeta = (c: CarpetaMemorias) => {
-    const r = renombrarCarpeta(estado, c.id, nombreCarpetaNuevo, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const guardarRenombreCarpeta = async (c: CarpetaMemorias) => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
-    setCarpetaRenombrando(null);
-    setNombreCarpetaNuevo("");
+    try {
+      const r = await acciones.renombrarCarpeta(c.id, nombreCarpetaNuevo);
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+      setCarpetaRenombrando(null);
+      setNombreCarpetaNuevo("");
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
-  const confirmarEliminarCarpeta = (c: CarpetaMemorias) => {
-    const r = eliminarCarpeta(estado, c.id, actorMemoria);
-    if (!r.ok) {
-      setAviso({ tono: "error", texto: r.error });
+  const confirmarEliminarCarpeta = async (c: CarpetaMemorias) => {
+    if (!acciones) {
+      setAviso({ tono: "error", texto: errorSinAcciones });
       return;
     }
-    persistir(r.estado);
-    setCarpetaFiltro("");
-    setAviso({ tono: "exito", texto: `Carpeta eliminada. Sus reportes quedaron sin carpeta.` });
+    try {
+      const r = await acciones.eliminarCarpeta(c.id);
+      if (!r.ok) {
+        setAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      persistir(r.estado);
+      setCarpetaFiltro("");
+      setAviso({ tono: "exito", texto: `Carpeta eliminada. Sus reportes quedaron sin carpeta.` });
+    } catch {
+      setAviso({ tono: "error", texto: errorRed });
+    }
   };
 
   const puedeCrear = actor.puedeEditar && actor.puedeVerReportes && catalogoConectado;
+  const memoriaEnEdicion = formulario?.id ? estado.memorias.find((m) => m.id === formulario.id) : undefined;
+  const carpetaBloqueada = Boolean(memoriaEnEdicion && memoriaEnEdicion.propietarioId !== actor.usuarioId);
 
   // Fail-closed (SDD-0760/0761): los memorizados son configuración de reportes
   // de dinero. Un perfil con vista a `reports` pero sin lectura de dinero
@@ -526,9 +653,13 @@ export function ReportesMemorizadosClient({
               <select
                 className="studio-input"
                 value={formulario.carpetaId}
+                disabled={carpetaBloqueada}
                 onChange={(e) => setFormulario({ ...formulario, carpetaId: e.target.value })}
               >
                 <option value="">Sin carpeta</option>
+                {formulario.carpetaId && !carpetas.some((c) => c.id === formulario.carpetaId) ? (
+                  <option value={formulario.carpetaId}>Carpeta del propietario (se conserva)</option>
+                ) : null}
                 {carpetas.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre}
@@ -541,6 +672,7 @@ export function ReportesMemorizadosClient({
               <select
                 className="studio-input"
                 value={formulario.visibilidad}
+                disabled={carpetaBloqueada}
                 onChange={(e) =>
                   setFormulario({ ...formulario, visibilidad: e.target.value as VisibilidadMemoria })
                 }
@@ -632,7 +764,7 @@ export function ReportesMemorizadosClient({
           <h2 style={{ margin: 0, font: "800 14px/1.2 var(--f-display)", color: "var(--ink)" }}>Carpetas</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {[
-              { id: "", nombre: "Todas", count: listarMemoriasParaActor(estado, actorMemoria).length },
+              { id: "", nombre: "Todas", count: listarMemoriasParaActor(estado, actorMemoria, estado.accesos).length },
               { id: "__sin__", nombre: "Sin carpeta", count: 0 },
               ...carpetas.map((c) => ({ id: c.id, nombre: c.nombre, count: 0 })),
             ].map((opcion) => (
@@ -752,7 +884,7 @@ export function ReportesMemorizadosClient({
           ) : (
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
               {memorias.map((m) => {
-                const editable = puedeEditarMemoria(m, actorMemoria) && actor.puedeEditar;
+                const editable = puedeEditarMemoria(m, actorMemoria, estado.accesos) && actor.puedeEditar;
                 const fechaHoy = hoyVigente || hoy || "";
                 let url = "";
                 try {
@@ -845,7 +977,7 @@ export function ReportesMemorizadosClient({
                         ) : null}
                       </div>
                     </div>
-                    {editable && carpetas.length > 0 ? (
+                    {editable && m.propietarioId === actor.usuarioId && carpetas.length > 0 ? (
                       <label style={{ display: "inline-flex", alignItems: "center", gap: 6, font: "500 12px/1.2 var(--f-sans)", color: "var(--ink-soft)" }}>
                         Carpeta
                         <select
@@ -863,6 +995,11 @@ export function ReportesMemorizadosClient({
                           ))}
                         </select>
                       </label>
+                    ) : null}
+                    {editable && m.propietarioId !== actor.usuarioId && m.carpetaId ? (
+                      <p style={{ margin: 0, font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                        Carpeta del propietario: se conserva (solo el propietario puede cambiarla).
+                      </p>
                     ) : null}
                     <details>
                       <summary style={{ cursor: "pointer", font: "600 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>

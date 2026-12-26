@@ -1,8 +1,25 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
-import { crearAlmacenLocal, crearMemoria } from "@/lib/studio/reportes-memorizados/almacen";
-import { ReportesMemorizadosClient } from "../_components/ReportesMemorizadosClient";
+import {
+  crearCarpeta,
+  crearMemoria,
+  duplicarMemoria,
+  editarMemoria,
+  eliminarCarpeta,
+  eliminarMemoria,
+  renombrarCarpeta,
+  renombrarMemoria,
+  type CambiosMemoria,
+} from "@/lib/studio/reportes-memorizados/almacen";
+import type {
+  EstadoMemoriasServidor,
+  ResultadoCarpetaServidor,
+  ResultadoEstadoServidor,
+  ResultadoMemoriaServidor,
+} from "@/lib/studio/reportes-memorizados/almacen-servidor";
+import type { ActorMemoria, EntradaMemoria, EstadoMemorias } from "@/lib/studio/reportes-memorizados/tipos";
+import { ReportesMemorizadosClient, type AccionesMemoriasCliente } from "../_components/ReportesMemorizadosClient";
 
 const REPORTES: readonly ReporteDef[] = [
   {
@@ -31,17 +48,94 @@ const ACTOR_BASE = {
   autorNombre: "Ana Pruebas",
   puedeVerReportes: true,
   puedeEditar: true,
+  rol: "accounting",
 };
+
+const ESTADO_VACIO: EstadoMemoriasServidor = { memorias: [], carpetas: [], accesos: [] };
+
+/** Doble de las server actions: opera sobre estado ficticio en memoria, sin Supabase. */
+function crearAccionesFicticias(
+  actor: ActorMemoria,
+  inicial: EstadoMemoriasServidor = ESTADO_VACIO,
+): { acciones: AccionesMemoriasCliente; actual: () => EstadoMemoriasServidor } {
+  let estado = inicial;
+  let n = 100;
+  const guardar = (s: EstadoMemorias) => {
+    estado = { ...estado, memorias: s.memorias, carpetas: s.carpetas };
+  };
+  const acciones: AccionesMemoriasCliente = {
+    async cargar() {
+      return { ok: true, estado };
+    },
+    async crear(entrada: EntradaMemoria): Promise<ResultadoMemoriaServidor> {
+      const r = crearMemoria(estado, entrada, actor, { id: `mem-${++n}`, ahora: "2026-12-26T10:00:00.000Z" });
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, memoria: r.memoria };
+    },
+    async editar(id: string, cambios: CambiosMemoria): Promise<ResultadoMemoriaServidor> {
+      const r = editarMemoria(estado, id, cambios, actor, { ahora: "2026-12-26T11:00:00.000Z" }, estado.accesos);
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, memoria: r.memoria };
+    },
+    async renombrar(id: string, nombre: string): Promise<ResultadoMemoriaServidor> {
+      const r = renombrarMemoria(estado, id, nombre, actor, { ahora: "2026-12-26T12:00:00.000Z" }, estado.accesos);
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, memoria: r.memoria };
+    },
+    async duplicar(id: string): Promise<ResultadoMemoriaServidor> {
+      const r = duplicarMemoria(estado, id, actor, { id: `mem-${++n}`, ahora: "2026-12-26T13:00:00.000Z" }, estado.accesos);
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, memoria: r.memoria };
+    },
+    async eliminar(id: string): Promise<ResultadoEstadoServidor> {
+      const r = eliminarMemoria(estado, id, actor, { ahora: "2026-12-26T14:00:00.000Z" }, estado.accesos);
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado };
+    },
+    async crearCarpeta(nombre: string): Promise<ResultadoCarpetaServidor> {
+      const r = crearCarpeta(estado, nombre, actor, { id: `car-${++n}`, ahora: "2026-12-26T09:00:00.000Z" });
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, carpeta: r.carpeta };
+    },
+    async renombrarCarpeta(id: string, nombre: string): Promise<ResultadoCarpetaServidor> {
+      const r = renombrarCarpeta(estado, id, nombre, actor, { ahora: "2026-12-26T09:30:00.000Z" });
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado, carpeta: r.carpeta };
+    },
+    async eliminarCarpeta(id: string): Promise<ResultadoEstadoServidor> {
+      const r = eliminarCarpeta(estado, id, actor, { ahora: "2026-12-26T09:45:00.000Z" });
+      if (!r.ok) return r;
+      guardar(r.estado);
+      return { ok: true, estado };
+    },
+  };
+  return { acciones, actual: () => estado };
+}
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
 });
 
-describe("Centro de Reportes Memorizados · UI", () => {
-  it("crea un memorizado relativo y al abrirlo recalcula las fechas según el día", async () => {
+describe("Centro de Reportes Memorizados · UI conectada al servidor", () => {
+  it("crea un memorizado relativo, no usa localStorage para vistas y al abrirlo recalcula las fechas", async () => {
+    const { acciones, actual } = crearAccionesFicticias(ACTOR_BASE);
     const { rerender } = render(
-      <ReportesMemorizadosClient actor={ACTOR_BASE} reportes={REPORTES} catalogoConectado hoy="2026-12-26" />,
+      <ReportesMemorizadosClient
+        actor={ACTOR_BASE}
+        reportes={REPORTES}
+        catalogoConectado
+        estadoInicial={ESTADO_VACIO}
+        acciones={acciones}
+        hoy="2026-12-26"
+      />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Nuevo reporte memorizado/ }));
     const form = screen.getByRole("form", { name: "Nuevo reporte memorizado" });
@@ -61,15 +155,25 @@ describe("Centro de Reportes Memorizados · UI", () => {
       "/studio/reportes/estado-resultados?cliente=DTD-0001&desde=2026-11-01&hasta=2026-11-30&columnas=fecha%2Cdocumento%2Cmonto&moneda=USD",
     );
 
-    // No se guardaron cifras ni fechas resueltas de un período relativo.
-    const guardado = window.localStorage.getItem("dtd-reportes-memorizados-v1:t-1") ?? "";
-    expect(guardado).toContain("Resultados mes anterior");
-    expect(guardado).not.toContain("2026-11-01");
-    expect(guardado).not.toMatch(/cifras|totales|filas/i);
+    // La vista quedó en el almacén del servidor (doble ficticio), no en localStorage.
+    expect(actual().memorias).toHaveLength(1);
+    const guardado = actual().memorias[0];
+    expect(JSON.stringify(guardado)).toContain("Resultados mes anterior");
+    expect(JSON.stringify(guardado)).not.toContain("2026-11-01");
+    expect(JSON.stringify(guardado)).not.toMatch(/cifras|totales|filas/i);
+    expect(window.localStorage.getItem("dtd-reportes-memorizados-v1:t-1")).toBeNull();
+    expect(window.localStorage.length).toBe(0);
 
     // Al abrir otro día, el mismo memorizado recalcula el período.
     rerender(
-      <ReportesMemorizadosClient actor={ACTOR_BASE} reportes={REPORTES} catalogoConectado hoy="2027-01-10" />,
+      <ReportesMemorizadosClient
+        actor={ACTOR_BASE}
+        reportes={REPORTES}
+        catalogoConectado
+        estadoInicial={actual()}
+        acciones={acciones}
+        hoy="2027-01-10"
+      />,
     );
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Abrir" })).toHaveAttribute(
@@ -117,13 +221,23 @@ describe("Centro de Reportes Memorizados · UI", () => {
       { id: "mem-3", ahora: "2026-12-26T12:00:00.000Z" },
     );
     if (!propio.ok || !compartida.ok || !otra.ok) throw new Error("fixtures");
-    const estado = {
+    const estadoInicial: EstadoMemoriasServidor = {
       memorias: [...propio.estado.memorias, ...compartida.estado.memorias, ...otra.estado.memorias],
       carpetas: [],
+      accesos: [],
     };
-    crearAlmacenLocal().guardar("t-1", estado);
+    const { acciones } = crearAccionesFicticias(ACTOR_BASE, estadoInicial);
 
-    render(<ReportesMemorizadosClient actor={ACTOR_BASE} reportes={REPORTES} catalogoConectado hoy="2026-12-26" />);
+    render(
+      <ReportesMemorizadosClient
+        actor={ACTOR_BASE}
+        reportes={REPORTES}
+        catalogoConectado
+        estadoInicial={estadoInicial}
+        acciones={acciones}
+        hoy="2026-12-26"
+      />,
+    );
     expect(await screen.findByRole("heading", { name: "Personal mía" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Compartida del equipo" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Personal ajena" })).toBeNull();
@@ -141,8 +255,18 @@ describe("Centro de Reportes Memorizados · UI", () => {
     expect(screen.queryByRole("heading", { name: "Personal mía" })).toBeNull();
   });
 
-  it("renombra, duplica, elimina y organiza en carpetas desde la UI", async () => {
-    render(<ReportesMemorizadosClient actor={ACTOR_BASE} reportes={REPORTES} catalogoConectado hoy="2026-12-26" />);
+  it("renombra, duplica, elimina y organiza en carpetas mediante las acciones del servidor", async () => {
+    const { acciones, actual } = crearAccionesFicticias(ACTOR_BASE);
+    render(
+      <ReportesMemorizadosClient
+        actor={ACTOR_BASE}
+        reportes={REPORTES}
+        catalogoConectado
+        estadoInicial={ESTADO_VACIO}
+        acciones={acciones}
+        hoy="2026-12-26"
+      />,
+    );
     fireEvent.change(screen.getByLabelText("Nueva carpeta"), { target: { value: "Gerencia" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear carpeta" }));
     expect(await screen.findByRole("button", { name: "Gerencia" })).toBeInTheDocument();
@@ -165,9 +289,12 @@ describe("Centro de Reportes Memorizados · UI", () => {
 
     const copia = screen.getByRole("heading", { name: "Renombrado (copia)" }).closest("li")!;
     const selector = within(copia).getByLabelText("Carpeta de Renombrado (copia)") as HTMLSelectElement;
-    fireEvent.change(selector, { target: { value: "Gerencia" } });
-    await waitFor(() => expect(within(selector).getByRole("option", { name: "Gerencia" })).toBeInTheDocument());
-    expect(within(copia).getByText(/Gerencia/)).toBeInTheDocument();
+    fireEvent.change(selector, { target: { value: "car-101" } });
+    await waitFor(() => {
+      expect((within(copia).getByLabelText("Carpeta de Renombrado (copia)") as HTMLSelectElement).value).toBe("car-101");
+      expect(actual().memorias.some((m) => m.carpetaId === "car-101")).toBe(true);
+    });
+    expect(within(copia).getByRole("option", { name: "Gerencia" })).toBeInTheDocument();
 
     // Eliminar con confirmación en línea.
     const original = screen.getByRole("heading", { name: "Renombrado" }).closest("li")!;
@@ -175,16 +302,18 @@ describe("Centro de Reportes Memorizados · UI", () => {
     fireEvent.click(within(original).getByRole("button", { name: "Confirmar eliminación" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Renombrado" })).toBeNull());
     expect(screen.getByRole("heading", { name: "Renombrado (copia)" })).toBeInTheDocument();
+    expect(window.localStorage.length).toBe(0);
   });
 
   it("sin lectura de dinero no muestra contenido ni aviso de solo-vista de memorizados", async () => {
-    // Aunque el módulo reports esté concedido, sin lectura de dinero (rol no
-    // Contabilidad/Administración) los memorizados de dinero quedan cerrados.
+    const { acciones } = crearAccionesFicticias(ACTOR_BASE);
     render(
       <ReportesMemorizadosClient
         actor={{ ...ACTOR_BASE, puedeVerReportes: false, puedeEditar: false }}
         reportes={[]}
         catalogoConectado
+        estadoInicial={ESTADO_VACIO}
+        acciones={acciones}
         hoy="2026-12-26"
       />,
     );

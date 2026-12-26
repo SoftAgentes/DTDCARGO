@@ -45,7 +45,7 @@ import {
 } from "./contrato-catalogo";
 import { etiquetaPeriodoVigente, construirUrlMemoria, memoriasVisibles } from "@/lib/studio/reportes-memorizados/resolver";
 import { hoyIsoLocal } from "@/lib/studio/reportes-memorizados/periodo";
-import type { ActorMemoria, MemoriaReporte } from "@/lib/studio/reportes-memorizados/tipos";
+import type { AccesoMemoria, ActorMemoria, MemoriaReporte } from "@/lib/studio/reportes-memorizados/tipos";
 
 export const GRUPO_NAVEGACION = "navegacion";
 export const GRUPO_REGISTROS = "registros";
@@ -232,8 +232,9 @@ export function elementosDeMemorizados(
   memorias: readonly MemoriaReporte[],
   actor: ActorMemoria,
   hoy: string,
+  accesos?: readonly AccesoMemoria[],
 ): ElementoBusqueda[] {
-  const visibles = memoriasVisibles({ memorias }, actor);
+  const visibles = memoriasVisibles({ memorias }, actor, accesos);
   const elementos: ElementoBusqueda[] = [];
   for (const m of visibles) {
     let ruta: string;
@@ -318,6 +319,7 @@ export function actorDe(contexto: ContextoIndice): ActorMemoria {
     tenantId: contexto.tenantId,
     puedeVerReportes,
     puedeEditar: puedeVerReportes && canEditModule(contexto.role, "reports", contexto.overrides, contexto.grants),
+    ...(contexto.role ? { rol: contexto.role } : {}),
     ...(permitidos ? { reportesPermitidos: permitidos } : {}),
   };
 }

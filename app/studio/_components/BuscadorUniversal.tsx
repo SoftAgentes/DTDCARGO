@@ -49,9 +49,18 @@ import {
   leerRecientes,
   resolverRecientes,
 } from "@/lib/studio/busqueda/recientes";
-import { crearAlmacenLocal, listarMemoriasParaActor } from "@/lib/studio/reportes-memorizados/almacen";
 import { hoyIsoLocal } from "@/lib/studio/reportes-memorizados/periodo";
-import type { ActorMemoria, MemoriaReporte } from "@/lib/studio/reportes-memorizados/tipos";
+import type { AccesoMemoria, ActorMemoria, MemoriaReporte } from "@/lib/studio/reportes-memorizados/tipos";
+
+/** Resultado aceptado de la carga de memorizados (server action o doble de prueba). */
+export type CargaMemoriasBuscador =
+  | readonly MemoriaReporte[]
+  | { memorias: readonly MemoriaReporte[]; accesos?: readonly AccesoMemoria[] }
+  | {
+      ok: boolean;
+      estado?: { memorias: readonly MemoriaReporte[]; accesos?: readonly AccesoMemoria[] };
+      error?: string;
+    };
 
 /** Resultados a la vista por grupo: al buscar, y en reposo (sin nada escrito). */
 const MAXIMO_AL_BUSCAR = 6;
@@ -68,8 +77,8 @@ export interface BuscadorUniversalProps {
   actor: ActorMemoria;
   /** Inyectable en pruebas; por defecto el server action permission-aware. */
   buscarRegistros?: (q: string) => Promise<GlobalSearchResult>;
-  /** Inyectable en pruebas; por defecto lee el almacén local del tenant. */
-  cargarMemorias?: () => readonly MemoriaReporte[];
+  /** Carga de memorizados desde el servidor (inyectable en pruebas con datos ficticios). */
+  cargarMemorias?: () => CargaMemoriasBuscador | Promise<CargaMemoriasBuscador>;
   /** Fecha de hoy `AAAA-MM-DD` para recalcular períodos relativos (pruebas). */
   hoy?: string;
   /** Aviso opcional al abrir (p. ej. cerrar el menú móvil antes de buscar). */
@@ -218,7 +227,7 @@ function PanelBuscador({
   facetasPermitidas: readonly GlobalSearchFacetId[];
   actor: ActorMemoria;
   buscarRegistros: (q: string) => Promise<GlobalSearchResult>;
-  cargarMemorias?: () => readonly MemoriaReporte[];
+  cargarMemorias?: () => CargaMemoriasBuscador | Promise<CargaMemoriasBuscador>;
   hoy?: string;
   alCerrar: () => void;
 }) {
@@ -232,25 +241,57 @@ function PanelBuscador({
 
   const [consulta, setConsulta] = useState("");
   const [recientes, setRecientes] = useState<string[]>(() => leerRecientes(almacenDeRecientes()));
-  const [memorizados] = useState<readonly ElementoBusqueda[] | null>(() => {
+  const [memoriasServidor, setMemoriasServidor] = useState<{
+    memorias: readonly MemoriaReporte[];
+    accesos: readonly AccesoMemoria[];
+  }>({ memorias: [], accesos: [] });
+
+  // SDD-0762: los memorizados se leen del servidor (server action con RLS),
+  // nunca de localStorage. Si la carga falla, el grupo queda vacío (fail-closed).
+  useEffect(() => {
+    let cancelado = false;
+    queueMicrotask(() => {
+      if (cancelado) return;
+      if (!cargarMemorias || !actor.puedeVerReportes) {
+        setMemoriasServidor({ memorias: [], accesos: [] });
+        return;
+      }
+      Promise.resolve()
+        .then(() => cargarMemorias())
+        .then((res) => {
+          if (cancelado) return;
+          if (Array.isArray(res)) {
+            setMemoriasServidor({ memorias: res as readonly MemoriaReporte[], accesos: [] });
+            return;
+          }
+          const r = res as Exclude<CargaMemoriasBuscador, readonly MemoriaReporte[]>;
+          if ("estado" in r && r.estado) {
+            setMemoriasServidor({
+              memorias: r.estado.memorias ?? [],
+              accesos: r.estado.accesos ?? [],
+            });
+          } else if ("memorias" in r) {
+            setMemoriasServidor({
+              memorias: r.memorias ?? [],
+              accesos: r.accesos ?? [],
+            });
+          } else {
+            setMemoriasServidor({ memorias: [], accesos: [] });
+          }
+        })
+        .catch(() => {
+          if (!cancelado) setMemoriasServidor({ memorias: [], accesos: [] });
+        });
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [cargarMemorias, actor.puedeVerReportes]);
+
+  const memorizados = useMemo<readonly ElementoBusqueda[]>(() => {
     const fecha = hoy ?? hoyIsoLocal();
-    let memorias: readonly MemoriaReporte[];
-    if (cargarMemorias) {
-      try {
-        memorias = cargarMemorias();
-      } catch {
-        memorias = [];
-      }
-    } else {
-      try {
-        const estado = crearAlmacenLocal().cargar(actor.tenantId);
-        memorias = listarMemoriasParaActor(estado, actor);
-      } catch {
-        memorias = [];
-      }
-    }
-    return elementosDeMemorizados(memorias, actor, fecha);
-  });
+    return elementosDeMemorizados(memoriasServidor.memorias, actor, fecha, memoriasServidor.accesos);
+  }, [memoriasServidor, actor, hoy]);
   const [activa, setActiva] = useState<string | null>(null);
   const [resultado, setResultado] = useState<GlobalSearchResult | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -307,7 +348,7 @@ function PanelBuscador({
   );
 
   const indice = useMemo(
-    () => mezclarIndice(indiceBase, { registros: elementosRegistros, memorizados: memorizados ?? undefined }),
+    () => mezclarIndice(indiceBase, { registros: elementosRegistros, memorizados }),
     [indiceBase, elementosRegistros, memorizados],
   );
 
