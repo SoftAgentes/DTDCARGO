@@ -27,9 +27,9 @@ No buscamos certificación — adoptamos la **disciplina**. Cada documento contr
 | Planilla de costos / tarifa | `docs/operaciones/` |
 | Transcripción de sesión | `docs/archive/` (no crece sin control) |
 | Agentes/skills del producto Studio | `docs/agents/` |
-| Skills de ingeniería Codex | `.agents/skills/` (Director y Worker) |
+| Contrato de ingeniería con Orca nativo | [contrato de ingeniería Orca](runbooks/contrato-ingenieria-orca.md) |
 | Reglas técnicas de agentes | `docs/engineering/project-rules.md` |
-| Metodología de ingeniería | [Director y Workers](runbooks/codex-engineering.md) |
+| Metodología de ingeniería | [Dirección y Workers en Orca](runbooks/codex-engineering.md) |
 
 ## Regla de adjuntos (memorizable)
 

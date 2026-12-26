@@ -142,14 +142,14 @@ test("un lock ilegible o con otra forma es error de contrato", (t) => {
 test("la decisión pura nombra cada problema y deja el inventario cuando está alineado", () => {
   const aligned = auditSkillsManifest({
     lock: { version: 1, skills: { "higgsfield-x": thirdPartyEntry("higgsfield-x") } },
-    versioned: [{ base: ".agents/skills", name: "worker", frontmatter: { name: "worker", description: "Ejecuta." } }],
+    versioned: [{ base: ".agents/skills", name: "local-one", frontmatter: { name: "local-one", description: "Ejecuta." } }],
     ignoredPresent: [{ base: ".agents/skills", name: "higgsfield-x" }],
     isIgnored: () => true,
   });
   assert.deepEqual(aligned.problems, []);
   assert.deepEqual(aligned.inventory, {
     thirdParty: [{ name: "higgsfield-x", present: true, ignored: true }],
-    versioned: [{ base: ".agents/skills", name: "worker" }],
+    versioned: [{ base: ".agents/skills", name: "local-one" }],
   });
 
   const malformed = auditSkillsManifest({
@@ -163,8 +163,8 @@ test("la decisión pura nombra cada problema y deja el inventario cuando está a
   assert.match(malformed.problems[1], /skillPath debe terminar en SKILL\.md/);
 });
 
-test("este repositorio está alineado: terceros ignorados en el lock y cuatro propias versionadas", () => {
+test("este repositorio está alineado: terceros ignorados en el lock y dos propias versionadas en .claude/skills", () => {
   const result = run(repo);
   assert.equal(result.status, 0, result.output);
-  assert.match(result.output, /director, worker \(\.agents\/skills\) · revisar-datos-ve, ui-pro \(\.claude\/skills\)/);
+  assert.match(result.output, /2 propias versionadas: ninguna \(\.agents\/skills\) · revisar-datos-ve, ui-pro \(\.claude\/skills\)/);
 });

@@ -1,11 +1,15 @@
 # Varias tareas en paralelo
 
-Dueño: Director de ingeniería · Estado: sustituido · Fecha: 2026-09-05.
+Dueño: Dirección de ingeniería · Estado: sustituido · Fecha: 2026-12-25.
 
-Invoca `$director` para reconstruir el estado y planificar; `$worker` para ejecutar
-una asignación. Prompt completo y cierre en [ingeniería](codex-engineering.md#asignación-y-handoff).
+La sesión coordinadora de Dirección en Orca reconstruye el estado y planifica;
+los Workers se crean con `orca orchestration worker-start` para ejecutar cada
+asignación y reportan con `orca orchestration send` usando el `task-id` y
+`dispatch-id` del item. Prompt completo, controles y cierre en el
+[contrato de ingeniería Orca](contrato-ingenieria-orca.md) y en
+[ingeniería](codex-engineering.md#asignación-y-handoff).
 
-Director mantiene control de integración; cada Worker conserva rama/worktree,
+Dirección mantiene control de integración; cada Worker conserva rama/worktree,
 commits selectivos, validación y handoff. Publicación de rama propia según permisos
 del encargo. No hacer push main desde ninguna ventana. «Cerrar» no equivale a
 autorizar merge o producción. No copiar entornos/secretos automáticamente.
