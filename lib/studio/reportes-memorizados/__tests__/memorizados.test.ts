@@ -26,6 +26,7 @@ const ACTOR: ActorMemoria = {
   tenantId: "t-1",
   autor: "Ana Pruebas",
   puedeVerReportes: true,
+  puedeEditar: true,
 };
 
 const OTRO: ActorMemoria = {
@@ -33,6 +34,7 @@ const OTRO: ActorMemoria = {
   tenantId: "t-1",
   autor: "Luis Pruebas",
   puedeVerReportes: true,
+  puedeEditar: true,
 };
 
 const ENTRADA: EntradaMemoria = {
@@ -145,6 +147,8 @@ describe("guardar un reporte memorizado: nombre, configuración, autor y cambios
     expect(crearMemoria(base, { ...ENTRADA, rutaBase: "//evil.example/x" }, ACTOR).ok).toBe(false);
     expect(crearMemoria(base, { ...ENTRADA, moneda: "EUR" as never }, ACTOR).ok).toBe(false);
     expect(crearMemoria(base, ENTRADA, { ...ACTOR, puedeVerReportes: false }).ok).toBe(false);
+    expect(crearMemoria(base, ENTRADA, { ...ACTOR, puedeEditar: false }).ok).toBe(false);
+    expect(crearMemoria(base, ENTRADA, { ...ACTOR, puedeVerReportes: false, puedeEditar: false }).ok).toBe(false);
     expect(sanearFiltros({ ok: "x", ["__proto__"]: "malo", raro: 123 })).toEqual({ ok: "x" });
   });
 
@@ -318,6 +322,27 @@ describe("vistas personales y compartidas, carpetas y almacén saneado", () => {
     const m = creada.memoria;
     expect(puedeVerMemoria(m, OTRO)).toBe(false);
     expect(listarMemoriasParaActor(creada.estado, OTRO)).toEqual([]);
+  });
+
+  it("un perfil que solo ve reportes no puede crear, editar, duplicar, eliminar ni organizar carpetas", () => {
+    const soloVista: ActorMemoria = { ...ACTOR, puedeEditar: false };
+    const creada = crearMemoria({ memorias: [], carpetas: [] }, ENTRADA, ACTOR, { id: "mem-v" });
+    if (!creada.ok) throw new Error("creación fallida");
+    const m = creada.memoria;
+    expect(puedeVerMemoria(m, soloVista)).toBe(true);
+    expect(puedeEditarMemoria(m, soloVista)).toBe(false);
+    expect(puedeEliminarMemoria(m, soloVista)).toBe(false);
+    expect(puedeCompartirMemoria(m, soloVista)).toBe(false);
+    expect(crearMemoria(creada.estado, ENTRADA, soloVista).ok).toBe(false);
+    expect(editarMemoria(creada.estado, "mem-v", { nombre: "Otro" }, soloVista).ok).toBe(false);
+    expect(renombrarMemoria(creada.estado, "mem-v", "Otro", soloVista).ok).toBe(false);
+    expect(duplicarMemoria(creada.estado, "mem-v", soloVista).ok).toBe(false);
+    expect(eliminarMemoria(creada.estado, "mem-v", soloVista).ok).toBe(false);
+    expect(crearCarpeta(creada.estado, "Solo vista", soloVista).ok).toBe(false);
+    const carpeta = crearCarpeta(creada.estado, "Carpeta", ACTOR, { id: "car-v" });
+    if (!carpeta.ok) throw new Error("carpeta fallida");
+    expect(renombrarCarpeta(carpeta.estado, "car-v", "Otra", soloVista).ok).toBe(false);
+    expect(eliminarCarpeta(carpeta.estado, "car-v", soloVista).ok).toBe(false);
   });
 
   it("organiza en carpetas y al eliminarlas devuelve sus reportes a «sin carpeta» con historial", () => {

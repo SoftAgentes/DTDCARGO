@@ -43,8 +43,10 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Estados financieros",
       ruta: "/studio/reportes/estado-resultados",
       tipo: "formal",
-      permisos: ["reports"],
+      permisos: ["reports", "reports.lectura-dinero"],
       metodologia: "Ingresos menos costos y gastos del período.",
+      descripcion: "Detalle por cuenta con utilidad del período.",
+      palabrasClave: ["p&l", "utilidad", "ingresos"],
     },
     {
       id: "posicion-iva",
@@ -52,7 +54,8 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Contabilidad y fiscal",
       ruta: "/studio/reportes/posicion-iva",
       tipo: "formal",
-      permisos: ["reports"],
+      permisos: ["reports", "reports.lectura-dinero"],
+      palabrasClave: ["iva", "fiscal"],
     },
     {
       id: "pl-contenedor",
@@ -60,7 +63,8 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Logística y rentabilidad",
       ruta: "/studio/reportes/pl-contenedor",
       tipo: "formal",
-      permisos: ["reports"],
+      permisos: ["reports", "reports.lectura-dinero"],
+      palabrasClave: ["contenedor", "margen"],
     },
   ],
 };
@@ -226,6 +230,10 @@ describe("BuscadorUniversal · búsqueda, resaltado y grupos", () => {
     fireEvent.change(campo, { target: { value: "rentabilidad" } });
     expect(await screen.findByRole("option", { name: /P&L por contenedor/ })).toBeInTheDocument();
 
+    // Palabras clave del catálogo (descripción / palabrasClave).
+    fireEvent.change(campo, { target: { value: "utilidad" } });
+    expect(await screen.findByRole("option", { name: /Estado de resultados/ })).toBeInTheDocument();
+
     // Palabras en otro orden y sin tildes.
     fireEvent.change(campo, { target: { value: "resultados estado" } });
     expect(await screen.findByRole("option", { name: /Estado de resultados/ })).toBeInTheDocument();
@@ -292,7 +300,7 @@ describe("BuscadorUniversal · búsqueda, resaltado y grupos", () => {
         periodo: { tipo: "relativo", preset: "mes-anterior" },
         moneda: "USD",
       },
-      { usuarioId: "u-1", tenantId: "t-1", autor: "Ana", puedeVerReportes: true },
+      { usuarioId: "u-1", tenantId: "t-1", autor: "Ana", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-1", ahora: "2026-12-26T10:00:00.000Z" },
     );
     const ajeno = crearMemoria(
@@ -303,7 +311,7 @@ describe("BuscadorUniversal · búsqueda, resaltado y grupos", () => {
         rutaBase: "/studio/reportes/estado-resultados",
         periodo: { tipo: "relativo", preset: "mes-anterior" },
       },
-      { usuarioId: "u-9", tenantId: "t-1", puedeVerReportes: true },
+      { usuarioId: "u-9", tenantId: "t-1", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-2", ahora: "2026-12-26T10:00:00.000Z" },
     );
     const otroTenant = crearMemoria(
@@ -315,7 +323,7 @@ describe("BuscadorUniversal · búsqueda, resaltado y grupos", () => {
         periodo: { tipo: "relativo", preset: "mes-anterior" },
         visibilidad: "compartida",
       },
-      { usuarioId: "u-9", tenantId: "t-2", puedeVerReportes: true },
+      { usuarioId: "u-9", tenantId: "t-2", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-3", ahora: "2026-12-26T10:00:00.000Z" },
     );
     const memorias: MemoriaReporte[] = [
@@ -414,6 +422,68 @@ describe("BuscadorUniversal · aislamiento por permisos y registros remotos", ()
     expect(texto).not.toContain("DTD-0001");
     expect(texto).not.toContain("Pago a proveedor");
     expect(texto).not.toContain("Estado de resultados");
+  });
+
+  it("con vista a Reportes por grant pero sin lectura de dinero no muestra reportes ni importes en el buscador", async () => {
+    const buscar = vi.fn(async (): Promise<GlobalSearchResult> => ({
+      term: "fac",
+      kind: "text",
+      locked: [],
+      groups: [
+        {
+          facet: "invoices",
+          group: "dinero",
+          hits: [
+            {
+              facet: "invoices",
+              id: "f1",
+              code: "F-0001",
+              title: "Factura Ficticia de Dinero",
+              subtitle: "USD 999.999,00",
+              href: "/studio/facturacion/F-0001",
+            },
+          ],
+        },
+        {
+          facet: "shipments",
+          group: "operativo",
+          hits: [
+            {
+              facet: "shipments",
+              id: "s1",
+              code: "S-1",
+              title: "Embarque operativo",
+              href: "/studio/tracking/s1",
+            },
+          ],
+        },
+      ],
+    }));
+    const props = propsPara(
+      {
+        usuarioId: "u-3",
+        role: "commercial",
+        grants: { reports: { view: true, edit: true } },
+        catalogo: CATALOGO,
+      },
+      { buscarRegistros: buscar },
+    );
+    expect(props.actor.puedeVerReportes).toBe(false);
+    expect(props.actor.puedeEditar).toBe(false);
+    expect(props.indiceBase.grupos.some((g) => g.id === "reportes")).toBe(false);
+    expect(props.facetasPermitidas).not.toContain("invoices");
+    expect(props.facetasPermitidas).not.toContain("payments");
+
+    render(<BuscadorUniversal {...props} />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const campo = await screen.findByRole("combobox", { name: "Buscar en DTD Studio" });
+    fireEvent.change(campo, { target: { value: "fac" } });
+    await waitFor(() => expect(buscar).toHaveBeenCalledWith("fac"), { timeout: 1500 });
+    const texto = document.body.textContent ?? "";
+    expect(texto).not.toMatch(/Estado de resultados|Posición IVA|P&L por contenedor|utilidad/i);
+    expect(texto).not.toContain("Factura Ficticia de Dinero");
+    expect(texto).not.toContain("999.999");
+    expect(texto).not.toContain("Pago a proveedor");
   });
 
   it("descarta respuestas remotas viejas cuando llegan fuera de orden", async () => {

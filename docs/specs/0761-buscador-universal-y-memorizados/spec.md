@@ -46,10 +46,14 @@ otro constructor). Producción, Sentry, cron real, push y PR quedan fuera.
   panel ajustado al alto visible en móvil/tablet (`--buscador-alto`).
 - **Permisos (fail-closed).** El índice base se construye en el servidor
   (`construirIndice`) con rol de membresía activa, scope de almacén, flags,
-  overrides por rol y grants de la persona. Los reportes se filtran por
-  `permisos` del `ReporteDef` contra la matriz RBAC. Las acciones permitidas
-  son las mismas de Acciones rápidas (SDD-0735) filtradas por edición. Los
-  registros solo se consultan y muestran para las facetas que
+  overrides por rol y grants de la persona. Los reportes se filtran con la
+  MISMA regla del catálogo real de feat-0760 (§2): módulo `reports` vigente
+  (`canAccessModule` con overrides/grants) y, si el reporte pide
+  `reports.lectura-dinero`, rol Contabilidad o Administración (`leeDinero`).
+  Ningún rol con vista a Reportes por grant pero sin lectura de dinero ve
+  reportes, memorizados ni contenido de dinero en el buscador. Las acciones
+  permitidas son las mismas de Acciones rápidas (SDD-0735) filtradas por
+  edición. Los registros solo se consultan y muestran para las facetas que
   `facetasPermitidasPara` derive de la matriz; si una faceta no está permitida,
   el cliente la descarta aunque la respuesta la traiga. Nunca se muestran
   clientes, importes ni acciones fuera del permiso vigente.
@@ -71,7 +75,9 @@ otro constructor). Producción, Sentry, cron real, push y PR quedan fuera.
 - Vistas **personales** (solo el propietario) o **compartidas** (mismo tenant y
   permiso vigente de ver reportes; si el catálogo está conectado, también que
   el reporte base siga permitido). Editar, renombrar, mover de carpeta,
-  compartir, eliminar y duplicar según permisos; duplicar crea una copia
+  compartir, eliminar y duplicar exigen además `puedeEditar` (edición del
+  módulo `reports`), la misma regla que usa la UI para habilitar los controles;
+  la validación del almacén y la de la UI son la misma. Duplicar crea una copia
   personal a nombre de quien duplica.
 - Organización en **carpetas** propias; al eliminar una carpeta sus memorizados
   vuelven a «Sin carpeta» con registro en el historial.
@@ -92,14 +98,51 @@ otro constructor). Producción, Sentry, cron real, push y PR quedan fuera.
 
 ## 2. Contrato compartido con el catálogo de Reportes
 
-El catálogo lo publica el otro constructor en
-`lib/studio/reportes/catalogo-reportes.ts` con `ReporteDef` (`id`, `titulo`,
-`area`, `ruta`, `tipo`, `permisos`, `metodologia?`) y `listarReportes()`. Esta
-rama **no edita ni duplica** ese archivo:
+El catálogo real lo publica el otro constructor (SDD-0760, rama feat-0760) en
+`lib/studio/reportes/catalogo-reportes.ts`; se leyó en solo lectura para
+alinear este consumidor y esta rama **no edita ni duplica** ese archivo.
 
-- `lib/studio/busqueda/contrato-catalogo.ts` declara `ReporteDef`,
-  `ListarReportes`, `ProveedorCatalogoReportes`, validación de forma y
-  `rutaInternaSegura`, con `CATALOGO_VACIO` como proveedor por defecto.
+Contrato real consumido (`ReporteDef`):
+
+| Campo | Tipo | Uso en el buscador/memorizados |
+|---|---|---|
+| `id` | `string` | clave estable y `reporteId` del memorizado |
+| `titulo` | `string` | título visible y búsqueda |
+| `area` | `AreaReporte` (9 áreas del catálogo) | detalle y búsqueda |
+| `ruta` | `string` | destino real interno validado con `rutaInternaSegura` |
+| `tipo` | `"formal" \| "analisis"` | detalle, búsqueda y validación de forma |
+| `permisos` | `readonly ("reports" \| "reports.lectura-dinero")[]` | filtro de acceso (abajo) |
+| `metodologia` | `string` en el catálogo real; opcional en nuestro contrato (un `string` es asignable a `string \| undefined`) | búsqueda |
+| `descripcion?` | `string` | búsqueda |
+| `palabrasClave?` | `readonly string[]` | búsqueda instantánea |
+
+**Regla exacta de permisos (idéntica a `puedeVerReporte` del catálogo real):**
+
+1. `moduloReports = canAccessModule(role, "reports", overrides, grants)`.
+   Sin `moduloReports` no se ve ningún reporte.
+2. `leeDinero = role === "accounting" || role === "admin"`.
+3. Si `permisos` incluye `"reports.lectura-dinero"` y `!leeDinero`, el reporte
+   NO se ve. Ningún rol con vista a Reportes por grant u override pero sin
+   lectura de dinero (RLS de dinero solo habilita a Contabilidad y
+   Administración) ve contenido de dinero, ni en Reportes del buscador ni en
+   memorizados.
+4. Si `permisos` incluye `"reports"` y `!moduloReports`, NO se ve.
+5. Un permiso fuera de `"reports" | "reports.lectura-dinero"`, un área o tipo
+   desconocidos, o una ruta externa hacen fallar la validación de forma
+   (fail-closed: el reporte se descarta incluso para admin).
+
+Esta regla se implementa una sola vez en
+`lib/studio/busqueda/contrato-catalogo.ts` (`accesoReportesDe` y
+`puedeVerReporte`) y `lib/studio/busqueda/indice.ts` la invoca; el
+`actorDe` del buscador también expone `puedeVerReportes = moduloReports &&
+leeDinero` y `puedeEditar = puedeVerReportes && canEditModule("reports")`, de
+modo que memorizados y UI usan la misma frontera.
+
+- `lib/studio/busqueda/contrato-catalogo.ts` declara `AreaReporte`,
+  `TipoReporte`, `PermisoReporte`, `ReporteDef`, `AccesoReportes`,
+  `ListarReportes`, `ProveedorCatalogoReportes`, `esReporteDefValido`,
+  `rutaInternaSegura`, `accesoReportesDe` y `puedeVerReporte`, con
+  `CATALOGO_VACIO` como proveedor por defecto.
 - `construirIndice` y el Centro de Reportes Memorizados reciben el proveedor
   inyectado (`{ listarReportes }`).
 - **Punto de integración exacto:** en `app/studio/(app)/layout.tsx`
@@ -110,13 +153,25 @@ rama **no edita ni duplica** ese archivo:
   import { listarReportes } from "@/lib/studio/reportes/catalogo-reportes";
   const proveedor = { listarReportes };
   ```
-- Semántica de `permisos`: ids de módulo RBAC (`lib/studio/modules.ts`) que
-  habilitan ver el reporte; `"admin"` exige rol admin; lista vacía exige ver
-  `reports`; permiso desconocido no abre nada (fail-closed). El admin ve todo
-  reporte con ruta interna válida.
-- Las pruebas usan fixtures propios en `lib/studio/busqueda/__tests__/`
-  (incluidas rutas reales verificadas contra las páginas existentes de
-  `app/studio/(app)/reportes/`).
+- Las pruebas usan fixtures propios en `lib/studio/busqueda/__tests__/` con la
+  forma real del contrato (incluidas rutas reales verificadas contra las
+  páginas existentes de `app/studio/(app)/reportes/`) y casos fail-closed de
+  lectura de dinero.
+
+### 2.1 Conflicto esperado de versiones diarias
+
+El día `2026-12-26` tiene tres versiones asignadas por Dirección que viven en
+ramas distintas y confluyen al integrar:
+
+- `2026.12.26.1` — rótulo (ya en `main` por PR #958).
+- `2026.12.26.2` — constructor del catálogo (SDD-0760 / feat-0760).
+- `2026.12.26.3` — esta rama (SDD-0761), conservada sin cambiar.
+
+En esta rama `docs/actualizaciones/2026-12-26.json` contiene solo `.3`; al
+integrar se resuelve el conflicto del archivo del día conservando las tres
+versiones ordenadas `.1` (rótulo), `.2` (catálogo) y `.3` (buscador y
+memorizados), con el import único en `lib/studio/actualizaciones/registro.ts`.
+No se renumera `.3` ni se pisa `.1`/`.2`.
 
 ## 3. Allowlist exacta
 
@@ -179,7 +234,7 @@ completo ni e2e.
 | Política / control | Clasificación | Evidencia |
 |---|---|---|
 | Cambio de comportamiento Studio (SDD + allowlist) | cumplimiento | esta spec y tabla §3 |
-| Permisos y acceso (RBAC / fail-closed) | cumplimiento | `construirIndice`, `facetasPermitidasPara`, `permisoVerReporte`, `elementosDeRegistros`; pruebas de aislamiento |
+| Permisos y acceso (RBAC / lectura de dinero / fail-closed) | cumplimiento | `accesoReportesDe`/`puedeVerReporte` en `contrato-catalogo.ts` (regla idéntica al catálogo real), `construirIndice`, `facetasPermitidasPara`, `elementosDeRegistros`; pruebas de aislamiento y de grant sin lectura de dinero |
 | Datos personales / privacidad | no aplica (captura nueva) | no se capturan datos personales nuevos; fixtures sintéticos sin PII; registros reutilizan el buscador permission-aware existente |
 | BUS-01 (alcance, ranking, teclado, recientes, sin mutación oculta) | cumplimiento | `coincidencia.ts`, `BuscadorUniversal.tsx` y pruebas de teclado/permisos |
 | A11Y-01 (teclado, foco, combobox/listbox, anuncios, táctil 44 px) | cumplimiento | `useDialogA11y`, ARIA en `BuscadorUniversal.tsx`, pruebas de foco y teclado |

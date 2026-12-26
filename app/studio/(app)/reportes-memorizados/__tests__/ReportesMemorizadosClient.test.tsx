@@ -11,7 +11,7 @@ const REPORTES: readonly ReporteDef[] = [
     area: "Estados financieros",
     ruta: "/studio/reportes/estado-resultados",
     tipo: "formal",
-    permisos: ["reports"],
+    permisos: ["reports", "reports.lectura-dinero"],
   },
   {
     id: "posicion-iva",
@@ -19,7 +19,7 @@ const REPORTES: readonly ReporteDef[] = [
     area: "Contabilidad y fiscal",
     ruta: "/studio/reportes/posicion-iva",
     tipo: "formal",
-    permisos: ["reports"],
+    permisos: ["reports", "reports.lectura-dinero"],
   },
 ];
 
@@ -87,7 +87,7 @@ describe("Centro de Reportes Memorizados · UI", () => {
         periodo: { tipo: "relativo", preset: "mes-anterior" },
         visibilidad: "personal",
       },
-      { usuarioId: "u-1", tenantId: "t-1", autor: "Ana Pruebas", puedeVerReportes: true },
+      { usuarioId: "u-1", tenantId: "t-1", autor: "Ana Pruebas", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-1", ahora: "2026-12-26T10:00:00.000Z" },
     );
     const compartida = crearMemoria(
@@ -99,7 +99,7 @@ describe("Centro de Reportes Memorizados · UI", () => {
         periodo: { tipo: "relativo", preset: "mes-actual" },
         visibilidad: "compartida",
       },
-      { usuarioId: "u-2", tenantId: "t-1", autor: "Luis Pruebas", puedeVerReportes: true },
+      { usuarioId: "u-2", tenantId: "t-1", autor: "Luis Pruebas", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-2", ahora: "2026-12-26T11:00:00.000Z" },
     );
     const otra = crearMemoria(
@@ -111,7 +111,7 @@ describe("Centro de Reportes Memorizados · UI", () => {
         periodo: { tipo: "relativo", preset: "mes-anterior" },
         visibilidad: "personal",
       },
-      { usuarioId: "u-9", tenantId: "t-1", autor: "Otra", puedeVerReportes: true },
+      { usuarioId: "u-9", tenantId: "t-1", autor: "Otra", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-3", ahora: "2026-12-26T12:00:00.000Z" },
     );
     if (!propio.ok || !compartida.ok || !otra.ok) throw new Error("fixtures");

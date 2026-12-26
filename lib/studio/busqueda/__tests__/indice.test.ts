@@ -34,8 +34,10 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Estados financieros",
       ruta: "/studio/reportes/estado-resultados",
       tipo: "formal",
-      permisos: ["reports"],
+      permisos: ["reports", "reports.lectura-dinero"],
       metodologia: "Ingresos menos costos y gastos del período.",
+      descripcion: "Detalle por cuenta con jerarquía y utilidad del período.",
+      palabrasClave: ["p&l", "utilidad", "ingresos", "gastos"],
     },
     {
       id: "posicion-iva",
@@ -43,7 +45,9 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Contabilidad y fiscal",
       ruta: "/studio/reportes/posicion-iva",
       tipo: "formal",
-      permisos: ["reports"],
+      permisos: ["reports", "reports.lectura-dinero"],
+      descripcion: "Débito fiscal y crédito fiscal del período.",
+      palabrasClave: ["iva", "fiscal", "seniat"],
     },
     {
       id: "pl-contenedor",
@@ -51,7 +55,8 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Logística y rentabilidad",
       ruta: "/studio/reportes/pl-contenedor",
       tipo: "formal",
-      permisos: ["reports", "accounting"],
+      permisos: ["reports", "reports.lectura-dinero"],
+      palabrasClave: ["contenedor", "margen"],
     },
     {
       id: "flujo-efectivo",
@@ -59,16 +64,34 @@ const CATALOGO: ProveedorCatalogoReportes = {
       area: "Tesorería y bancos",
       ruta: "/studio/reportes/estado-flujos-efectivo",
       tipo: "formal",
-      permisos: ["admin"],
+      permisos: ["reports", "reports.lectura-dinero"],
+      palabrasClave: ["flujo", "efectivo", "caja"],
+    },
+    {
+      id: "analisis-por-ruta",
+      titulo: "Por ruta",
+      area: "Analítica operacional",
+      ruta: "/studio/reportes?cat=op&rep=routes",
+      tipo: "analisis",
+      permisos: ["reports", "reports.lectura-dinero"],
+      palabrasClave: ["ruta", "corredor"],
     },
     {
       id: "ruta-invalida",
       titulo: "No debe aparecer",
-      area: "X",
+      area: "Estados financieros",
       ruta: "https://evil.example/robo",
       tipo: "formal",
       permisos: ["reports"],
     },
+    {
+      id: "permiso-invalido",
+      titulo: "Permiso desconocido",
+      area: "Estados financieros",
+      ruta: "/studio/reportes/estado-resultados",
+      tipo: "formal",
+      permisos: ["admin"],
+    } as unknown as ReporteDef,
   ],
 };
 
@@ -102,7 +125,7 @@ describe("índice del buscador universal · permisos y grupos", () => {
         rutaBase: "/studio/reportes/estado-resultados",
         periodo: { tipo: "relativo", preset: "mes-anterior" },
       },
-      { usuarioId: "u-1", tenantId: "t-1", puedeVerReportes: true },
+      { usuarioId: "u-1", tenantId: "t-1", puedeVerReportes: true, puedeEditar: true },
       { id: "m1", ahora: "2026-12-26T10:00:00.000Z" },
     );
     expect(memoria.ok).toBe(true);
@@ -127,12 +150,23 @@ describe("índice del buscador universal · permisos y grupos", () => {
     ]);
   });
 
-  it("admin ve todos los reportes con ruta interna válida y ninguna ruta externa", () => {
+  it("admin ve todos los reportes válidos con ruta interna y descarta ruta externa o permiso desconocido", () => {
     const ctx: ContextoIndice = { ...BASE, role: "admin" };
     const idx = construirIndice(ctx);
     const reportes = idx.grupos.find((g) => g.id === GRUPO_REPORTES)!.elementos;
-    expect(reportes.map((r) => r.clave)).toContain("reportes:flujo-efectivo");
+    expect(reportes.map((r) => r.clave)).toEqual([
+      "reportes:estado-resultados",
+      "reportes:posicion-iva",
+      "reportes:pl-contenedor",
+      "reportes:flujo-efectivo",
+      "reportes:analisis-por-ruta",
+    ]);
     expect(reportes.map((r) => r.titulo)).not.toContain("No debe aparecer");
+    expect(reportes.map((r) => r.titulo)).not.toContain("Permiso desconocido");
+    // Descripción y palabras clave del catálogo entran a la búsqueda.
+    const estado = reportes.find((r) => r.clave === "reportes:estado-resultados")!;
+    expect(estado.claves).toEqual(expect.arrayContaining(["utilidad", "p&l"]));
+    expect(estado.claves?.some((c) => c.includes("jerarquía"))).toBe(true);
     for (const e of todos(idx.grupos)) {
       if (e.ruta) {
         expect(e.ruta.startsWith("/studio")).toBe(true);
@@ -141,16 +175,60 @@ describe("índice del buscador universal · permisos y grupos", () => {
     }
   });
 
-  it("accounting no ve reportes exclusivos de admin ni acciones de módulos ajenos", () => {
+  it("accounting ve los reportes de dinero válidos y no acciones de módulos ajenos", () => {
     const ctx: ContextoIndice = { ...BASE, role: "accounting" };
     const idx = construirIndice(ctx);
     const elementos = todos(idx.grupos);
     expect(elementos.some((e) => e.clave === "reportes:estado-resultados")).toBe(true);
     expect(elementos.some((e) => e.clave === "reportes:posicion-iva")).toBe(true);
-    expect(elementos.some((e) => e.clave === "reportes:flujo-efectivo")).toBe(false);
+    expect(elementos.some((e) => e.clave === "reportes:flujo-efectivo")).toBe(true);
+    expect(elementos.some((e) => e.clave === "reportes:ruta-invalida")).toBe(false);
+    expect(elementos.some((e) => e.clave === "reportes:permiso-invalido")).toBe(false);
     const acciones = idx.grupos.find((g) => g.id === GRUPO_ACCIONES)!.elementos.map((e) => e.clave);
     expect(acciones).toContain("acciones:nuevo-gasto");
     expect(acciones).not.toContain("acciones:recepcion-cn"); // accounting no edita CN
+  });
+
+  it("rol con vista a Reportes por grant pero sin lectura de dinero no ve reportes ni memorizados (fail-closed)", () => {
+    const memoria: MemoriaReporte = {
+      id: "m-dinero",
+      nombre: "Resultados compartidos de dinero",
+      reporteId: "estado-resultados",
+      rutaBase: "/studio/reportes/estado-resultados",
+      periodo: { tipo: "relativo", preset: "mes-anterior" },
+      filtros: {},
+      orden: null,
+      columnas: [],
+      agrupacion: null,
+      moneda: "USD",
+      comparacion: false,
+      carpetaId: null,
+      visibilidad: "compartida",
+      propietarioId: "otro",
+      tenantId: "t-1",
+      autor: "otro",
+      creadoEn: "2026-12-01T00:00:00.000Z",
+      actualizadoEn: "2026-12-01T00:00:00.000Z",
+      historial: [],
+      eliminadaEn: null,
+      eliminadaPor: null,
+    };
+    const ctx: ContextoIndice = {
+      ...BASE,
+      role: "commercial",
+      grants: { reports: { view: true, edit: true } },
+      memorizados: [memoria],
+    };
+    const idx = construirIndice(ctx);
+    const elementos = todos(idx.grupos);
+    expect(elementos.some((e) => e.clave.startsWith("reportes:"))).toBe(false);
+    expect(elementos.some((e) => e.clave.startsWith("memorizados:"))).toBe(false);
+    expect(actorDe(ctx).puedeVerReportes).toBe(false);
+    expect(actorDe(ctx).puedeEditar).toBe(false);
+    expect(actorDe(ctx).reportesPermitidos).toEqual([]);
+    for (const reporte of CATALOGO.listarReportes()) {
+      expect(permisoVerReporte(ctx, reporte)).toBe(false);
+    }
   });
 
   it("commercial no ve reportes, memorizados ni acciones de dinero", () => {
@@ -303,8 +381,12 @@ describe("índice del buscador universal · permisos y grupos", () => {
     // Los reportes de fixture deben existir como páginas reales del módulo Reportes.
     const rutasReportes = idx.grupos.find((g) => g.id === GRUPO_REPORTES)!.elementos.map((e) => e.ruta!);
     for (const ruta of rutasReportes) {
-      const slug = ruta.replace("/studio/reportes/", "");
-      expect(existsSync(join(process.cwd(), "app", "studio", "(app)", "reportes", slug, "page.tsx")), ruta).toBe(true);
+      const pathname = ruta.split("?")[0];
+      const archivo =
+        pathname === "/studio/reportes"
+          ? join(process.cwd(), "app", "studio", "(app)", "reportes", "page.tsx")
+          : join(process.cwd(), "app", "studio", "(app)", "reportes", pathname.replace("/studio/reportes/", ""), "page.tsx");
+      expect(existsSync(archivo), ruta).toBe(true);
     }
     // Las acciones apuntan a pantallas existentes con query de apertura, sin endpoints de mutación.
     for (const e of idx.grupos.find((g) => g.id === GRUPO_ACCIONES)!.elementos) {
@@ -325,7 +407,7 @@ describe("índice del buscador universal · permisos y grupos", () => {
   });
 
   it("visualiza memorizados visibles con el período relativo recalculado en la ruta", () => {
-    const actor = { usuarioId: "u-1", tenantId: "t-1", puedeVerReportes: true };
+    const actor = { usuarioId: "u-1", tenantId: "t-1", puedeVerReportes: true, puedeEditar: true };
     const base = crearMemoria(
       { memorias: [], carpetas: [] },
       {
@@ -360,7 +442,7 @@ describe("índice del buscador universal · permisos y grupos", () => {
         periodo: { tipo: "relativo", preset: "mes-actual" },
         visibilidad: "compartida",
       },
-      { ...actor, usuarioId: "u-2", puedeVerReportes: true },
+      { ...actor, usuarioId: "u-2", puedeVerReportes: true, puedeEditar: true },
       { id: "mem-2", ahora: "2026-12-26T11:00:00.000Z" },
     );
     expect(compartida.ok).toBe(true);
@@ -371,11 +453,15 @@ describe("índice del buscador universal · permisos y grupos", () => {
     };
     const vistasPorU1 = elementosDeMemorizados(estado.memorias, actor, "2026-12-26");
     expect(vistasPorU1.map((e) => e.titulo).sort()).toEqual(["Compartida", "Resultados mes anterior"]);
-    const vistasSinReportes = elementosDeMemorizados(estado.memorias, { ...actor, puedeVerReportes: false }, "2026-12-26");
+    const vistasSinReportes = elementosDeMemorizados(
+      estado.memorias,
+      { ...actor, puedeVerReportes: false, puedeEditar: false },
+      "2026-12-26",
+    );
     expect(vistasSinReportes).toEqual([]);
     const otroTenant = elementosDeMemorizados(
       estado.memorias,
-      { usuarioId: "u-2", tenantId: "t-2", puedeVerReportes: true },
+      { usuarioId: "u-2", tenantId: "t-2", puedeVerReportes: true, puedeEditar: true },
       "2026-12-26",
     );
     expect(otroTenant).toEqual([]);
@@ -401,21 +487,30 @@ describe("índice del buscador universal · permisos y grupos", () => {
     expect(CLAVE_RECIENTES).not.toContain("memorizados");
   });
 
-  it("permisoVerReporte falla cerrado con permisos desconocidos y sin módulo reports", () => {
-    const r: ReporteDef = {
+  it("permisoVerReporte sigue la regla del catálogo real: moduloReports y, si aplica, lectura de dinero", () => {
+    const conDinero: ReporteDef = {
       id: "x",
       titulo: "X",
-      area: "X",
+      area: "Estados financieros",
       ruta: "/studio/reportes/estado-resultados",
       tipo: "formal",
-      permisos: ["modulo-inventado"],
+      permisos: ["reports", "reports.lectura-dinero"],
     };
-    expect(permisoVerReporte({ role: "admin" }, r)).toBe(true);
-    expect(permisoVerReporte({ role: "accounting" }, r)).toBe(false);
-    const sinPermisos: ReporteDef = { ...r, permisos: [] };
-    expect(permisoVerReporte({ role: "accounting" }, sinPermisos)).toBe(true);
-    expect(permisoVerReporte({ role: "commercial" }, sinPermisos)).toBe(false);
-    const rutaExterna: ReporteDef = { ...r, permisos: ["reports"], ruta: "//evil.example/x" };
+    expect(permisoVerReporte({ role: "admin" }, conDinero)).toBe(true);
+    expect(permisoVerReporte({ role: "accounting" }, conDinero)).toBe(true);
+    // Vista a reports por grant pero sin lectura de dinero: fuera.
+    const grantVista = { reports: { view: true, edit: false } };
+    expect(permisoVerReporte({ role: "commercial", grants: grantVista }, conDinero)).toBe(false);
+    expect(permisoVerReporte({ role: "support", grants: grantVista }, conDinero)).toBe(false);
+    // Sin módulo reports tampoco entra aunque el reporte no pida dinero.
+    const soloModulo: ReporteDef = { ...conDinero, permisos: ["reports"] };
+    expect(permisoVerReporte({ role: "commercial", grants: grantVista }, soloModulo)).toBe(true);
+    expect(permisoVerReporte({ role: "commercial" }, soloModulo)).toBe(false);
+    // Permiso desconocido o ruta externa: descartado incluso para admin.
+    const permisoDesconocido = { ...conDinero, permisos: ["modulo-inventado"] } as unknown as ReporteDef;
+    expect(permisoVerReporte({ role: "admin" }, permisoDesconocido)).toBe(false);
+    expect(permisoVerReporte({ role: "accounting" }, permisoDesconocido)).toBe(false);
+    const rutaExterna: ReporteDef = { ...conDinero, ruta: "//evil.example/x" };
     expect(permisoVerReporte({ role: "admin" }, rutaExterna)).toBe(false);
   });
 });

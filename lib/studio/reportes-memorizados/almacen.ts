@@ -140,6 +140,7 @@ function validarEntrada(
 ): { ok: true; config: ConfigValidada } | { ok: false; error: string } {
   if (!actor.usuarioId || !actor.tenantId) return { ok: false, error: "Sesión sin usuario o tenant." };
   if (!actor.puedeVerReportes) return { ok: false, error: "No tienes permiso para guardar reportes." };
+  if (!actor.puedeEditar) return { ok: false, error: "No tienes permiso para crear o editar reportes memorizados." };
   const nombre = typeof entrada.nombre === "string" ? entrada.nombre.trim() : "";
   if (!nombre) return { ok: false, error: "El nombre es obligatorio." };
   if (nombre.length > 120) return { ok: false, error: "El nombre no puede superar 120 caracteres." };
@@ -346,7 +347,7 @@ export function duplicarMemoria(
   const original = estado.memorias.find((m) => m.id === id);
   if (!original) return { ok: false, error: "El reporte memorizado no existe." };
   if (!puedeDuplicarMemoria(original, actor)) return { ok: false, error: "No tienes permiso para duplicar este reporte memorizado." };
-  if (!actor.puedeVerReportes) return { ok: false, error: "No tienes permiso para guardar reportes." };
+  if (!actor.puedeVerReportes || !actor.puedeEditar) return { ok: false, error: "No tienes permiso para guardar reportes." };
   const fecha = ahoraIso(opciones.ahora);
   const autor = autorDe(actor);
   const copia: MemoriaReporte = {
@@ -402,7 +403,7 @@ export function crearCarpeta(
   opciones: OpcionesMutacion = {},
 ): ResultadoCarpeta {
   if (!actor.usuarioId || !actor.tenantId) return { ok: false, error: "Sesión sin usuario o tenant." };
-  if (!actor.puedeVerReportes) return { ok: false, error: "No tienes permiso para organizar reportes." };
+  if (!actor.puedeVerReportes || !actor.puedeEditar) return { ok: false, error: "No tienes permiso para organizar reportes." };
   const limpio = typeof nombre === "string" ? nombre.trim().slice(0, 80) : "";
   if (!limpio) return { ok: false, error: "El nombre de la carpeta es obligatorio." };
   const repetida = estado.carpetas.some(
@@ -430,7 +431,7 @@ export function renombrarCarpeta(
 ): ResultadoCarpeta {
   const actual = estado.carpetas.find((c) => c.id === id);
   if (!actual) return { ok: false, error: "La carpeta no existe." };
-  if (!actor.puedeVerReportes || actual.propietarioId !== actor.usuarioId || actual.tenantId !== actor.tenantId) {
+  if (!actor.puedeVerReportes || !actor.puedeEditar || actual.propietarioId !== actor.usuarioId || actual.tenantId !== actor.tenantId) {
     return { ok: false, error: "No tienes permiso para renombrar esta carpeta." };
   }
   const limpio = typeof nombre === "string" ? nombre.trim().slice(0, 80) : "";
@@ -452,7 +453,7 @@ export function eliminarCarpeta(
 ): ResultadoEstado {
   const actual = estado.carpetas.find((c) => c.id === id);
   if (!actual) return { ok: false, error: "La carpeta no existe." };
-  if (!actor.puedeVerReportes || actual.propietarioId !== actor.usuarioId || actual.tenantId !== actor.tenantId) {
+  if (!actor.puedeVerReportes || !actor.puedeEditar || actual.propietarioId !== actor.usuarioId || actual.tenantId !== actor.tenantId) {
     return { ok: false, error: "No tienes permiso para eliminar esta carpeta." };
   }
   const fecha = ahoraIso(opciones.ahora);

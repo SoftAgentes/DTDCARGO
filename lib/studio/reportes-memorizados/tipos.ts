@@ -109,7 +109,10 @@ export interface ActorMemoria {
   tenantId: string;
   /** Nombre visible para el historial; si falta se usa `usuarioId`. */
   autor?: string;
+  /** Puede ver reportes (módulo `reports` Y lectura de dinero vigente). */
   puedeVerReportes: boolean;
+  /** Puede crear/editar/eliminar/compartir memorizados (edición del módulo). */
+  puedeEditar: boolean;
   /** Si el catálogo está conectado, ids de reportes que este actor puede ver. */
   reportesPermitidos?: readonly string[];
 }

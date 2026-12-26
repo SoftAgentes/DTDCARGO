@@ -161,6 +161,7 @@ export function StudioTopbar({
                 usuarioId: userId,
                 tenantId: "",
                 puedeVerReportes: false,
+                puedeEditar: false,
               }
             }
             alAbrir={cerrarMenuMovilAntesDeBuscar}

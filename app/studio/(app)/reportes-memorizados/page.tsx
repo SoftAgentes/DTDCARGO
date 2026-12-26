@@ -12,8 +12,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
-import { canAccessModule, canEditModule } from "@/lib/studio/rbac";
-import { CATALOGO_VACIO, esReporteDefValido } from "@/lib/studio/busqueda/contrato-catalogo";
+import { canEditModule } from "@/lib/studio/rbac";
+import { CATALOGO_VACIO, accesoReportesDe, esReporteDefValido } from "@/lib/studio/busqueda/contrato-catalogo";
 import { permisoVerReporte } from "@/lib/studio/busqueda/indice";
 import { ReportesMemorizadosClient } from "./_components/ReportesMemorizadosClient";
 
@@ -37,15 +37,33 @@ export default async function ReportesMemorizadosPage() {
   const reportes = crudos
     .filter(esReporteDefValido)
     .filter((r) => permisoVerReporte(acceso, r));
-  const puedeVerReportes = canAccessModule(acceso.role, "reports", acceso.overrides, acceso.grants);
-  const puedeEditar = canEditModule(acceso.role, "reports", acceso.overrides, acceso.grants);
+  // Misma regla del catálogo real: módulo reports + lectura de dinero vigente.
+  const accesoReportes = accesoReportesDe(acceso);
+  const puedeVerReportes = accesoReportes.moduloReports && accesoReportes.leeDinero;
+  const puedeEditar =
+    puedeVerReportes && canEditModule(acceso.role, "reports", acceso.overrides, acceso.grants);
+
+  // Nombre visible para el historial (nunca el UUID crudo de la sesión).
+  const { data: perfil } = await supabase
+    .from("user_profiles")
+    .select("first_name, last_name")
+    .eq("user_id", acceso.userId)
+    .maybeSingle<{ first_name: string | null; last_name: string | null }>();
+  const nombrePerfil = [perfil?.first_name, perfil?.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const { data: authData } = await supabase.auth.getUser();
+  const correo = authData.user?.email ?? "";
+  const autorNombre =
+    nombrePerfil || (correo ? correo.split("@")[0] : "") || "Usuario";
 
   return (
     <ReportesMemorizadosClient
       actor={{
         usuarioId: acceso.userId,
         tenantId: acceso.tenantId,
-        autorNombre: acceso.userId,
+        autorNombre,
         puedeVerReportes,
         puedeEditar,
       }}

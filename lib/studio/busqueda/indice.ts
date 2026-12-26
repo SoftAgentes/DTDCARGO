@@ -27,7 +27,6 @@ import { MODULES, type ModuleDef } from "@/lib/studio/modules";
 import {
   canAccessModule,
   canEditModule,
-  isKnownModule,
   scopeAllowsModule,
   type RoleModuleOverrides,
   type UserModuleGrants,
@@ -35,7 +34,9 @@ import {
 import type { StudioUserRole, WarehouseScope } from "@/lib/studio/user-types";
 import { accionesRapidasDisponibles } from "@/lib/studio/acciones-rapidas/acceso";
 import {
+  accesoReportesDe,
   esReporteDefValido,
+  puedeVerReporte as puedeVerReporteCatalogo,
   rutaInternaSegura,
   type ProveedorCatalogoReportes,
   type ReporteDef,
@@ -142,23 +143,16 @@ export function modulosVisibles(acceso: AccesoBusqueda): ModuleDef[] {
 }
 
 /**
- * ¿El rol puede ver este reporte del catálogo? Deriva de la matriz RBAC:
- * - admin ve todo reporte con ruta interna válida;
- * - `permisos` vacío exige ver el módulo `reports`;
- * - cada permiso es un id de módulo (o `"admin"`); basta uno permitido;
- * - permisos desconocidos no abren nada (fail-closed).
+ * ¿El rol puede ver este reporte del catálogo? Usa la MISMA regla del catálogo
+ * real de feat-0760: exige ver el módulo `reports` (matriz + overrides +
+ * grants) y, si el reporte pide `reports.lectura-dinero`, exige rol
+ * Contabilidad o Administración (`leeDinero`). Ningún rol sin lectura de
+ * dinero ve contenido de dinero aunque tenga un grant de vista a Reportes.
+ * Permisos desconocidos o rutas externas se descartan (fail-closed).
  */
 export function permisoVerReporte(acceso: AccesoBusqueda, reporte: ReporteDef): boolean {
   if (!esReporteDefValido(reporte) || !rutaInternaSegura(reporte.ruta)) return false;
-  if (acceso.role === "admin") return true;
-  if (reporte.permisos.length === 0) {
-    return canAccessModule(acceso.role, "reports", acceso.overrides, acceso.grants);
-  }
-  return reporte.permisos.some((permiso) => {
-    if (permiso === "admin") return false;
-    if (!isKnownModule(permiso)) return false;
-    return canAccessModule(acceso.role, permiso, acceso.overrides, acceso.grants);
-  });
+  return puedeVerReporteCatalogo(reporte, accesoReportesDe(acceso));
 }
 
 /** Facetas de registros que el rol puede consultar (misma matriz que el ⌘K actual). */
@@ -217,6 +211,8 @@ function grupoReportes(acceso: AccesoBusqueda, catalogo?: ProveedorCatalogoRepor
         reporte.tipo,
         reporte.ruta,
         "reporte",
+        ...(reporte.descripcion ? [reporte.descripcion] : []),
+        ...(reporte.palabrasClave ?? []),
         ...(reporte.metodologia ? [reporte.metodologia] : []),
       ],
       etiqueta: "Reporte",
@@ -308,17 +304,15 @@ export function actorDe(contexto: ContextoIndice): ActorMemoria {
   }
   const conectado = crudos.length > 0;
   const permitidos = conectado
-    ? [...new Set(crudos.filter((r) => esReporteDefValido(r) && permisoVerReporte(contexto, r)).map((r) => r.id))]
+    ? [...new Set(crudos.filter((r) => permisoVerReporte(contexto, r)).map((r) => r.id))]
     : undefined;
+  const accesoReportes = accesoReportesDe(contexto);
+  const puedeVerReportes = accesoReportes.moduloReports && accesoReportes.leeDinero;
   return {
     usuarioId: contexto.usuarioId,
     tenantId: contexto.tenantId,
-    puedeVerReportes: canAccessModule(
-      contexto.role,
-      "reports",
-      contexto.overrides,
-      contexto.grants,
-    ),
+    puedeVerReportes,
+    puedeEditar: puedeVerReportes && canEditModule(contexto.role, "reports", contexto.overrides, contexto.grants),
     ...(permitidos ? { reportesPermitidos: permitidos } : {}),
   };
 }

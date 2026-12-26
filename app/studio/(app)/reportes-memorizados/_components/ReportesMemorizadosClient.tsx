@@ -183,6 +183,7 @@ export function ReportesMemorizadosClient({
       tenantId: actor.tenantId,
       autor: actor.autorNombre,
       puedeVerReportes: actor.puedeVerReportes,
+      puedeEditar: actor.puedeEditar,
       ...(catalogoConectado ? { reportesPermitidos: reportes.map((r) => r.id) } : {}),
     }),
     [actor, catalogoConectado, reportes],
