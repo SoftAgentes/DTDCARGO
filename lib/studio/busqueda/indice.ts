@@ -108,7 +108,7 @@ const ALIAS_MODULOS: Readonly<Record<string, readonly string[]>> = {
   dashboard: ["inicio", "panel", "home", "resumen"],
   shipments: ["embarques", "carga", "shipments", "contenedores"],
   tracking: ["rastreo", "seguimiento", "tracking"],
-  naviera: ["consolidacion", "barco", "naviera", "ship"],
+  naviera: ["consolidado lcl", "fcl directo", "fcl bodega", "puerta a puerta", "ddp", "fcl", "contenedor", "barco", "naviera", "ship"],
   clients: ["clientes", "customers", "shipping mark", "markbox"],
   quotes: ["estimados", "cotizaciones", "quotes", "cotizador"],
   invoices: ["facturacion", "facturas", "invoices", "nota de entrega"],

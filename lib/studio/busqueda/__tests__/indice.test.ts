@@ -156,6 +156,15 @@ describe("índice del buscador universal · permisos y grupos", () => {
     ]);
   });
 
+  it("los alias de Naviera usan las etiquetas aprobadas del rotulo unificado (DDP/FCL/Contenedor)", () => {
+    const idx = construirIndice({ ...BASE, role: "admin" });
+    const naviera = todos(idx.grupos).find((e) => e.clave === "navegacion:/studio/naviera");
+    expect(naviera).toBeDefined();
+    expect(naviera!.claves).toEqual(
+      expect.arrayContaining(["consolidado lcl", "fcl directo", "fcl bodega", "puerta a puerta", "ddp", "fcl", "contenedor"]),
+    );
+  });
+
   it("admin ve todos los reportes válidos con ruta interna y descarta ruta externa o permiso desconocido", () => {
     const ctx: ContextoIndice = { ...BASE, role: "admin" };
     const idx = construirIndice(ctx);

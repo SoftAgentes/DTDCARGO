@@ -7,10 +7,16 @@
  * usuario (RLS) y el `ActorMemoria` resuelto en servidor: sin `puedeVerReportes`
  * o `puedeEditar` vigentes, el almacén rechaza la operación. El cliente nunca
  * envía tenant ni propietario; salen de la sesión.
+ *
+ * Cada acción lleva además el candado de `rbac-guard.ts` al tope, antes de
+ * crear/leer el almacén: `moduleViewDenial` para la lectura y
+ * `moduleEditDenial` para las mutaciones (módulo `reports`). La regla de
+ * lectura de dinero sigue en `actorMemoriasDeSesion` (fail-closed).
  */
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
+import { moduleEditDenial, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import {
   crearAlmacenServidor,
   type EstadoMemoriasServidor,
@@ -32,8 +38,9 @@ function mensaje(error: unknown, respaldo: string): string {
   return error instanceof Error && error.message ? error.message : respaldo;
 }
 
-async function preparar() {
-  const supabase = await createClient();
+type ClienteSesion = Awaited<ReturnType<typeof createClient>>;
+
+async function preparar(supabase: ClienteSesion) {
   const actor = await actorMemoriasDeSesion(supabase);
   if (!actor) return null;
   return { actor, almacen: crearAlmacenServidor(crearPuenteSupabase(supabase)) };
@@ -41,7 +48,10 @@ async function preparar() {
 
 export async function cargarMemoriasAction(): Promise<ResultadoCargaMemorias> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleViewDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const estado = await ctx.almacen.cargar(ctx.actor);
     return { ok: true, estado };
@@ -52,7 +62,10 @@ export async function cargarMemoriasAction(): Promise<ResultadoCargaMemorias> {
 
 export async function crearMemoriaAction(entrada: EntradaMemoria): Promise<ResultadoMemoriaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.crear(entrada, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -67,7 +80,10 @@ export async function editarMemoriaAction(
   cambios: CambiosMemoria,
 ): Promise<ResultadoMemoriaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.editar(id, cambios, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -82,7 +98,10 @@ export async function renombrarMemoriaAction(
   nombre: string,
 ): Promise<ResultadoMemoriaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.renombrar(id, nombre, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -94,7 +113,10 @@ export async function renombrarMemoriaAction(
 
 export async function duplicarMemoriaAction(id: string): Promise<ResultadoMemoriaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.duplicar(id, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -106,7 +128,10 @@ export async function duplicarMemoriaAction(id: string): Promise<ResultadoMemori
 
 export async function eliminarMemoriaAction(id: string): Promise<ResultadoEstadoServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.eliminar(id, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -118,7 +143,10 @@ export async function eliminarMemoriaAction(id: string): Promise<ResultadoEstado
 
 export async function crearCarpetaAction(nombre: string): Promise<ResultadoCarpetaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.crearCarpeta(nombre, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -133,7 +161,10 @@ export async function renombrarCarpetaAction(
   nombre: string,
 ): Promise<ResultadoCarpetaServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.renombrarCarpeta(id, nombre, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -145,7 +176,10 @@ export async function renombrarCarpetaAction(
 
 export async function eliminarCarpetaAction(id: string): Promise<ResultadoEstadoServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.eliminarCarpeta(id, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -160,7 +194,10 @@ export async function compartirMemoriaAction(
   entradas: readonly EntradaAcceso[],
 ): Promise<ResultadoEstadoServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.compartir(id, entradas, ctx.actor);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
@@ -175,7 +212,10 @@ export async function revocarAccesoAction(
   motivo?: string,
 ): Promise<ResultadoEstadoServidor> {
   try {
-    const ctx = await preparar();
+    const supabase = await createClient();
+    const denial = await moduleEditDenial(supabase, "reports");
+    if (denial) return { ok: false, error: denial };
+    const ctx = await preparar(supabase);
     if (!ctx) return { ok: false, error: "Sesión no válida." };
     const resultado = await ctx.almacen.revocarAcceso(accesoId, ctx.actor, motivo);
     if (resultado.ok) revalidatePath("/studio/reportes-memorizados");
