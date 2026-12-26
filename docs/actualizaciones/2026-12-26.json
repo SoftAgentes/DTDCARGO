@@ -91,7 +91,7 @@
           "tipo": "mejora",
           "modulo": "CRM",
           "enlace": "/studio/bandeja",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/961"
         }
       ]
     }
