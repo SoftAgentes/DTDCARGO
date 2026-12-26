@@ -715,7 +715,12 @@ export function ReportesMemorizadosClient({
         </aside>
 
         <section aria-label="Reportes memorizados">
-          <div role="tablist" aria-label="Vistas" style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+          <div
+            role="tablist"
+            aria-label="Vistas"
+            className="studio-tabs"
+            style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}
+          >
             {(
               [
                 ["todas", "Todas"],
@@ -728,7 +733,8 @@ export function ReportesMemorizadosClient({
                 type="button"
                 role="tab"
                 aria-selected={vista === id}
-                className={`studio-btn studio-btn-sm ${vista === id ? "studio-btn-primary" : "studio-btn-ghost"}`}
+                data-activa={vista === id ? "true" : undefined}
+                className="studio-tab"
                 onClick={() => setVista(id)}
               >
                 {etiqueta}
