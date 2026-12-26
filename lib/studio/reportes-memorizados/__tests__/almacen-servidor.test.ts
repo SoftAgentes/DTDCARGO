@@ -149,6 +149,7 @@ describe("almacén del servidor de Reportes Memorizados (SDD-0762)", () => {
         "propietario_id",
         "reporte_id",
         "ruta_base",
+        "solo_destinatarios",
         "tenant_id",
         "visibilidad",
       ].sort(),
@@ -280,6 +281,76 @@ describe("almacén del servidor de Reportes Memorizados (SDD-0762)", () => {
     const accesoEquipo = accesos.find((a) => a.sujeto_tipo === "equipo")!;
     expect((await almacen.revocarAcceso(accesoEquipo.id, { ...LUIS, rol: "accounting" })).ok).toBe(false);
     expect((await almacen.revocarAcceso(accesoLuis.id, ANA)).ok).toBe(false);
+  });
+
+  it("revocar el último acceso NO deja la vista visible para todo el tenant (fail-closed)", async () => {
+    const { puente, accesos } = crearPuenteFicticio();
+    const almacen = crearAlmacenServidor(puente);
+    // Compartida abierta: Luis (mismo tenant, con lectura de dinero) la ve.
+    await almacen.crear({ ...ENTRADA, visibilidad: "compartida" }, ANA, { id: "mem-r", ahora: T0 });
+    expect((await almacen.cargar(LUIS)).memorias.map((m) => m.id)).toEqual(["mem-r"]);
+
+    // Al compartir con un destino explícito queda restringida.
+    const compartida = await almacen.compartir(
+      "mem-r",
+      [{ sujetoTipo: "usuario", sujetoId: "u-9", permiso: "ver" }],
+      ANA,
+      { ahora: T1 },
+    );
+    expect(compartida.ok).toBe(true);
+    expect((await almacen.cargar(LUIS)).memorias).toEqual([]);
+    expect((await almacen.cargar({ ...LUIS, usuarioId: "u-9" })).memorias.map((m) => m.id)).toEqual(["mem-r"]);
+
+    // Revocar el único acceso: la vista queda privada al propietario, nunca pública.
+    const acceso = accesos.find((a) => a.sujeto_id === "u-9")!;
+    const revocado = await almacen.revocarAcceso(acceso.id, ANA, "Fin del acceso", { ahora: T2 });
+    expect(revocado.ok).toBe(true);
+    if (!revocado.ok) return;
+    expect(revocado.estado.memorias.find((m) => m.id === "mem-r")?.soloDestinatarios).toBe(true);
+    expect((await almacen.cargar(LUIS)).memorias).toEqual([]);
+    expect((await almacen.cargar({ ...LUIS, usuarioId: "u-9" })).memorias).toEqual([]);
+    expect((await almacen.cargar({ ...LUIS, rol: "accounting" })).memorias).toEqual([]);
+    expect((await almacen.cargar(ANA)).memorias.map((m) => m.id)).toEqual(["mem-r"]);
+  });
+
+  it("un beneficiario con permiso editar conserva la carpeta del dueño y no puede cambiarla", async () => {
+    const { puente } = crearPuenteFicticio();
+    const almacen = crearAlmacenServidor(puente);
+    const carpeta = await almacen.crearCarpeta("Finanzas", ANA, { id: "car-1", ahora: T0 });
+    if (!carpeta.ok) throw new Error("carpeta fallida");
+    await almacen.crear({ ...ENTRADA, carpetaId: "car-1", visibilidad: "compartida" }, ANA, {
+      id: "mem-carpeta",
+      ahora: T0,
+    });
+    const compartida = await almacen.compartir(
+      "mem-carpeta",
+      [{ sujetoTipo: "usuario", sujetoId: "u-2", permiso: "editar" }],
+      ANA,
+      { ahora: T1 },
+    );
+    expect(compartida.ok).toBe(true);
+
+    // Luis no tiene la carpeta de Ana en su estado visible, pero puede editar el contenido.
+    expect((await almacen.cargar(LUIS)).carpetas).toEqual([]);
+    const editada = await almacen.editar(
+      "mem-carpeta",
+      { nombre: "Editada por beneficiario", moneda: "VES" },
+      LUIS,
+      { ahora: T1 },
+    );
+    expect(editada.ok).toBe(true);
+    if (!editada.ok) return;
+    expect(editada.memoria.nombre).toBe("Editada por beneficiario");
+    expect(editada.memoria.carpetaId).toBe("car-1");
+    expect(editada.memoria.propietarioId).toBe("u-1");
+
+    // Intentar moverla a otra carpeta o cambiar visibilidad queda solo para el dueño.
+    expect((await almacen.editar("mem-carpeta", { carpetaId: null }, LUIS, { ahora: T1 })).ok).toBe(false);
+    expect((await almacen.editar("mem-carpeta", { visibilidad: "personal" }, LUIS, { ahora: T1 })).ok).toBe(false);
+    // El dueño sí puede cambiar la carpeta.
+    const movidaDueno = await almacen.editar("mem-carpeta", { carpetaId: null }, ANA, { ahora: T2 });
+    expect(movidaDueno.ok).toBe(true);
+    if (movidaDueno.ok) expect(movidaDueno.memoria.carpetaId).toBeNull();
   });
 
   it("gestiona carpetas del dueño y al eliminarlas mueve sus memorias a «sin carpeta» con historial", async () => {

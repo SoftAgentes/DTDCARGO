@@ -3,10 +3,12 @@
  *
  * - Personal: solo su propietario, dentro de su tenant y con permiso de ver
  *   reportes vigente.
- * - Compartida: cualquier persona del mismo tenant con permiso de ver
- *   reportes vigente. Si la vista tiene comparticiones explícitas activas
- *   (por rol, equipo o usuario), solo la ven su propietario y quienes
- *   coincidan con una compartición activa (revocada = no cuenta).
+ * - Compartida abierta (`soloDestinatarios` falso): cualquier persona del
+ *   mismo tenant con permiso de ver reportes vigente.
+ * - Compartida restringida (`soloDestinatarios` verdadero): solo la ven su
+ *   propietario y quienes coincidan con una compartición activa (por rol,
+ *   equipo o usuario; revocada = no cuenta). Revocar el último acceso la deja
+ *   privada al propietario, nunca pública para todo el tenant.
  * - Editar, renombrar, mover, duplicar y eliminar: además de ver el
  *   memorizado, exigen `puedeEditar` (edición del módulo `reports`), la misma
  *   regla que usa la UI para habilitar los controles. Por defecto solo el
@@ -72,12 +74,13 @@ export function puedeVerMemoria(
   if (!reportePermitido(memoria, actor)) return false;
   if (memoria.propietarioId === actor.usuarioId) return true;
   if (memoria.visibilidad === "personal") return false;
-  // Compartida con destinos explícitos: solo coinciden quienes tengan un
-  // acceso activo; sin destinos explícitos mantiene la visibilidad por
-  // tenant con permiso de ver reportes.
-  if (accesosActivosDe(memoria, accesos).length > 0) {
+  // Compartida: si quedó restringida a destinatarios explícitos, solo la ven
+  // quienes tengan un acceso activo. Revocar el último acceso NO la vuelve
+  // pública al tenant: queda visible solo para el propietario (fail-closed).
+  if (memoria.soloDestinatarios === true) {
     return coincideConPermiso(memoria, actor, accesos, ["ver", "editar"]);
   }
+  // Compartida abierta: todo el tenant con permiso de ver reportes vigente.
   return true;
 }
 

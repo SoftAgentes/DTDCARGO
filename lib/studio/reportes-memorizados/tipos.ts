@@ -106,6 +106,13 @@ export interface MemoriaReporte {
   comparacion: boolean;
   carpetaId: string | null;
   visibilidad: VisibilidadMemoria;
+  /**
+   * SDD-0762: si la vista `compartida` quedó restringida a destinatarios
+   * explícitos (rol/equipo/usuario). Una vez restringida NO vuelve a ser
+   * visible para todo el tenant al revocar el último acceso: queda privada al
+   * propietario hasta que el dueño la comparta de nuevo.
+   */
+  soloDestinatarios?: boolean;
   propietarioId: string;
   tenantId: string;
   autor: string;

@@ -73,6 +73,7 @@ export interface FilaMemoriaServidor {
   comparacion: boolean;
   carpeta_id: string | null;
   visibilidad: string;
+  solo_destinatarios: boolean;
   autor: string;
   creado_en: string;
   actualizado_en: string;
@@ -193,6 +194,7 @@ function memoriaAFila(memoria: MemoriaReporte): FilaMemoriaServidor {
     comparacion: memoria.comparacion,
     carpeta_id: memoria.carpetaId,
     visibilidad: memoria.visibilidad,
+    solo_destinatarios: memoria.visibilidad === "compartida" && memoria.soloDestinatarios === true,
     autor: memoria.autor,
     creado_en: memoria.creadoEn,
     actualizado_en: memoria.actualizadoEn,
@@ -228,6 +230,7 @@ function filaAMemoria(
     comparacion: fila.comparacion,
     carpetaId: fila.carpeta_id,
     visibilidad: fila.visibilidad,
+    soloDestinatarios: fila.solo_destinatarios === true,
     propietarioId: fila.propietario_id,
     tenantId: fila.tenant_id,
     autor: fila.autor,
@@ -603,8 +606,12 @@ export function crearAlmacenServidor(puente: PuenteMemoriasServidor): AlmacenMem
         }
       }
       if (detalles.length === 0) return { ok: false, error: "No hay cambios para guardar." };
+      // Al usar destinos explícitos la vista queda restringida para siempre
+      // hasta que el dueño la vuelva a compartir abiertamente; revocar todos
+      // los accesos NO la vuelve visible a todo el tenant (fail-closed).
       const memoria: MemoriaReporte = {
         ...actual,
+        soloDestinatarios: true,
         actualizadoEn: fecha,
         historial: [
           ...actual.historial,

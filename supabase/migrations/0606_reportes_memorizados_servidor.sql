@@ -57,8 +57,8 @@ begin
                                'reporte_id', 'ruta_base', 'periodo', 'filtros',
                                'orden', 'columnas', 'agrupacion', 'moneda',
                                'comparacion', 'carpeta_id', 'visibilidad',
-                               'autor', 'creado_en', 'actualizado_en',
-                               'eliminada_en', 'eliminada_por')) <> 20 then
+                               'solo_destinatarios', 'autor', 'creado_en',
+                               'actualizado_en', 'eliminada_en', 'eliminada_por')) <> 21 then
       raise exception '0606 abortado: public.reportes_memorizados ya existe con columnas distintas';
     end if;
   end if;
@@ -126,6 +126,7 @@ create table if not exists public.reportes_memorizados (
   comparacion     boolean not null default false,
   carpeta_id      text references public.reportes_memorizados_carpetas(id) on delete set null,
   visibilidad     text not null default 'personal',
+  solo_destinatarios boolean not null default false,
   autor           text not null,
   creado_en       timestamptz not null default now(),
   actualizado_en  timestamptz not null default now(),
@@ -137,6 +138,8 @@ create table if not exists public.reportes_memorizados (
     check (moneda in ('USD', 'VES', 'CNY')),
   constraint reportes_memorizados_visibilidad_check
     check (visibilidad in ('personal', 'compartida')),
+  constraint reportes_memorizados_solo_destinatarios_check
+    check (not solo_destinatarios or visibilidad = 'compartida'),
   constraint reportes_memorizados_id_tenant_key unique (id, tenant_id)
 );
 
@@ -282,6 +285,10 @@ begin
   end if;
   if new.visibilidad not in ('personal', 'compartida') then
     raise exception 'reportes_memorizados: visibilidad inválida' using errcode = '23514';
+  end if;
+  new.solo_destinatarios := coalesce(new.solo_destinatarios, false);
+  if new.solo_destinatarios and new.visibilidad <> 'compartida' then
+    raise exception 'reportes_memorizados: solo_destinatarios exige visibilidad compartida' using errcode = '23514';
   end if;
   if new.agrupacion is not null and char_length(new.agrupacion) > 80 then
     raise exception 'reportes_memorizados: agrupación inválida' using errcode = '23514';
@@ -524,12 +531,7 @@ as $$
         or (
           m.visibilidad = 'compartida'
           and (
-            not exists (
-              select 1 from public.reportes_memorizados_accesos a
-              where a.memoria_id = m.id
-                and a.tenant_id = m.tenant_id
-                and a.revocado_en is null
-            )
+            not m.solo_destinatarios
             or exists (
               select 1 from public.reportes_memorizados_accesos a
               where a.memoria_id = m.id
@@ -600,12 +602,12 @@ as $$
   )
 $$;
 
-comment on function public.reportes_memorizados_puede_ver(text, uuid) is
-  'SDD-0762: visibilidad de una vista memorizada (tenant + lectura de dinero + dueño o compartición activa).';
 comment on function public.reportes_memorizados_puede_editar(text, uuid) is
   'SDD-0762: edición de una vista memorizada (dueño o compartición activa con permiso editar).';
 comment on function public.reportes_memorizados_puede_gestionar(text, uuid) is
   'SDD-0762: gestión de comparticiones (solo dueño con lectura de dinero).';
+comment on function public.reportes_memorizados_puede_ver(text, uuid) is
+  'SDD-0762: visibilidad de una vista memorizada (tenant + lectura de dinero + dueño, compartida abierta o compartición activa si está restringida a destinatarios).';
 
 revoke all on function public.reportes_memorizados_puede_ver(text, uuid) from public, anon;
 revoke all on function public.reportes_memorizados_puede_editar(text, uuid) from public, anon;
@@ -710,11 +712,27 @@ create policy reportes_memorizados_update
     and (select public.current_studio_role()) in ('accounting', 'admin')
   );
 
+-- Lectura de accesos: el dueño ve todas las comparticiones de su vista; el
+-- beneficiario solo ve su propia compartición activa (para poder ejercer
+-- ver/editar en el almacén del servidor). Nadie más del tenant las ve.
 drop policy if exists reportes_memorizados_accesos_select on public.reportes_memorizados_accesos;
 create policy reportes_memorizados_accesos_select
   on public.reportes_memorizados_accesos for select
   to authenticated
-  using (public.reportes_memorizados_puede_gestionar(memoria_id, tenant_id));
+  using (
+    tenant_id = (select public.get_user_tenant_id())
+    and (select public.studio_can_read_money())
+    and (
+      public.reportes_memorizados_puede_gestionar(memoria_id, tenant_id)
+      or (
+        revocado_en is null
+        and (
+          (sujeto_tipo = 'usuario' and sujeto_id = (select auth.uid())::text)
+          or (sujeto_tipo = 'rol' and sujeto_id = (select public.current_studio_role()))
+        )
+      )
+    )
+  );
 
 drop policy if exists reportes_memorizados_accesos_insert on public.reportes_memorizados_accesos;
 create policy reportes_memorizados_accesos_insert
