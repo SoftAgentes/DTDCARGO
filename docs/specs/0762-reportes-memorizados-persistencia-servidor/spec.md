@@ -48,6 +48,14 @@ configuración sin cifras, pero **no cumple** las vistas compartidas reales
 (usuarios/equipos), la revocación, la sincronización multi-dispositivo ni la
 frontera de RLS. Por eso se propone el contrato de servidor siguiente.
 
+**Estado tras la corrección (revisión independiente):** la UI del Centro de
+Reportes Memorizados y el buscador quedaron conectados al almacén del servidor
+(server actions + `almacen-supabase.ts`); `localStorage` ya no persiste vistas
+memorizadas. Queda solo como preferencia personal local documentada para
+recientes del buscador (`lib/studio/busqueda/recientes.ts`, claves de
+resultados) y configuraciones locales de columnas/UI de otros módulos, nunca
+como fuente de verdad de vistas personales/compartidas.
+
 ## 2. Contrato de persistencia en servidor
 
 ### 2.1 Tablas (migración `0606_reportes_memorizados_servidor.sql`, NO APLICADA)
@@ -61,8 +69,10 @@ frontera de RLS. Por eso se propone el contrato de servidor siguiente.
   `{tipo:'fijo',desde,hasta}` o `{tipo:'relativo',preset}`), `filtros jsonb`,
   `orden jsonb`, `columnas text[]`, `agrupacion`, `moneda` (`USD|VES|CNY`),
   `comparacion boolean`, `carpeta_id` (misma carpeta del dueño y tenant),
-  `visibilidad` (`personal|compartida`), `autor`, `creado_en`,
-  `actualizado_en`, `eliminada_en`, `eliminada_por` (baja lógica con rastro).
+  `visibilidad` (`personal|compartida`), `solo_destinatarios boolean not null
+  default false` (compartida restringida a destinos explícitos), `autor`,
+  `creado_en`, `actualizado_en`, `eliminada_en`, `eliminada_por` (baja lógica
+  con rastro).
 - `public.reportes_memorizados_accesos`: `id text`, `tenant_id`,
   `memoria_id`, `sujeto_tipo` (`rol|equipo|usuario`), `sujeto_id`, `permiso`
   (`ver|editar`), `otorgado_por`, `otorgado_en`, `revocado_en`, `revocado_por`,
@@ -90,14 +100,35 @@ frontera de RLS. Por eso se propone el contrato de servidor siguiente.
 - Visibilidad efectiva (`puedeVerMemoria` + RLS `reportes_memorizados_select`):
   tenant del actor, lectura de dinero fail-closed
   (`studio_can_read_money()` = Contabilidad/Administración) y dueño **o**
-  vista `compartida`. Si la vista compartida no tiene destinos activos, la ve
-  todo el tenant con permiso de reportes; si tiene destinos activos, solo la
-  ven quienes coincidan con una compartición activa por `usuario`, `rol` o
-  `equipo`.
+  vista `compartida`. Una vista `compartida` con `solo_destinatarios = false`
+  (compartida abierta) la ve todo el tenant con permiso de reportes. Al otorgar
+  la primera compartición explícita la vista pasa a
+  `solo_destinatarios = true`: solo la ven el dueño y quienes coincidan con una
+  compartición activa por `usuario`, `rol` o `equipo`. **Revocar el último
+  acceso mantiene `solo_destinatarios = true` con cero destinos activos: la
+  vista queda privada al propietario (denegada a los demás), nunca pública al
+  tenant (corrige el fail-open de la primera versión).**
+- Accesos (RLS `reportes_memorizados_accesos_select`): el dueño lee todas las
+  comparticiones de su vista; el beneficiario lee solo su propia compartición
+  activa (por `usuario` o `rol`), que es lo que necesita `almacen-servidor.ts`
+  para reconocer `ver`/`editar` sin abrir los accesos a todo el tenant. Los
+  demás del tenant no leen comparticiones ajenas. Insertar/actualizar/revocar
+  comparticiones sigue siendo exclusivo del dueño
+  (`reportes_memorizados_puede_gestionar`).
 - Edición (`puedeEditarMemoria` + RLS `reportes_memorizados_update`): exige
   `puedeEditar` (edición del módulo `reports`) y ser dueño, o tener una
   compartición activa con permiso `editar`. Gestionar comparticiones (otorgar y
   revocar) es exclusivo del dueño con `puedeEditar`.
+- **Regla exacta de carpeta al editar como beneficiario:** un beneficiario con
+  permiso `editar` puede modificar el contenido de la vista (nombre, reporte,
+  período, filtros, orden, columnas, agrupación, moneda, comparación), incluso
+  conservando la carpeta original del dueño sin que esa carpeta esté en su
+  estado visible. La carpeta permanece asignada al dueño y el beneficiario
+  **no puede cambiarla** (ni a otra ni a «sin carpeta»); solo el dueño puede
+  moverla o quitarla. Tampoco puede cambiar la visibilidad ni el propietario.
+  La validación de carpeta omite exigir la carpeta visible cuando se conserva
+  la existente del dueño (`conservarCarpetaId`), y la RLS/trigger validan que
+  la carpeta siga siendo del propietario.
 - «Equipo»: el esquema actual no tiene tabla de equipos; el contrato reserva
   `sujeto_tipo='equipo'` y lo resuelve el `ActorMemoria.equipos` en la capa de
   aplicación (fail-closed). En SQL, hasta que exista resolución de equipos, la
@@ -115,12 +146,23 @@ frontera de RLS. Por eso se propone el contrato de servidor siguiente.
   `compartir` y `revocarAcceso`. Mantiene `ActorMemoria`, la validación
   `puedeEditar` y las operaciones puras de `almacen.ts`.
 - El puerto `PuenteMemoriasServidor` recibe siempre el `tenantId` del actor y
-  devuelve filas en `snake_case` equivalentes a las tablas; en producción lo
-  implementa un adaptador Supabase y en pruebas un doble en memoria con datos
-  ficticios (sin Supabase real).
-- `crearAlmacenLocal` permanece como adaptador local legado mientras la UI del
-  Centro de Reportes Memorizados y el buscador se conectan a las acciones del
-  servidor.
+  devuelve filas en `snake_case` equivalentes a las tablas.
+  `almacen-supabase.ts` (`crearPuenteSupabase`) es el adaptador Supabase real
+  con el cliente de sesión (RLS); las pruebas usan un doble en memoria con
+  datos ficticios (sin Supabase real).
+- `actor.ts` (`actorReportesDeSesion`) y `sesion-servidor.ts`
+  (`actorMemoriasDeSesion`) centralizan el actor fail-closed de sesión
+  (membership activa + lectura de dinero + edición del módulo + autor visible).
+- `app/studio/(app)/reportes-memorizados/actions.ts` expone las server actions
+  (`cargar`, `crear`, `editar`, `renombrar`, `duplicar`, `eliminar`, carpetas,
+  `compartir`, `revocarAcceso`) que resuelven sesión y ejecutan el almacén del
+  servidor con RLS.
+- `ReportesMemorizadosClient` recibe el estado inicial de la página (cargado en
+  servidor) y ejecuta cada mutación por las acciones inyectadas; ya no usa
+  `localStorage`. `BuscadorUniversal` carga el grupo Memorizados mediante la
+  server action `cargarMemoriasAction` que pasa el layout; ya no lee
+  `localStorage`. `crearAlmacenLocal` permanece en `almacen.ts` solo como
+  adaptador local legado/pruebas, sin uso en la UI para vistas memorizadas.
 
 ## 3. Implementación local
 
@@ -130,18 +172,33 @@ frontera de RLS. Por eso se propone el contrato de servidor siguiente.
   completó en esta sesión (quedó colgado tras el aviso de inventario sin
   fetch; se registra como NO COMPLETADO) y se verificó el máximo de migraciones
   por archivos.
-- `almacen-servidor.ts` + pruebas nuevas
-  `lib/studio/reportes-memorizados/__tests__/almacen-servidor.test.ts` con
-  puente ficticio en memoria.
+- Contrato SQL formal: `supabase/tests/0606_reportes_memorizados.test.sql`
+  (fixture autocontenido + migración real + aserciones de tablas, RLS,
+  triggers, helpers, compartición, edición de beneficiario conservando carpeta,
+  revocación fail-closed, filtros prohibidos y permisos), ejecutado en PGlite
+  por `lib/studio/reportes-memorizados/__tests__/0606-reportes-memorizados.migration.test.ts`
+  con control rojo sin la migración.
+- `almacen-servidor.ts` + `almacen-supabase.ts` + `actor.ts` +
+  `sesion-servidor.ts` + server actions en `actions.ts` + wiring de
+  `ReportesMemorizadosClient.tsx`, `page.tsx`, `StudioTopbar.tsx`,
+  `layout.tsx` y `BuscadorUniversal.tsx`. Rama rebasada sobre `15129964c`
+  (incluye el fix SDD-0603 de pestañas compartidas).
+- Pruebas nuevas/actualizadas:
+  `lib/studio/reportes-memorizados/__tests__/almacen-servidor.test.ts`
+  (incluye revocar último acceso fail-closed y beneficiario con editar
+  conservando carpeta del dueño),
+  `app/studio/(app)/reportes-memorizados/__tests__/ReportesMemorizadosClient.test.tsx`
+  con acciones ficticias y sin `localStorage`, y
+  `app/studio/_components/__tests__/BuscadorUniversal.test.tsx` verificando que
+  el buscador carga del servidor y no de `localStorage`.
 - `permisos.ts` y `tipos.ts`: comparticiones explícitas por rol/equipo/usuario,
-  permiso ver/editar, revocación lógica y acciones de historial
-  `acceso-otorgado`/`acceso-revocado`, conservando el comportamiento previo sin
-  accesos explícitos.
-- Pendiente de integración (no hecho en esta pasada): adaptador Supabase del
-  puente, server actions del módulo, wiring async de
-  `ReportesMemorizadosClient.tsx` y `BuscadorUniversal.tsx` para leer del
-  servidor, migración de datos locales existentes (si se desea) y aplicar la
-  migración 0606 a producción con OK nominal y runbook.
+  permiso ver/editar, revocación lógica, `soloDestinatarios` y acciones de
+  historial `acceso-otorgado`/`acceso-revocado`, conservando el comportamiento
+  previo sin accesos explícitos.
+- Pendiente de integración: aplicar 0606 a producción con OK nominal y runbook
+  (no integrado ni aplicado hasta nueva revisión del revisor), decidir si se
+  importan datos de `localStorage` existentes, y soporte SQL de equipos cuando
+  exista ese modelo.
 
 ## 4. Allowlist exacta
 
@@ -149,17 +206,34 @@ frontera de RLS. Por eso se propone el contrato de servidor siguiente.
 |---|---|
 | `docs/specs/0762-reportes-memorizados-persistencia-servidor/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
-| `.agents/handoffs/task_17d4588dc103.md` | handoff durable de la tarea |
-| `supabase/migrations/0606_reportes_memorizados_servidor.sql` | migración local de tablas, triggers y RLS (NO APLICADA a producción) |
-| `lib/studio/reportes-memorizados/tipos.ts` | tipos de acceso/compartición y actor (rol/equipos) |
-| `lib/studio/reportes-memorizados/permisos.ts` | compartición por rol/equipo/usuario, ver/editar y revocación |
-| `lib/studio/reportes-memorizados/almacen.ts` | filtros prohibidos de cifras, helpers exportados y `accesos` opcional en operaciones puras |
-| `lib/studio/reportes-memorizados/almacen-servidor.ts` | almacén de servidor con puerto inyectable y validación `puedeEditar` |
-| `lib/studio/reportes-memorizados/__tests__/almacen-servidor.test.ts` | pruebas con datos ficticios y puente en memoria |
+| `.agents/handoffs/task_17d4588dc103.md` | handoff durable de la tarea inicial |
+| `.agents/handoffs/task_abd442ca47cd.md` | handoff durable de la corrección de observaciones |
+| `supabase/migrations/0606_reportes_memorizados_servidor.sql` | migración local de tablas, triggers, `solo_destinatarios` y RLS (NO APLICADA a producción) |
+| `supabase/tests/0606_reportes_memorizados.test.sql` | contrato SQL formal de tablas, RLS, funciones y triggers |
+| `lib/studio/reportes-memorizados/tipos.ts` | tipos de acceso/compartición, `soloDestinatarios` y actor (rol/equipos) |
+| `lib/studio/reportes-memorizados/permisos.ts` | compartición por rol/equipo/usuario, ver/editar, revocación fail-closed |
+| `lib/studio/reportes-memorizados/almacen.ts` | filtros prohibidos de cifras, `soloDestinatarios`, carpeta del dueño al editar como beneficiario |
+| `lib/studio/reportes-memorizados/almacen-servidor.ts` | almacén de servidor con puerto inyectable, validación `puedeEditar`, compartición y revocación |
+| `lib/studio/reportes-memorizados/almacen-supabase.ts` | adaptador Supabase real del puerto |
+| `lib/studio/reportes-memorizados/actor.ts` | actor de sesión fail-closed reutilizable |
+| `lib/studio/reportes-memorizados/sesion-servidor.ts` | resolución del actor en servidor (perfil + catálogo) |
+| `lib/studio/reportes-memorizados/resolver.ts` | `memoriasVisibles` acepta accesos |
+| `lib/studio/reportes-memorizados/__tests__/almacen-servidor.test.ts` | pruebas ficticias (incluye revocación y beneficiario) |
+| `lib/studio/reportes-memorizados/__tests__/almacen-supabase.test.ts` | pruebas del adaptador Supabase con cliente ficticio |
+| `lib/studio/reportes-memorizados/__tests__/actor.test.ts` | pruebas del actor de sesión fail-closed |
+| `lib/studio/reportes-memorizados/__tests__/0606-reportes-memorizados.migration.test.ts` | contrato SQL 0606 en PGlite con control rojo |
+| `app/studio/(app)/reportes-memorizados/actions.ts` | server actions del módulo |
+| `app/studio/(app)/reportes-memorizados/page.tsx` | carga inicial del servidor y acciones al cliente |
+| `app/studio/(app)/reportes-memorizados/_components/ReportesMemorizadosClient.tsx` | UI conectada a server actions, sin `localStorage` |
+| `app/studio/(app)/reportes-memorizados/__tests__/ReportesMemorizadosClient.test.tsx` | pruebas de UI con acciones ficticias |
+| `app/studio/(app)/_components/StudioTopbar.tsx` | pasa la carga de memorizados del servidor al buscador |
+| `app/studio/(app)/layout.tsx` | inyecta `cargarMemoriasAction` en el buscador |
+| `app/studio/_components/BuscadorUniversal.tsx` | grupo Memorizados desde el servidor (sin `localStorage`) |
+| `app/studio/_components/__tests__/BuscadorUniversal.test.tsx` | prueba de carga desde servidor y no desde `localStorage` |
+| `lib/studio/busqueda/indice.ts` | `elementosDeMemorizados` acepta accesos y `actorDe` expone rol |
 
 No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
-`app/studio/(app)/reportes/**`, `app/studio/(app)/reportes-memorizados/**`,
-`app/studio/_components/BuscadorUniversal.tsx`, RLS/tablas existentes ni
+`app/studio/(app)/reportes/**`, RLS/tablas existentes ni
 `supabase/migrations-baseline.json`.
 
 ## 5. Criterios de aceptación
@@ -173,10 +247,16 @@ No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
    aplicada** a producción.
 4. `almacen-servidor.ts` implementa el contrato manteniendo `ActorMemoria` y
    `puedeEditar`, con pruebas focales usando datos ficticios (mocks, sin
-   Supabase real).
-5. Pruebas focales, typecheck, ESLint focal, `pnpm docs:check`,
-   `pnpm sdd:check`, `pnpm governance:check` y `git diff --check` en verde.
-6. Pendientes de integración documentados en spec y handoff.
+   Supabase real). El adaptador Supabase, las server actions y el wiring de
+   `ReportesMemorizadosClient` y `BuscadorUniversal` están conectados; revocar
+   el último acceso no reabre la vista al tenant; el beneficiario con `editar`
+   lee su acceso, edita conservando la carpeta del dueño y no puede cambiarla.
+5. Contrato SQL formal de la persistencia (tablas, RLS, funciones, triggers) en
+   `supabase/tests/0606_reportes_memorizados.test.sql` y su runner PGlite.
+6. Pruebas focales, typecheck, ESLint focal, `pnpm docs:check`,
+   `pnpm sdd:check`, `pnpm governance:check`, `git diff --check` y smoke PGlite
+   de la migración en verde.
+7. Pendientes de integración documentados en spec y handoff.
 
 ## 6. Gobernanza
 
@@ -189,5 +269,6 @@ No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
 | Datos personales / privacidad | no aplica (captura nueva) | solo guarda configuración de vista y autor; sin PII nueva ni datos de negocio; fixtures sintéticos |
 | SGE-00 / MP-01 / AUD-01 / AUD-02 (auditoría y rastro) | cumplimiento | historial append-only con autor/fecha/acción, baja lógica y revocación con motivo |
 | Versionado diario / últimas actualizaciones | no aplica | cambio de persistencia sin cambio visible en UI en esta pasada |
-| Migraciones / ledger de producción | no conformidad controlada (esperada) | 0606 no aplicada; el ledger de producción queda pendiente hasta OK nominal y runbook |
+| Migraciones / ledger de producción | no conformidad controlada (esperada) | 0606 no aplicada; contrato SQL formal en `supabase/tests/0606_reportes_memorizados.test.sql` + PGlite; la aplicación a producción queda pendiente hasta OK nominal y runbook |
+| localStorage solo preferencia local | cumplimiento | UI y buscador leen memorizados del servidor; `localStorage` queda para recientes/claves de UI, no para vistas compartidas |
 | Producción / Sentry / cron / publicación | no aplica | tarea local sin push/PR/despliegue |
