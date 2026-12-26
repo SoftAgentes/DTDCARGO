@@ -611,6 +611,7 @@ export function StudioSidebar({
   const visibleModules = MODULES.filter(
     (m) =>
       !m.hidden &&
+      !m.menuHidden && // DTD-AGT-038: fuera solo del menú, no de búsqueda/accesos
       !m.dentroDe && // SDD-0655: una pestaña de otro módulo no es ítem del menú
       (m.id === "kommo"
         ? crmDestino !== null

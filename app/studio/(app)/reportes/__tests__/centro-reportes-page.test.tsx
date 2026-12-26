@@ -33,8 +33,17 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/db/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/studio/rbac", () => ({
-  canAccessModule: (role: string | null, mod: string) =>
-    mod === "reports" ? Boolean(role) : mod === "renditions" ? role === "admin" : false,
+  canAccessModule: (
+    role: string | null,
+    mod: string,
+    _overrides?: unknown,
+    grants?: Record<string, { view?: boolean; edit?: boolean }>,
+  ) => {
+    if (role === "admin") return true;
+    if (mod === "reports") return Boolean(role) || Boolean(grants?.reports?.view);
+    if (mod === "renditions") return Boolean(grants?.renditions?.view);
+    return false;
+  },
 }));
 vi.mock("@/lib/studio/platform-admin", () => ({
   isPlatformAdmin: async () => mocks.plataforma,
@@ -156,7 +165,7 @@ describe("SDD-0760 · portada /studio/reportes", () => {
     expect(mocks.redirected[0]).toMatch(/^\/studio\/reportes\/posicion-iva\?/);
   });
 
-  it("SDD-0763: Rendiciones aparece solo para admin con permiso de plataforma", async () => {
+  it("DTD-AGT-038: Rendiciones aparece solo para admin con permiso de plataforma", async () => {
     mocks.plataforma = true;
     mocks.access = {
       role: "admin",
@@ -187,6 +196,70 @@ describe("SDD-0760 · portada /studio/reportes", () => {
     };
     await pintar();
     expect(screen.queryByRole("link", { name: /Rendiciones/ })).toBeNull();
+  });
+
+  it("DTD-AGT-038: un no-admin platform-admin con grant de renditions ve su tarjeta sin abrir el catálogo de dinero", async () => {
+    const DENEGACION = "Los reportes contables requieren un perfil de Contabilidad o Administración.";
+    const accesoBase = {
+      role: "commercial",
+      tenantId: "t-ficticio",
+      warehouseScope: "all",
+      overrides: {},
+    };
+    mocks.denial = DENEGACION;
+    mocks.plataforma = true;
+    mocks.access = {
+      ...accesoBase,
+      userId: "u-commercial",
+      grants: {
+        reports: { view: true, edit: false },
+        renditions: { view: true, edit: false },
+      },
+    };
+    await pintar();
+    expect(screen.getByRole("heading", { name: "Centro de reportes" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Rendiciones/ })).toHaveAttribute("href", "/studio/rendiciones");
+    expect(screen.getByText(/0 resultados/)).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-reporte-id]")).toHaveLength(0);
+    cleanup();
+
+    // Sin grant de renditions, la denegación por rol no contable se mantiene.
+    mocks.access = {
+      ...accesoBase,
+      userId: "u-solo-reports",
+      grants: { reports: { view: true, edit: false } },
+    };
+    await pintar();
+    expect(screen.getByText("Sin permiso para ver los reportes contables")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Rendiciones/ })).toBeNull();
+    cleanup();
+
+    // Con grant de renditions pero sin ser platform admin, también se mantiene.
+    mocks.plataforma = false;
+    mocks.access = {
+      ...accesoBase,
+      userId: "u-no-plataforma",
+      grants: {
+        reports: { view: true, edit: false },
+        renditions: { view: true, edit: false },
+      },
+    };
+    await pintar();
+    expect(screen.getByText("Sin permiso para ver los reportes contables")).toBeInTheDocument();
+    cleanup();
+
+    // Las rutas heredadas con parámetros siguen denegadas para roles no contables.
+    mocks.plataforma = true;
+    mocks.access = {
+      ...accesoBase,
+      userId: "u-commercial",
+      grants: {
+        reports: { view: true, edit: false },
+        renditions: { view: true, edit: false },
+      },
+    };
+    await pintar({ cat: "op", rep: "routes" });
+    expect(screen.getByText("Sin permiso para ver los reportes contables")).toBeInTheDocument();
   });
 
   it("solo la portada limpia usa el título Centro de reportes; la central heredada conserva el previo", async () => {

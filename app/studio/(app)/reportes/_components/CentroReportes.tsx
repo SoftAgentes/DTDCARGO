@@ -47,7 +47,7 @@ export function CentroReportes({
 }: {
   reportes: readonly ReporteDef[];
   usuarioId: string | null;
-  /** SDD-0763: acceso admin-only a Rendiciones (SDD-0069), fuera del catálogo. */
+  /** DTD-AGT-038: acceso admin-only a Rendiciones (SDD-0069), fuera del catálogo. */
   puedeVerRendiciones?: boolean;
 }) {
   const [modo, setModo] = useState<Modo>("todos");

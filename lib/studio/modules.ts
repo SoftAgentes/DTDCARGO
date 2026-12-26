@@ -33,7 +33,7 @@ export interface ModuleDef {
   labelKey?: I18nKey;
   /**
    * Rótulo propio del menú cuando difiere del nombre del módulo en RBAC,
-   * accesos y búsqueda (SDD-0763: `treasury` se muestra como «Cuentas por
+   * accesos y búsqueda (DTD-AGT-038: `treasury` se muestra como «Cuentas por
    * pagar» sin renombrar el módulo ni su clave de permisos).
    */
   menuLabel?: string;
@@ -56,6 +56,12 @@ export interface ModuleDef {
    * (`/studio/legal/expediente|evidencia`) conservan `requireModuleView("legal")`.
    */
   hidden?: boolean;
+  /**
+   * Oculta SOLO la entrada del menú lateral (DTD-AGT-038: Rendiciones se abre
+   * desde Centro de reportes). A diferencia de `hidden`, el módulo sigue
+   * visible en la búsqueda universal, el Mapa de accesos y GRANTABLE_MODULES.
+   */
+  menuHidden?: boolean;
   /**
    * Vive como pestaña de otro módulo (su `id`) y no como ítem propio del menú
    * (SDD-0655: la Bandeja dentro de CRM). A diferencia de `hidden`, sigue en el
@@ -217,15 +223,17 @@ export const MODULES: ModuleDef[] = [
   { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion", parent: "facturacionCobro" },
   { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas", parent: "facturacionCobro" },
   { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos", parent: "gastosCaja" },
-  // SDD-0763: se quita «Tesorería» como rótulo de menú, no como módulo. La
+  // DTD-AGT-038: se quita «Tesorería» como rótulo de menú, no como módulo. La
   // ruta `/studio/tesoreria` (con sus pestañas Cuentas por pagar, Pagos,
   // Pagos previos y Proveedores) y su guard `requireModuleView("treasury")`
   // siguen intactos; el `id` también es la clave de RBAC y de los enlaces.
   { id: "treasury", group: "FINANZAS", label: "Tesorería", menuLabel: "Cuentas por pagar", icon: "calc", slug: "/studio/tesoreria", parent: "gastosCaja" },
-  // SDD-0763: Rendiciones (SDD-0069, informe quincenal a la Operadora) sale
+  // DTD-AGT-038: Rendiciones (SDD-0069, informe quincenal a la Operadora) sale
   // del menú y su acceso vive en Centro de reportes (`/studio/reportes`),
-  // solo admin. Sigue siendo módulo con la misma ruta, guard y candados RBAC.
-  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, hidden: true, parent: "gastosCaja" },
+  // solo admin/plataforma. `menuHidden` quita únicamente la entrada del menú:
+  // sigue en búsqueda universal, Mapa de accesos y GRANTABLE_MODULES, con la
+  // misma ruta, guard y candados RBAC.
+  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, menuHidden: true, parent: "gastosCaja" },
   { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true, parent: "gastosCaja" },
   { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad", parent: "contabilidadFiscal" },
   { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal", parent: "contabilidadFiscal" },

@@ -1,5 +1,5 @@
 /**
- * SDD-0763 · Navegación de la reorganización de Finanzas (parte de DTD-AGT-038).
+ * DTD-AGT-038 · Navegación de la reorganización de Finanzas (parte de DTD-AGT-038).
  *
  * Contrato de navegación sin duplicados:
  *  - el rótulo «Tesorería» sale del menú; el módulo `treasury` sigue en
@@ -23,8 +23,11 @@ import {
   SUPERADMIN_ONLY_MODULES,
   canAccessModule,
 } from "@/lib/studio/rbac";
-import { STUDIO_USER_ROLES } from "@/lib/studio/user-types";
+import { STUDIO_USER_ROLES, type UserMembershipWithProfile } from "@/lib/studio/user-types";
+import { GRANTABLE_MODULES } from "@/lib/studio/user-module-grants";
+import { construirIndice } from "@/lib/studio/busqueda/indice";
 import { listarReportesVisibles } from "@/lib/studio/reportes/catalogo-reportes";
+import { MapaAcceso } from "@/app/studio/(app)/usuarios/_components/acceso/MapaAcceso";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/studio/reportes",
@@ -40,7 +43,7 @@ const leer = (rel: string) => readFileSync(join(RAIZ, rel), "utf8");
 const existePagina = (slug: string) =>
   existsSync(join(RAIZ, "app", "studio", "(app)", slug.replace(/^\/studio\/?/, ""), "page.tsx"));
 
-const visibles = MODULES.filter((m) => !m.hidden && !m.dentroDe);
+const visibles = MODULES.filter((m) => !m.hidden && !m.menuHidden && !m.dentroDe);
 const menuLabel = (m: ModuleDef) => m.menuLabel ?? m.label;
 
 afterEach(() => {
@@ -52,7 +55,7 @@ afterEach(() => {
   }
 });
 
-describe("SDD-0763 · mapa de menú sin duplicados", () => {
+describe("DTD-AGT-038 · mapa de menú sin duplicados", () => {
   it("cada entrada visible del menú lleva a una ruta real existente", () => {
     for (const m of visibles) {
       expect(existePagina(m.slug), `${m.id}: falta página para ${m.slug}`).toBe(true);
@@ -127,14 +130,15 @@ describe("SDD-0763 · mapa de menú sin duplicados", () => {
   });
 });
 
-describe("SDD-0763 · Rendiciones SDD-0069 desde Centro de reportes", () => {
+describe("DTD-AGT-038 · Rendiciones SDD-0069 desde Centro de reportes", () => {
   it("sale del menú pero conserva módulo, ruta, guard admin y candados RBAC", () => {
     const renditions = MODULES.find((m) => m.id === "renditions");
     expect(renditions).toMatchObject({
       slug: "/studio/rendiciones",
       adminOnly: true,
-      hidden: true,
+      menuHidden: true,
     });
+    expect(renditions?.hidden).toBeFalsy();
     expect(visibles.some((m) => m.id === "renditions")).toBe(false);
     expect(existePagina("/studio/rendiciones")).toBe(true);
 
@@ -155,6 +159,74 @@ describe("SDD-0763 · Rendiciones SDD-0069 desde Centro de reportes", () => {
     expect(actions).toContain('revalidatePath("/studio/rendiciones")');
   });
 
+  it("sigue visible en búsqueda universal, Mapa de accesos y GRANTABLE_MODULES", () => {
+    // Búsqueda universal: entrada de navegación presente con su ruta real.
+    const admin = construirIndice({
+      usuarioId: "u-admin",
+      tenantId: "t-demo",
+      role: "admin",
+      warehouseScope: "all",
+      flags: FEATURE_FLAG_DEFAULTS,
+    });
+    const navAdmin = admin.grupos.flatMap((g) => g.elementos);
+    expect(navAdmin.find((e) => e.clave === "navegacion:/studio/rendiciones")).toMatchObject({
+      titulo: "Rendiciones",
+      ruta: "/studio/rendiciones",
+    });
+    // Con grant por persona también aparece, sin abrir a quien no lo tiene.
+    const conGrant = construirIndice({
+      usuarioId: "u-commercial",
+      tenantId: "t-demo",
+      role: "commercial",
+      warehouseScope: "all",
+      flags: FEATURE_FLAG_DEFAULTS,
+      grants: { renditions: { view: true, edit: false } },
+    });
+    expect(
+      conGrant.grupos.flatMap((g) => g.elementos).some((e) => e.ruta === "/studio/rendiciones"),
+    ).toBe(true);
+    const sinGrant = construirIndice({
+      usuarioId: "u-otro",
+      tenantId: "t-demo",
+      role: "commercial",
+      warehouseScope: "all",
+      flags: FEATURE_FLAG_DEFAULTS,
+    });
+    expect(
+      sinGrant.grupos.flatMap((g) => g.elementos).some((e) => e.ruta === "/studio/rendiciones"),
+    ).toBe(false);
+
+    // GRANTABLE_MODULES lo conserva.
+    expect(GRANTABLE_MODULES.some((m) => m.id === "renditions")).toBe(true);
+
+    // Mapa de accesos: aparece como chip en Finanzas.
+    const miembro = {
+      user_id: "u-admin",
+      tenant_id: "t-demo",
+      role: "admin",
+      warehouse_scope: "all",
+      disabled_at: null,
+      last_login_at: null,
+      invited_by: null,
+      created_at: "2026-07-03T00:00:00Z",
+      email: "admin@ficticio.test",
+      profile: null,
+    } as unknown as UserMembershipWithProfile;
+    render(
+      <MapaAcceso
+        member={miembro}
+        grants={[]}
+        overrides={{}}
+        pendientes={{}}
+        nombres={{}}
+        bloqueo={null}
+        onElegir={vi.fn()}
+        onSensible={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^Rendiciones:/ })).toBeTruthy();
+  });
+
   it("Centro de reportes muestra el acceso a Rendiciones solo con permiso", () => {
     const reportes = listarReportesVisibles({ moduloReports: true, leeDinero: true });
     const { unmount } = render(
@@ -173,7 +245,7 @@ describe("SDD-0763 · Rendiciones SDD-0069 desde Centro de reportes", () => {
   });
 });
 
-describe("SDD-0763 · menú visible y permisos por rol", () => {
+describe("DTD-AGT-038 · menú visible y permisos por rol", () => {
   it("admin ve Cuentas por pagar y Centro de reportes, sin Tesorería ni Rendiciones en el menú", () => {
     render(<StudioSidebar role="admin" featureFlags={FEATURE_FLAG_DEFAULTS} />);
     const cabecera = screen.getByRole("button", { name: /^Finanzas$/i });

@@ -131,7 +131,7 @@ function hrefsAbierto(): string[] {
 }
 
 const ROLES_RESTRINGIDOS = STUDIO_USER_ROLES.filter((r) => r !== "admin");
-const ADMIN_ONLY = MODULES.filter((m) => m.adminOnly && !m.hidden);
+const ADMIN_ONLY = MODULES.filter((m) => m.adminOnly && !m.hidden && !m.menuHidden);
 
 describe("permisos: el flotante muestra lo mismo que el menú abierto", () => {
   it("hay al menos un rol que deja un grupo vacío (si no, las pruebas de abajo no miran nada)", () => {
