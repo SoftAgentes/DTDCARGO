@@ -40,6 +40,7 @@ import { SinPermisoReportes } from "./_components/SinPermisoReportes";
 import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { canAccessModule } from "@/lib/studio/rbac";
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
+import { isPlatformAdmin } from "@/lib/studio/platform-admin";
 import { listarReportesVisibles } from "@/lib/studio/reportes/catalogo-reportes";
 
 export const dynamic = "force-dynamic";
@@ -124,7 +125,19 @@ export default async function ReportesPage({
       moduloReports: canAccessModule(access.role, "reports", access.overrides, access.grants),
       leeDinero: access.role === "accounting" || access.role === "admin",
     });
-    return <CentroReportes reportes={reportes} usuarioId={access.userId} />;
+    // SDD-0763: Rendiciones (SDD-0069) sale del menú y se abre desde aquí.
+    // Mismo gate que su página: módulo `renditions` (admin-only) + superadmin
+    // de plataforma; la ruta `/studio/rendiciones` y su guard no cambian.
+    const puedeVerRendiciones =
+      canAccessModule(access.role, "renditions", access.overrides, access.grants) &&
+      (await isPlatformAdmin(supabase));
+    return (
+      <CentroReportes
+        reportes={reportes}
+        usuarioId={access.userId}
+        puedeVerRendiciones={puedeVerRendiciones}
+      />
+    );
   }
 
   // Cargar SOLO lo que la categoría activa necesita (las otras categorías ni se

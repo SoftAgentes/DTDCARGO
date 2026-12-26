@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   denial: null as string | null,
   required: [] as string[],
   redirected: [] as string[],
+  plataforma: false,
   access: {
     role: "accounting" as string | null,
     tenantId: "t-ficticio",
@@ -32,7 +33,11 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/db/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/studio/rbac", () => ({
-  canAccessModule: (role: string | null, mod: string) => mod === "reports" && Boolean(role),
+  canAccessModule: (role: string | null, mod: string) =>
+    mod === "reports" ? Boolean(role) : mod === "renditions" ? role === "admin" : false,
+}));
+vi.mock("@/lib/studio/platform-admin", () => ({
+  isPlatformAdmin: async () => mocks.plataforma,
 }));
 vi.mock("@/lib/studio/rbac-guard", () => ({
   requireModuleView: async (modulo: string) => {
@@ -88,6 +93,7 @@ beforeEach(() => {
   mocks.denial = null;
   mocks.required = [];
   mocks.redirected = [];
+  mocks.plataforma = false;
   mocks.access = {
     role: "accounting",
     tenantId: "t-ficticio",
@@ -148,6 +154,39 @@ describe("SDD-0760 · portada /studio/reportes", () => {
       (ReportesPage as Page)({ searchParams: Promise.resolve({ cat: "con", rep: "iva" }) }),
     ).rejects.toThrow(/NEXT_REDIRECT/);
     expect(mocks.redirected[0]).toMatch(/^\/studio\/reportes\/posicion-iva\?/);
+  });
+
+  it("SDD-0763: Rendiciones aparece solo para admin con permiso de plataforma", async () => {
+    mocks.plataforma = true;
+    mocks.access = {
+      role: "admin",
+      tenantId: "t-ficticio",
+      userId: "u-admin",
+      warehouseScope: "all",
+      overrides: {},
+      grants: {},
+    };
+    await pintar();
+    const enlace = screen.getByRole("link", { name: /Rendiciones/ });
+    expect(enlace).toHaveAttribute("href", "/studio/rendiciones");
+    cleanup();
+
+    mocks.plataforma = false;
+    await pintar();
+    expect(screen.queryByRole("link", { name: /Rendiciones/ })).toBeNull();
+    cleanup();
+
+    mocks.plataforma = true;
+    mocks.access = {
+      role: "accounting",
+      tenantId: "t-ficticio",
+      userId: "u-contable",
+      warehouseScope: "all",
+      overrides: {},
+      grants: {},
+    };
+    await pintar();
+    expect(screen.queryByRole("link", { name: /Rendiciones/ })).toBeNull();
   });
 
   it("solo la portada limpia usa el título Centro de reportes; la central heredada conserva el previo", async () => {

@@ -194,7 +194,7 @@ describe("Operación y CRM", () => {
 describe("orden del menú de Finanzas", () => {
   const secciones = [
     ["Facturación y cobro", ["/studio/facturacion", "/studio/cobranzas"]],
-    ["Gastos y caja", ["/studio/gastos", "/studio/tesoreria", "/studio/rendiciones", "/studio/financiero-china"]],
+    ["Gastos y caja", ["/studio/gastos", "/studio/tesoreria", "/studio/financiero-china"]],
     ["Contabilidad y fiscal", ["/studio/contabilidad", "/studio/fiscal"]],
     ["Análisis", ["/studio/direccion", "/studio/costing", "/studio/reportes"]],
     ["Personal", ["/studio/nomina"]],

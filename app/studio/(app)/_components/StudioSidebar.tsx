@@ -425,7 +425,7 @@ export function StudioSidebar({
   // Render de un ítem-hoja (módulo). `indent` = sangría px para hijos anidados.
   const renderLeaf = (m: ModuleDef, indent = 0) => {
     const active = activoEn(m);
-    const moduleLabel = m.labelKey ? t(m.labelKey) : m.label;
+    const moduleLabel = m.menuLabel ?? (m.labelKey ? t(m.labelKey) : m.label);
     return (
       <Link
         key={m.id}
@@ -623,7 +623,7 @@ export function StudioSidebar({
   const entradaDe = (m: ModuleDef): EntradaMenu => ({
     id: m.id,
     href: hrefDe(m),
-    label: m.labelKey ? t(m.labelKey) : m.label,
+    label: m.menuLabel ?? (m.labelKey ? t(m.labelKey) : m.label),
     icon: m.icon,
     active: activoEn(m),
     extra:

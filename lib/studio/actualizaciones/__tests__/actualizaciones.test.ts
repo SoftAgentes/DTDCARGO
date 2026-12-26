@@ -417,6 +417,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
       versiones: [
+        "2026.12.26.5",
         "2026.12.26.4",
         "2026.12.26.3",
         "2026.12.26.2",
@@ -1024,6 +1025,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.26.2",
       "2026.12.26.3",
       "2026.12.26.4",
+      "2026.12.26.5",
     ]);
 
     const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
@@ -1062,5 +1064,14 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(
       v4!.cambios.every((c) => c.pr === "https://github.com/SoftAgentes/DTDCARGO/pull/960"),
     ).toBe(true);
+
+    // Navegación de Finanzas sin rótulo Tesorería y Rendiciones en Centro de reportes (.5).
+    const v5 = hoy!.versiones.find((v) => v.version === "2026.12.26.5");
+    expect(v5).toBeDefined();
+    expect(v5!.cambios.map((c) => c.titulo)).toEqual([
+      "Menú de Finanzas sin el rótulo Tesorería",
+      "Rendiciones ahora se abre desde Centro de reportes",
+    ]);
+    expect(v5!.cambios.every((c) => c.pr === null)).toBe(true);
   });
 });
