@@ -297,8 +297,8 @@ describe("SDD-0749 · ventas por cliente", () => {
     const d1 = r.grupos[0].documentos.find((d) => d.facturaId === "f1")!;
     expect(d1.fraccionContenedor).toBe(0.5);
     expect(d1.contenedores).toEqual([
-      { id: "con1", ref: "CONT-1", fraccion: 0.5 },
-      { id: "con2", ref: "CONT-2", fraccion: 0.5 },
+      { id: "con1", ref: "CONT-1", label: "Contenedor sin número", fraccion: 0.5 },
+      { id: "con2", ref: "CONT-2", label: "Contenedor sin número", fraccion: 0.5 },
     ]);
     expect(r.advertencias.join(" ")).toContain("prorratea");
   });

@@ -30,6 +30,7 @@ import type {
   LooseCargo,
 } from "@/lib/studio/naviera/queries";
 import { assignLooseCargo } from "../actions";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
 import { UtilizationBar, utilizationTone } from "./UtilizationBar";
 import { Field, FormError } from "./SailingDrawer";
 
@@ -100,6 +101,7 @@ export function AssignCargoDrawer({
   );
 
   const canSubmit = (cbm ?? 0) > 0 && !pending;
+  const nombreContenedor = rotuloDeContenedor(detail.consolidation);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +127,7 @@ export function AssignCargoDrawer({
       toast.warning(r.warning);
     } else {
       toast.success(
-        `Carga asignada a ${detail.consolidation.ref}`,
+        `Carga asignada a ${nombreContenedor}`,
       );
     }
     onClose();
@@ -134,7 +136,7 @@ export function AssignCargoDrawer({
 
   return (
     <DrawerShell
-      title={`Asignar carga · ${detail.consolidation.ref}`}
+      title={`Asignar carga · ${nombreContenedor}`}
       subtitle={`${detail.consolidation.container_type ?? "sin tipo"} · ${detail.items.length} pieza(s) asignada(s)`}
       onClose={onClose}
       pending={pending}

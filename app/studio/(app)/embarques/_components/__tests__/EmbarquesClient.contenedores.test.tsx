@@ -70,6 +70,8 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
 
     const c64 = cabecera("DDP 64");
     expect(c64.textContent).toContain("ABCU7792550");
+    expect(c64.textContent).not.toContain("DTD-CONSOL");
+    expect(cabecera("FCL 63").textContent).not.toContain("DTD-CONSOL");
     expect(c64.textContent).toContain("Naviera Uno");
     expect(c64.textContent).toContain("Zarpado");
     expect(c64.textContent).toContain("2 clientes");

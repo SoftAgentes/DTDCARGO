@@ -189,7 +189,7 @@ describe("SDD-0756 · lectores de Saldos", () => {
     expect(consulta.resultado.totales.saldoUsd).toBe(500);
     expect(consulta.opciones.clientes.map((c) => c.value)).toEqual(["DTD-0001"]);
     expect(consulta.opciones.contenedores).toEqual([
-      { value: "C1", label: "DTD-CONSOL-1 · MSCU1" },
+      { value: "C1", label: "Contenedor MSCU1" },
     ]);
     expect(consulta.opciones.proveedores).toEqual([]);
   });

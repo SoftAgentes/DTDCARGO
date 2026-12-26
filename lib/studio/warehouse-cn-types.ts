@@ -150,7 +150,7 @@ export type WarehouseReceiptRow = WarehouseReceipt & {
    * SDD-0682: consolidada dentro de un contenedor que aún no zarpa (sigue en la
    * bodega). `null`/ausente = no aplica o no se calculó (solo «En almacén»).
    */
-  contenedor_sin_zarpar?: { numeroDtd: number | null; ref: string | null } | null;
+  contenedor_sin_zarpar?: { numeroDtd: number | null; ref: string | null; notes?: string | null; containerNo?: string | null } | null;
 };
 
 // ─────────────────────────────────────────────────────────────

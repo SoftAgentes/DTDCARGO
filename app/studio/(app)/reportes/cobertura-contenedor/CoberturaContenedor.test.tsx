@@ -4,12 +4,21 @@ import { CoberturaContenedor } from "./CoberturaContenedor";
 import { clasificarCobertura } from "@/lib/studio/reports/container-coverage";
 import type { ConsultaCobertura } from "@/lib/studio/reports/container-coverage-queries";
 vi.mock("@/lib/i18n", () => ({ useT: () => (key: string) => key }));
-const datos = (): ConsultaCobertura => ({ contenedores: [{ id: "c", ref: "Contenedor ficticio", container_no: "TEST000001" }],
-  seleccionado: { id: "c", ref: "Contenedor ficticio", container_no: "TEST000001" }, completo: true, documentosCompletos: true, extraidoEn: "2026-12-17T16:00:00Z", advertencias: ["Origen sin cotejar"],
+const contenedor = { id: "c", ref: "DTD-CONSOL-0004", container_no: "TEST000001", notes: "Carga X · contenedor DTD #64 · DDP", nombre: "DDP 64" };
+const datos = (): ConsultaCobertura => ({ contenedores: [contenedor,
+    { id: "f", ref: "DTD-CONSOL-0003", container_no: "TEST000002", notes: "Carga X · contenedor DTD #63 · FCL", nombre: "FCL 63" }],
+  seleccionado: contenedor, completo: true, documentosCompletos: true, extraidoEn: "2026-12-17T16:00:00Z", advertencias: ["Origen sin cotejar"],
   filas: clasificarCobertura({ tenantId: "t", documentosCompletos: true, documentos: [{ id: "f", tenant_id: "t", invoice_code: "F-001", shipment_id: "1", status: "borrador" }], vinculos: [],
     embarques: [{ id: "1", tenant_id: "t", code: "E-001", client_markbox: "DTD-1", client_name: "Cliente ficticio A", status: "in_transit" },
       { id: "2", tenant_id: "t", code: "E-002", client_markbox: "DTD-0000", client_name: "Provisional ficticio", status: "in_transit" }] }) });
 describe("consulta visual sintética de cobertura", () => {
+  it("el selector usa el número de embarque y no exhibe consolidación interna ni UUID", () => {
+    render(<CoberturaContenedor datos={datos()} puedeEmbarques />);
+    expect(screen.getByRole("option", { name: "DDP 64 · TEST000001" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "FCL 63 · TEST000002" })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("DTD-CONSOL");
+  });
+
   it("filtra detalle y resumen juntos; clientes solo del seleccionado y sin comodín", () => {
     render(<CoberturaContenedor datos={datos()} puedeEmbarques />);
     expect(screen.getByRole("option", { name: "Cliente ficticio A · DTD-1" })).toBeTruthy();

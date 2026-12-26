@@ -35,7 +35,9 @@ it("conserva el número sin el botón duplicado y navega sin apilar listas", asy
   const header = region.querySelector<HTMLButtonElement>("button.emb-cont-header")!;
   expect(header).toHaveTextContent("FICT0000001");
   expect(screen.queryByRole("button", { name: "Copiar contenedor" })).toBeNull();
-  expect(screen.getByText("REFERENCIA-SIN-NUMERO")).toBeVisible();
+  expect(screen.queryByText("REFERENCIA-NO-COPIABLE")).toBeNull();
+  expect(screen.queryByText("REFERENCIA-SIN-NUMERO")).toBeNull();
+  expect(screen.getByRole("region", { name: "DDP 63" })).toBeVisible();
   await user.click(header);
   expect(within(region).queryByRole("checkbox")).toBeNull();
   await user.click(within(region).getByRole("button", { name: "Envíos" }));

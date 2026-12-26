@@ -88,7 +88,7 @@ export function CargaDelEmbarque({
         </strong>
         {carga.enContenedor && carga.contenedor && (
           <span className="studio-ficha-embarque-carga-nota">
-            En el contenedor {carga.contenedor.containerNo ?? carga.contenedor.ref ?? "sin número"}
+            En el contenedor {carga.contenedor.nombre ?? (carga.contenedor.containerNo ? `Contenedor ${carga.contenedor.containerNo}` : "Contenedor sin número")}
           </span>
         )}
       </div>

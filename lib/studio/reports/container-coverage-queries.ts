@@ -4,9 +4,11 @@ import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
 import { getStudioAccess, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import { canAccessModule } from "@/lib/studio/rbac";
 import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
+import { rotuloDeContenedor } from "@/lib/studio/embarques-contenedores";
 import { clasificarCobertura, type DocumentoCobertura, type EmbarqueCobertura, type FilaCobertura, type VinculoCobertura } from "./container-coverage";
 
-export type ContenedorCobertura = { id: string; ref: string; container_no: string | null };
+export type ContenedorCobertura = { id: string; ref: string; container_no: string | null; notes: string | null; nombre: string };
+type ContenedorCoberturaRow = Omit<ContenedorCobertura, "nombre">;
 export type ConsultaCobertura = {
   contenedores: ContenedorCobertura[]; seleccionado: ContenedorCobertura | null;
   filas: FilaCobertura[]; completo: boolean; documentosCompletos: boolean;
@@ -32,9 +34,9 @@ export async function consultarCobertura(supabase: SupabaseClient, containerId?:
   }
   const tenantId = access.tenantId;
   try {
-    const contenedores = await fetchAllPaged<ContenedorCobertura>((from, to) => supabase.from("consolidations")
-      .select("id, ref, container_no").eq("tenant_id", tenantId).is("deleted_at", null).order("id").range(from, to));
-    r.contenedores = contenedores.rows;
+    const contenedores = await fetchAllPaged<ContenedorCoberturaRow>((from, to) => supabase.from("consolidations")
+      .select("id, ref, container_no, notes").eq("tenant_id", tenantId).is("deleted_at", null).order("id").range(from, to));
+    r.contenedores = contenedores.rows.map((c) => ({ ...c, nombre: rotuloDeContenedor(c) }));
     r.completo = contenedores.complete;
     if (!contenedores.complete) r.advertencias.push("Lista de contenedores parcial; pueden faltar opciones.");
     r.seleccionado = r.contenedores.find((c) => c.id === containerId) ?? null;
@@ -57,9 +59,17 @@ export async function consultarCobertura(supabase: SupabaseClient, containerId?:
     const propios = ids.filter((id) => vigentes.get(id)?.consolidation_id === r.seleccionado!.id);
     const verNombres = await readCanSeeClientNames(supabase);
     const envios = await fetchAllByIds<EmbarqueCobertura>(propios, (lote, from, to) => supabase.from("shipments")
-      .select(`id, tenant_id, code, client_markbox, status${verNombres ? ", client_name" : ""}`).eq("tenant_id", tenantId).in("id", lote)
+      .select(`id, tenant_id, code, client_markbox, shipment_service, status${verNombres ? ", client_name" : ""}`).eq("tenant_id", tenantId).in("id", lote)
       .is("deleted_at", null).order("id").range(from, to));
     r.completo = r.completo && items.complete && historia.complete && envios.complete;
+    const filasRotulo = envios.rows.flatMap((s) => s.shipment_service ? [{
+      shipment_service: s.shipment_service,
+      client_markbox: s.client_markbox,
+      client_name: s.client_name,
+    }] : []);
+    const nombreSeleccionado = rotuloDeContenedor(r.seleccionado, filasRotulo);
+    r.seleccionado = { ...r.seleccionado, nombre: nombreSeleccionado };
+    r.contenedores = r.contenedores.map((c) => c.id === r.seleccionado!.id ? { ...c, nombre: nombreSeleccionado } : c);
     r.advertencias.push("Origen sin cotejar: no hay un padrón original verificable conectado a esta consulta. No se infieren originales ni adicionales.");
     if (!r.completo) r.advertencias.push("Lectura parcial de embarques o asignaciones: los conteos describen solo la parte observada.");
     let documentos: DocumentoCobertura[] = [];

@@ -14,7 +14,7 @@ function contenedor(over: Partial<ContenedorEnCamino> = {}): ContenedorEnCamino 
   return {
     id: "c-1",
     numeroDtd: 91,
-    nombre: "DEMO-CONSOL-01",
+    nombre: "DDP 91",
     containerNo: "DEMO 000001-0",
     grupo: "mar",
     estadoLabel: "Zarpado",
@@ -35,18 +35,20 @@ function contenedor(over: Partial<ContenedorEnCamino> = {}): ContenedorEnCamino 
 }
 
 describe("FilaCamino (SDD-0682)", () => {
-  it("muestra el número DTD, la referencia, la naviera, los días y el avance", () => {
+  it("muestra el número de embarque, el ISO, la naviera, los días y el avance", () => {
     render(<FilaCamino c={contenedor()} />);
-    expect(screen.getByText("DTD #91")).toBeTruthy();
-    expect(screen.getByText("DEMO-CONSOL-01 · DEMO 000001-0")).toBeTruthy();
+    expect(screen.getByText("DDP 91")).toBeTruthy();
+    expect(screen.getByText("DEMO 000001-0")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("DEMO-CONSOL");
     expect(screen.getByText("Naviera demo")).toBeTruthy();
     expect(screen.getByText("18 d")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("55");
   });
 
-  it("sin número DTD se nombra por la referencia", () => {
-    render(<FilaCamino c={contenedor({ numeroDtd: null })} />);
-    expect(screen.getByText("DEMO-CONSOL-01")).toBeTruthy();
+  it("sin número DTD conserva el rótulo con ISO calculado por Tracking", () => {
+    render(<FilaCamino c={contenedor({ numeroDtd: null, nombre: "Contenedor DEMO 000001-0" })} />);
+    expect(screen.getByText("Contenedor DEMO 000001-0")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("DEMO-CONSOL");
   });
 
   it("abre y cierra las recepciones, con su Shipping Mark", async () => {
@@ -57,7 +59,7 @@ describe("FilaCamino (SDD-0682)", () => {
 
     await userEvent.click(boton);
     expect(boton.getAttribute("aria-expanded")).toBe("true");
-    const tabla = screen.getByRole("table", { name: "Recepciones del contenedor DTD #91" });
+    const tabla = screen.getByRole("table", { name: "Recepciones del contenedor DDP 91" });
     // ARIA válido: el panel es una fila con una celda, y la tabla vive en la celda.
     const celda = tabla.closest('[role="cell"]');
     expect(celda).not.toBeNull();

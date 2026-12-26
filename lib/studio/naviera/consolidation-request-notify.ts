@@ -29,7 +29,7 @@ export async function notifyConsolidationRequestToOffice(
   try {
     const quien = payload.operarioName ? ` · ${payload.operarioName}` : "";
     const text = [
-      `Solicitud de consolidado${quien}`,
+      `Solicitud de contenedor${quien}`,
       ``,
       `El hub (China) pidió abrir un contenedor ${payload.containerType}.`,
       `Autorízalo o recházalo en el Studio.`,
@@ -46,7 +46,7 @@ export async function notifyConsolidationRequestToOffice(
         telegramText: text,
         // Sin el nombre del operario: sólo el tipo de contenedor (SDD-0606).
         discord: {
-          titulo: "Solicitud de consolidado",
+          titulo: "Solicitud de contenedor",
           codigo: payload.containerType,
           url: `${SITE_URL}/studio/naviera`,
         },
@@ -68,7 +68,7 @@ export async function notifyConsolidationAuthorizedToOperario(
     const tipo = payload.containerType ? ` ${payload.containerType}` : "";
     await sendPushToOperario(admin, operarioId, {
       title: "Contenedor autorizado",
-      body: `La oficina autorizó tu contenedor${tipo} (${payload.ref}). Ya puedes estibar.`,
+      body: `La oficina autorizó tu contenedor${tipo}. Ya puedes estibar.`,
       tag: `consolidation-authorized-${payload.ref}`,
       url: "/m/cn/estibar",
     });

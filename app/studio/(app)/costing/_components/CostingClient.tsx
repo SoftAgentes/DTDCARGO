@@ -975,7 +975,7 @@ function ContainersView({
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ font: "700 13px/1.2 var(--f-mono)", color: "var(--ink)" }}>{c.ref}</div>
+            <div style={{ font: "700 13px/1.2 var(--f-sans)", color: "var(--ink)" }}>{c.label}</div>
             <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: "var(--s-1)" }}>
               {[c.containerType, c.status, formatCbm(c.cbm, { unit: "CBM" })].filter(Boolean).join(" · ")}
             </div>

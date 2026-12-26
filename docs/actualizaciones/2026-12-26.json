@@ -1,0 +1,19 @@
+{
+  "fecha": "2026-12-26",
+  "versiones": [
+    {
+      "version": "2026.12.26.1",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "El número de embarque identifica al contenedor en todo Studio",
+          "descripcion": "Embarques, Tracking, Almacén China, Naviera, Reportes, Costing, Gastos y Tesorería usan el mismo rótulo DDP, FCL o Contenedor con su número; la referencia DTD-CONSOL y el UUID quedan solo como identificadores internos.",
+          "tipo": "correccion",
+          "modulo": "Operaciones",
+          "enlace": "/studio/embarques",
+          "pr": null
+        }
+      ]
+    }
+  ]
+}

@@ -1305,7 +1305,7 @@ function CostLinkFields({
           <option value="">Sin contenedor</option>
           {containers.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.ref}
+              {c.label}
               {c.containerType ? ` · ${c.containerType}` : ""} · {c.status}
             </option>
           ))}
@@ -1384,7 +1384,7 @@ function BillCostLinkSection({
   const summary = !linked
     ? "Sin contenedor: esta CxP no entra al margen de ningún embarque."
     : [
-        current.consolidationId ? `Contenedor ${container?.ref ?? "fuera de la lista"}` : null,
+        current.consolidationId ? (container?.label ?? "Contenedor fuera de la lista") : null,
         current.shipmentId
           ? `embarque ${shipmentCode ?? "ligado"}`
           : current.consolidationId

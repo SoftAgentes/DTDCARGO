@@ -391,7 +391,7 @@ const PAGINAS_EN_ALMACEN = 25;
 export type SalidasDeAlmacen = {
   fuera: Set<string>;
   enCamino: number;
-  sinZarpar: Map<string, { numeroDtd: number | null; ref: string | null }>;
+  sinZarpar: Map<string, { numeroDtd: number | null; ref: string | null; notes: string | null; containerNo: string | null }>;
 };
 
 /**
@@ -433,7 +433,7 @@ export async function leerSalidasDeAlmacen(
     } else if (situacion === "llego") {
       out.fuera.add(r.id);
     } else if (c) {
-      out.sinZarpar.set(r.id, { numeroDtd: c.numeroDtd, ref: c.ref });
+      out.sinZarpar.set(r.id, { numeroDtd: c.numeroDtd, ref: c.ref, notes: c.notes ?? null, containerNo: c.containerNo ?? null });
     }
   }
   return out;

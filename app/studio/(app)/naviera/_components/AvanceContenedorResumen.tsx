@@ -14,15 +14,15 @@ function plural(n: number, uno: string, varios: string): string {
   return n === 1 ? `1 ${uno}` : `${n} ${varios}`;
 }
 
-export function AvanceContenedorResumen({ resumen }: { resumen: ResumenAvanceContenedor }) {
+export function AvanceContenedorResumen({ resumen, nombreContenedor }: { resumen: ResumenAvanceContenedor; nombreContenedor?: string }) {
   const esZarpe = resumen.to === "zarpado";
   const nombre = esZarpe ? "zarpe" : "arribo";
-  const ref = resumen.consolidationRef ?? "el contenedor";
+  const rotulo = nombreContenedor ?? "el contenedor";
 
   const titulo =
     resumen.outcome === "already"
-      ? `${ref} ya estaba ${esZarpe ? "zarpado" : "arribado"}`
-      : `${esZarpe ? "Zarpe" : "Arribo"} de ${ref} registrado`;
+      ? `${rotulo} ya estaba ${esZarpe ? "zarpado" : "arribado"}`
+      : `${esZarpe ? "Zarpe" : "Arribo"} de ${rotulo} registrado`;
 
   const n = resumen.avanzados.length;
   const avance =

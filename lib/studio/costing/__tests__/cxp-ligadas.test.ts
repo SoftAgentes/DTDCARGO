@@ -138,14 +138,14 @@ describe("effectiveCosts", () => {
 
 describe("marginByContainer", () => {
   const cons: ConsolidationRow[] = [
-    { id: "C1", ref: "DTD-CONSOL-0001", status: "zarpado", container_type: "40HC", deleted_at: null },
-    { id: "C2", ref: "DTD-CONSOL-0002", status: "consolidando", container_type: null, deleted_at: null },
+    { id: "C1", ref: "DTD-CONSOL-0001", notes: "Carga · contenedor DTD #64 · ddp", status: "zarpado", container_type: "40HC", deleted_at: null },
+    { id: "C2", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", notes: "Carga · contenedor DTD #63 · fcl", status: "consolidando", container_type: null, deleted_at: null },
     { id: "C9", ref: "DTD-CONSOL-0009", status: "cerrado", container_type: null, deleted_at: "2026-11-01" },
   ];
   const rows = [
-    { shipmentId: "S1", revenue: 2000, totalCost: 1000, sinTasa: 0 },
-    { shipmentId: "S2", revenue: 5000, totalCost: 3000, sinTasa: 0 },
-    { shipmentId: "S3", revenue: 800, totalCost: 0, sinTasa: 0 },
+    { shipmentId: "S1", revenue: 2000, totalCost: 1000, sinTasa: 0, shipmentService: "puerta_a_puerta_DDP" as const, clientMarkbox: "DTD-0001", clientName: "Cliente A" },
+    { shipmentId: "S2", revenue: 5000, totalCost: 3000, sinTasa: 0, shipmentService: "puerta_a_puerta_DDP" as const, clientMarkbox: "DTD-0002", clientName: "Cliente B" },
+    { shipmentId: "S3", revenue: 800, totalCost: 0, sinTasa: 0, shipmentService: "fcl_directo" as const, clientMarkbox: "DTD-0003", clientName: "Cliente C" },
   ];
 
   it("suma revenue y costo de sus embarques más lo sin repartir; omite borrados", () => {
@@ -159,6 +159,27 @@ describe("marginByContainer", () => {
     expect(c1).toMatchObject({ shipments: 2, cbm: 45, revenue: 7000, cost: 4000, margin: 3000, cxpCost: 4000 });
     const c2 = out.find((c) => c.id === "C2")!;
     expect(c2).toMatchObject({ shipments: 1, revenue: 800, cost: 700, unallocated: 700, margin: 100 });
+    expect(c1.label).toBe("DDP 64");
+    expect(c2.label).toBe("FCL 63");
+    expect(out.map((c) => c.label).join(" ")).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
+  });
+
+  it("sin número DTD cae al ISO y nunca a la referencia interna", () => {
+    const out = marginByContainer([], [{
+      id: "C-ISO",
+      ref: "DTD-CONSOL-9999",
+      container_no: "TLLU7792550",
+      notes: null,
+      status: "consolidando",
+      container_type: null,
+      deleted_at: null,
+    }], [], {
+      unallocatedByContainer: new Map(),
+      cxpByContainer: new Map(),
+      sinTasaByContainer: new Map(),
+    });
+    expect(out[0].label).toBe("Contenedor TLLU7792550");
+    expect(out[0].label).not.toContain("DTD-CONSOL");
   });
 
   it("un embarque repartido en dos contenedores aporta su fracción de CBM", () => {

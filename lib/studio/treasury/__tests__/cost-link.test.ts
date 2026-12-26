@@ -210,7 +210,21 @@ describe("linkBillCostFor", () => {
 // ── Degradación sin la 0536 (pending-migration-symbols) ─────────
 const { listCostLinkData } = await import("../cost-link-queries");
 
-function linkDataClient(billsError: string | null): SupabaseClient {
+function linkDataClient(
+  billsError: string | null,
+  fixture: {
+    consolidations?: Record<string, unknown>[];
+    items?: Record<string, unknown>[];
+  } = {},
+): SupabaseClient {
+  const consolidations = fixture.consolidations ?? [{
+    id: "c1",
+    ref: "DTD-CONSOL-9001",
+    notes: "Carga · contenedor DTD #64 · ddp",
+    container_no: null,
+    status: "zarpado",
+    container_type: null,
+  }];
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {
@@ -220,12 +234,12 @@ function linkDataClient(billsError: string | null): SupabaseClient {
         not: () => chain,
         order: () => chain,
         limit: async () => ({
-          data: table === "consolidations" ? [{ id: "c1", ref: "DTD-CONSOL-9001", status: "zarpado", container_type: null }] : [],
+          data: table === "consolidations" ? consolidations : [],
           error: null,
         }),
-        range: async () => {
+        range: async (from: number, to: number) => {
           if (table === "supplier_bills" && billsError) return { data: null, error: { message: billsError } };
-          if (table === "consolidation_items") return { data: [], error: null };
+          if (table === "consolidation_items") return { data: (fixture.items ?? []).slice(from, to + 1), error: null };
           return { data: [], error: null };
         },
       };
@@ -239,7 +253,9 @@ describe("listCostLinkData sin la 0536", () => {
     const d = await listCostLinkData(linkDataClient("column supplier_bills.consolidation_id does not exist"));
     expect(d.available).toBe(false);
     expect(d.links).toEqual({});
-    expect(d.containers.map((c) => c.ref)).toEqual(["DTD-CONSOL-9001"]);
+    expect(d.containers.map((c) => c.label)).toEqual(["DDP 64"]);
+    expect(d.containers[0].ref).toBe("DTD-CONSOL-9001");
+    expect(d.containers[0].label).not.toContain("DTD-CONSOL");
   });
   it("caché de PostgREST sin la columna: mismo degradado", async () => {
     const d = await listCostLinkData(linkDataClient("Could not find the 'cost_category' column of 'supplier_bills' in the schema cache"));
@@ -250,5 +266,25 @@ describe("listCostLinkData sin la 0536", () => {
   });
   it("con la 0536: available=true", async () => {
     expect((await listCostLinkData(linkDataClient(null))).available).toBe(true);
+  });
+
+  it("las opciones usan DDP/FCL con los embarques del join, ocultan UUID/ref y caen al ISO", async () => {
+    const uuid = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    const d = await listCostLinkData(linkDataClient(null, {
+      consolidations: [
+        { id: "c64", ref: "DTD-CONSOL-0064", notes: "Carga · contenedor DTD #64 · ddp", container_no: null, status: "zarpado", container_type: null },
+        { id: "c63", ref: uuid, notes: "Carga · contenedor DTD #63 · fcl", container_no: null, status: "zarpado", container_type: null },
+        { id: "c-iso", ref: "DTD-CONSOL-9999", notes: null, container_no: "TLLU7792550", status: "consolidando", container_type: null },
+      ],
+      items: [
+        { consolidation_id: "c64", shipment_id: "s64", shipments: { code: "S-64", shipment_service: "puerta_a_puerta_DDP", client_markbox: "DTD-0001", client_name: "Cliente A" } },
+        { consolidation_id: "c63", shipment_id: "s63", shipments: { code: "S-63", shipment_service: "fcl_directo", client_markbox: "DTD-0002", client_name: "Cliente B" } },
+      ],
+    }));
+    expect(d.containers.map((c) => c.label)).toEqual(["DDP 64", "FCL 63", "Contenedor TLLU7792550"]);
+    const visible = d.containers.map((c) => c.label).join(" ");
+    expect(visible).not.toContain("DTD-CONSOL");
+    expect(visible).not.toContain(uuid);
+    expect(d.containers[0].shipments[0].code).toBe("S-64");
   });
 });

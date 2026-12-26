@@ -125,8 +125,8 @@ function seed() {
     supplier_bills: [],
     supplier_payments: [],
     shipments: [
-      { id: "S1", code: "DTDU-T-1", origin: "Yiwu", destination: "Valencia", volume_m3: 10, deleted_at: null },
-      { id: "S2", code: "DTDU-T-2", origin: "Yiwu", destination: "Valencia", volume_m3: 30, deleted_at: null },
+      { id: "S1", code: "DTDU-T-1", origin: "Yiwu", destination: "Valencia", volume_m3: 10, shipment_service: "puerta_a_puerta_DDP", client_markbox: "DTD-0001", client_name: "Cliente A", deleted_at: null },
+      { id: "S2", code: "DTDU-T-2", origin: "Yiwu", destination: "Valencia", volume_m3: 30, shipment_service: "puerta_a_puerta_DDP", client_markbox: "DTD-0002", client_name: "Cliente B", deleted_at: null },
     ],
     invoices: [
       { id: "i1", shipment_id: "S1", shipment_code: "DTDU-T-1", currency: "USD", total_amount: 1500, fx_rate: null, status: "emitida", issued_at: "2026-11-01", created_at: "2026-11-01", deleted_at: null },
@@ -136,7 +136,7 @@ function seed() {
     shipment_costs: [
       { id: "sc1", shipment_id: "S1", freight: 200, customs: 50, transport: 0, handling: 0, insurance: 0, commission: 0, other: 0, deleted_at: null },
     ],
-    consolidations: [{ id: "C1", ref: "DTD-CONSOL-9001", status: "zarpado", container_type: "40HC", deleted_at: null }],
+    consolidations: [{ id: "C1", ref: "DTD-CONSOL-9001", notes: "Carga · contenedor DTD #64 · ddp", container_no: "TLLU7792550", status: "zarpado", container_type: "40HC", deleted_at: null }],
     consolidation_items: [
       { id: "ci1", consolidation_id: "C1", shipment_id: "S1", cbm: 10 },
       { id: "ci2", consolidation_id: "C1", shipment_id: "S2", cbm: 30 },
@@ -155,7 +155,8 @@ describe("SDD-0631 · CxP ligada → pago → asiento → margen del contenedor"
   it("el costo del aliado entra una vez al contenedor y a sus embarques", async () => {
     const sb = memoryClient();
     const antes = await costingData(sb);
-    expect(antes.containers[0]).toMatchObject({ revenue: 6000, cost: 250, margin: 5750, cxpCost: 0 });
+    expect(antes.containers[0]).toMatchObject({ label: "DDP 64", revenue: 6000, cost: 250, margin: 5750, cxpCost: 0 });
+    expect(antes.containers[0].label).not.toContain("DTD-CONSOL-9001");
 
     // 1. CxP del espacio, ligada al contenedor entero (se reparte por CBM).
     const creada = await createBillFor(sb, {

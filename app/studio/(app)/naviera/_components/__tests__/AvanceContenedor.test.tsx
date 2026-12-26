@@ -36,7 +36,7 @@ function resumen(over: Partial<ResumenAvanceContenedor> = {}): ResumenAvanceCont
     to: "zarpado",
     destino: "shipped",
     destinoTexto: "Embarcado",
-    consolidationRef: "DTD-CONSOL-0101",
+    consolidationRef: "DDP 64",
     avanzados: [
       { code: "ENV-101", clientMarkbox: "DTD-101" },
       { code: "ENV-102", clientMarkbox: "DTD-102" },
@@ -53,9 +53,9 @@ function resumen(over: Partial<ResumenAvanceContenedor> = {}): ResumenAvanceCont
 
 describe("AvanceContenedorResumen", () => {
   it("dice cuántos avanzaron, los avisos y cuáles no cambiaron con su motivo", () => {
-    render(<AvanceContenedorResumen resumen={resumen()} />);
+    render(<AvanceContenedorResumen resumen={resumen()} nombreContenedor="DDP 64" />);
     const region = screen.getByRole("region", { name: "Resumen del zarpe" });
-    expect(within(region).getByRole("heading", { name: "Zarpe de DTD-CONSOL-0101 registrado" })).toBeInTheDocument();
+    expect(within(region).getByRole("heading", { name: "Zarpe de DDP 64 registrado" })).toBeInTheDocument();
     expect(region).toHaveTextContent("2 envíos pasaron a Embarcado. 2 avisos de «Embarcado» en la agenda.");
     expect(region).toHaveTextContent("2 envíos no cambiaron:");
     const items = within(region).getAllByRole("listitem");
@@ -71,6 +71,7 @@ describe("AvanceContenedorResumen", () => {
   it("en singular y sin avisos lo dice tal cual", () => {
     render(
       <AvanceContenedorResumen
+        nombreContenedor="DDP 64"
         resumen={resumen({
           avanzados: [{ code: "ENV-101", clientMarkbox: "DTD-101" }],
           saltados: [{ code: "ENV-103", clientMarkbox: "DTD-103", motivo: "entregado", motivoTexto: "Ya está entregado" }],
@@ -88,11 +89,12 @@ describe("AvanceContenedorResumen", () => {
   it("al arribar suma los avisos de «Tu carga llegó a Venezuela»", () => {
     render(
       <AvanceContenedorResumen
+        nombreContenedor="FCL 63"
         resumen={resumen({
           to: "arribado",
           destino: "in_customs",
           destinoTexto: "En aduana",
-          consolidationRef: "DTD-CONSOL-0102",
+          consolidationRef: "FCL 63",
           saltados: [],
           piezasSinEnvio: 0,
           avisosProgramados: 1,
@@ -101,7 +103,7 @@ describe("AvanceContenedorResumen", () => {
       />,
     );
     const region = screen.getByRole("region", { name: "Resumen del arribo" });
-    expect(within(region).getByRole("heading", { name: "Arribo de DTD-CONSOL-0102 registrado" })).toBeInTheDocument();
+    expect(within(region).getByRole("heading", { name: "Arribo de FCL 63 registrado" })).toBeInTheDocument();
     expect(region).toHaveTextContent(
       "2 envíos pasaron a En aduana. 1 aviso de «En aduana» en la agenda. 3 avisos de «Tu carga llegó a Venezuela» en la agenda.",
     );
@@ -109,9 +111,9 @@ describe("AvanceContenedorResumen", () => {
   });
 
   it("si ya estaba zarpado, dice que no se tocó nada", () => {
-    render(<AvanceContenedorResumen resumen={resumen({ outcome: "already", avanzados: [], saltados: [], avisosProgramados: 0 })} />);
+    render(<AvanceContenedorResumen resumen={resumen({ outcome: "already", avanzados: [], saltados: [], avisosProgramados: 0 })} nombreContenedor="DDP 64" />);
     const region = screen.getByRole("region", { name: "Resumen del zarpe" });
-    expect(within(region).getByRole("heading", { name: "DTD-CONSOL-0101 ya estaba zarpado" })).toBeInTheDocument();
+    expect(within(region).getByRole("heading", { name: "DDP 64 ya estaba zarpado" })).toBeInTheDocument();
     expect(region).toHaveTextContent("No se tocó ningún envío ni se programó ningún aviso.");
     expect(region).not.toHaveTextContent("pieza");
   });
@@ -119,14 +121,14 @@ describe("AvanceContenedorResumen", () => {
 
 describe("mensajeConfirmacionAvance", () => {
   it("nombra el contenedor, cuántos envíos y la consecuencia", () => {
-    expect(mensajeConfirmacionAvance("zarpado", "DTD-CONSOL-0101", 3)).toBe(
-      "Los 3 envíos de DTD-CONSOL-0101 pasan a «Embarcado». A sus clientes les sale el aviso de embarque, según las reglas de avisos. No se tocan los entregados, los cancelados, los que están en excepción ni los que ya van más adelante. Cada cambio queda en el historial del envío.",
+    expect(mensajeConfirmacionAvance("zarpado", "DDP 64", 3)).toBe(
+      "Los 3 envíos de DDP 64 pasan a «Embarcado». A sus clientes les sale el aviso de embarque, según las reglas de avisos. No se tocan los entregados, los cancelados, los que están en excepción ni los que ya van más adelante. Cada cambio queda en el historial del envío.",
     );
-    expect(mensajeConfirmacionAvance("arribado", "DTD-CONSOL-0102", 1)).toBe(
-      "El envío de DTD-CONSOL-0102 pasa a «En aduana». A su cliente le sale «Tu carga llegó a Venezuela» y, si está activa, la regla de aviso de aduana. No se tocan los entregados, los cancelados, los que están en excepción ni los que ya van más adelante. Cada cambio queda en el historial del envío.",
+    expect(mensajeConfirmacionAvance("arribado", "FCL 63", 1)).toBe(
+      "El envío de FCL 63 pasa a «En aduana». A su cliente le sale «Tu carga llegó a Venezuela» y, si está activa, la regla de aviso de aduana. No se tocan los entregados, los cancelados, los que están en excepción ni los que ya van más adelante. Cada cambio queda en el historial del envío.",
     );
-    expect(mensajeConfirmacionAvance("zarpado", "DTD-CONSOL-0103", 0)).toBe(
-      "DTD-CONSOL-0103 no tiene envíos asignados: sólo cambia el estado del contenedor.",
+    expect(mensajeConfirmacionAvance("zarpado", "Contenedor 65", 0)).toBe(
+      "Contenedor 65 no tiene envíos asignados: sólo cambia el estado del contenedor.",
     );
   });
 });
@@ -137,7 +139,7 @@ describe("AvanceContenedorAccion", () => {
     render(
       <AvanceContenedorAccion
         to="zarpado"
-        consolidationRef="DTD-CONSOL-0101"
+        consolidationRef="DDP 64"
         totalEnvios={3}
         onAvanzar={onAvanzar as never}
         onResumen={onResumen}
@@ -153,8 +155,8 @@ describe("AvanceContenedorAccion", () => {
     const { onResumen } = montar(onAvanzar);
 
     await user.click(screen.getByRole("button", { name: "Marcar zarpado" }));
-    const dialogo = screen.getByRole("dialog", { name: "Marcar zarpado · DTD-CONSOL-0101" });
-    expect(dialogo).toHaveTextContent("Los 3 envíos de DTD-CONSOL-0101 pasan a «Embarcado».");
+    const dialogo = screen.getByRole("dialog", { name: "Marcar zarpado · DDP 64" });
+    expect(dialogo).toHaveTextContent("Los 3 envíos de DDP 64 pasan a «Embarcado».");
     expect(onAvanzar).not.toHaveBeenCalled();
 
     const confirmar = within(dialogo).getByRole("button", { name: "Marcar zarpado" });

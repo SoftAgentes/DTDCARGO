@@ -323,7 +323,7 @@ export async function listCostLinks(supabase: SupabaseClient): Promise<CostLinks
     fetchAllPaged<Record<string, unknown>>((d, h) =>
       supabase
         .from("consolidations")
-        .select("id, ref, status, container_type, deleted_at")
+        .select("id, ref, container_no, notes, status, container_type, deleted_at")
         .is("deleted_at", null)
         .order("id", { ascending: true })
         .range(d, h),
@@ -401,6 +401,9 @@ export async function costingData(
       revenue: r.eco.revenue,
       totalCost: r.eco.totalCost,
       sinTasa: rowSinTasa(r) ? 1 : 0,
+      shipmentService: r.shipment.shipment_service,
+      clientMarkbox: r.shipment.client_markbox,
+      clientName: r.shipment.client_name,
     })),
     links.consolidations,
     links.items,

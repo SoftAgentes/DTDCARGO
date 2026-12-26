@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeExpenseKpis, listMonthExpensesForExport, listExpenseContainersForPicker, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
 
 const STUDIO = "tenant-studio", PORTAL = "tenant-portal";
-type Row = { id: string; tenant_id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string }; shipments?: { code: string } };
+type Row = { id: string; tenant_id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string; container_no?: string | null; notes?: string | null }; shipments?: { code: string } };
 /** Ejecuta filtros/paginación sobre filas sintéticas; el agregador real no se simula. */
 function db(rows: Row[], pageLimit = Infinity) {
   return { from: () => {
@@ -73,10 +73,10 @@ it("el selector de gastos conserva embarques anteriores a los 200 más recientes
   expect(result.at(-1)?.id).toBe("envio-201");
 });
 
-it("separa el total y la referencia real del contenedor de los gastos históricos", async () => {
+it("separa el total y exporta el rótulo visible del contenedor de los gastos históricos", async () => {
   const timestamp = "2026-10-21T04:00:00Z";
   const client = db([
-    { ...row("gasto-c", timestamp, 10, "container"), consolidations: { ref: "CONT-64" } },
+    { ...row("gasto-c", timestamp, 10, "container"), consolidations: { ref: "DTD-CONSOL-0064", notes: "Carga · contenedor DTD #64 · ddp", container_no: null } },
     { ...row("gasto-e", timestamp, 20, "shipment"), shipments: { code: "DTD-A001" } },
     row("gasto-o", timestamp, 30, "external"),
     { ...row("gasto-anulado", timestamp, 40, "container"), deleted_at: timestamp },
@@ -85,7 +85,7 @@ it("separa el total y la referencia real del contenedor de los gastos histórico
     shipmentTotalUsd: 20, externalTotalUsd: 30, containerTotalUsd: 10, count: 3,
   });
   expect(await listMonthExpensesForExport(client, "2026-10")).toMatchObject([
-    { id: "gasto-c", scope: "container", container_ref: "CONT-64", shipment_code: null },
+    { id: "gasto-c", scope: "container", container_ref: "DDP 64", shipment_code: null },
     { id: "gasto-e", scope: "shipment", container_ref: null, shipment_code: "DTD-A001" },
     { id: "gasto-o", scope: "external", container_ref: null, shipment_code: null },
   ]);
@@ -98,7 +98,7 @@ describe("atribución de clientes para el gasto general", () => {
     const tablas: Record<string, FixtureRow[]> = {
       clients,
       shipments: [
-        { id: "embarque-a", code: "DTD-A116-01", client_markbox: "DTD-A116", tenant_id: STUDIO, deleted_at: null },
+        { id: "embarque-a", code: "DTD-A116-01", client_markbox: "DTD-A116", client_name: "Cliente A", shipment_service: "puerta_a_puerta_DDP", tenant_id: STUDIO, deleted_at: null },
         { id: "embarque-portal", code: "DTD-A116-02", client_markbox: "DTD-A116", tenant_id: PORTAL, deleted_at: null },
       ],
       consolidation_items: [
@@ -107,9 +107,9 @@ describe("atribución de clientes para el gasto general", () => {
         { id: "asignacion-2", shipment_id: "embarque-b", consolidation_id: "contenedor-64", tenant_id: STUDIO, created_at },
       ],
       consolidations: [
-        { id: "contenedor-64", ref: "64", container_no: null, notes: null, tenant_id: STUDIO, created_at, deleted_at: null },
-        { id: "contenedor-65", ref: "65", container_no: null, notes: null, tenant_id: STUDIO, created_at, deleted_at: null },
-        { id: "contenedor-portal", ref: "70", container_no: null, notes: null, tenant_id: PORTAL, created_at, deleted_at: null },
+        { id: "contenedor-64", ref: "DTD-CONSOL-0064", container_no: null, notes: "Carga · contenedor DTD #64 · ddp", tenant_id: STUDIO, created_at, deleted_at: null },
+        { id: "contenedor-65", ref: "ffffffff-ffff-4fff-8fff-ffffffffffff", container_no: null, notes: "Carga · contenedor DTD #63 · fcl", tenant_id: STUDIO, created_at, deleted_at: null },
+        { id: "contenedor-portal", ref: "DTD-CONSOL-0070", container_no: null, notes: null, tenant_id: PORTAL, created_at, deleted_at: null },
       ],
     };
     const lecturasCliente: { from: number; projection: string }[] = [];
@@ -152,8 +152,8 @@ describe("atribución de clientes para el gasto general", () => {
     return { client: client as unknown as SupabaseClient, lecturasCliente, tenants };
   }
   const shipments = [
-    { id: "embarque-a", code: "DTD-A116-01", status: "in_transit", client_markbox: "DTD-A116" },
-    { id: "embarque-b", code: "DTD-B202-01", status: "in_transit", client_markbox: "  dtd-b202  " },
+    { id: "embarque-a", code: "DTD-A116-01", status: "in_transit", client_markbox: "DTD-A116", client_name: "Cliente A", shipment_service: "puerta_a_puerta_DDP" as const },
+    { id: "embarque-b", code: "DTD-B202-01", status: "in_transit", client_markbox: "  dtd-b202  ", client_name: "Cliente B", shipment_service: "puerta_a_puerta_DDP" as const },
   ];
   const ficha = (id: string, markbox: string, extras: FixtureRow = {}) =>
     ({ id, markbox, tenant_id: STUDIO, deleted_at: null, merged_into_client_id: null, ...extras });
@@ -203,6 +203,8 @@ describe("atribución de clientes para el gasto general", () => {
     const picker = await listExpenseContainersForPicker(client, visible, STUDIO, true);
     expect(picker?.containerByShipment).toEqual({ "embarque-a": "contenedor-64" });
     expect(picker?.containers.map(({ id }) => id)).toEqual(["contenedor-64", "contenedor-65"]);
+    expect(picker?.containers.map(({ label }) => label)).toEqual(["DDP 64", "FCL 63"]);
+    expect(picker?.containers.map(({ label }) => label).join(" ")).not.toMatch(/DTD-CONSOL|ffffffff-ffff-4fff-8fff-ffffffffffff/);
     expect(picker?.clientsByContainer).toEqual({ "contenedor-64": [{ id: "01", markbox: "DTD-A116" }] });
     const tables = [...new Set(tenants.map(({ table }) => table))].sort();
     expect(tables).toEqual(["clients", "consolidation_items", "consolidations", "shipments"]);

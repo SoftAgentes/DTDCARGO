@@ -147,7 +147,7 @@ export function FilaCamino({ c }: { c: ContenedorEnCamino }) {
         <span role="cell" style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           <span style={{ font: "800 14px/1.2 var(--f-sans)" }}>{rotulo}</span>
           <span style={{ font: "500 11.5px/1.2 var(--f-mono)", color: "var(--ink-soft)" }}>
-            {[c.numeroDtd !== null ? c.nombre : null, c.containerNo].filter(Boolean).join(" · ") || "—"}
+            {c.containerNo ?? "—"}
           </span>
         </span>
         <span role="cell" style={{ color: "var(--ink-soft)", overflowWrap: "anywhere" }}>

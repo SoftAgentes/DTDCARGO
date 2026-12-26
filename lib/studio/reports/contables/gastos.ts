@@ -31,9 +31,11 @@ import {
   etiquetaCategoria,
   hrefDocumento,
   rangoAnterior,
+  rotuloContenedorReporte,
   round2,
   variacion,
   type AsientoRow,
+  type ContenedorAgingMeta,
   type ContenedorRow,
   type EmbarqueRow,
   type ItemRow,
@@ -335,7 +337,7 @@ type ContextoGastos = {
   proveedoresPorId: Map<string, ProveedorRow>;
   cuentasPorId: Map<string, CuentaGastos>;
   cuentasPorCode: Map<string, CuentaGastos>;
-  indiceContenedores: Map<string, { id: string; ref: string; shipments: Map<string, number> }>;
+  indiceContenedores: ReadonlyMap<string, ContenedorAgingMeta>;
   billsPorId: Map<string, CxpGastosRow>;
   billsConGasto: Set<string>;
   asientos: ReturnType<typeof indexarAsientosGastos>;
@@ -358,7 +360,7 @@ function prepararContexto(input: GastosInput): ContextoGastos {
     proveedoresPorId,
     cuentasPorId,
     cuentasPorCode,
-    indiceContenedores: construirIndiceContenedoresAging(input.contenedores ?? [], input.items ?? []),
+    indiceContenedores: construirIndiceContenedoresAging(input.contenedores ?? [], input.items ?? [], input.embarques ?? []),
     billsPorId,
     billsConGasto,
     asientos: indexarAsientosGastos(input.asientos),
@@ -367,26 +369,26 @@ function prepararContexto(input: GastosInput): ContextoGastos {
 
 function contenedoresDeCxp(
   b: Pick<CxpGastosRow, "shipment_id" | "consolidation_id">,
-  indice: ReadonlyMap<string, { id: string; ref: string; shipments: Map<string, number> }>,
-): { id: string; ref: string; fraccion: number }[] {
+  indice: ReadonlyMap<string, ContenedorAgingMeta>,
+): { id: string; ref: string; label: string; fraccion: number }[] {
   if (b.shipment_id) {
     const lista = contenedoresDeEmbarqueAging(b.shipment_id, indice);
     if (lista.length > 0) return lista;
   }
   if (b.consolidation_id) {
     const meta = indice.get(b.consolidation_id);
-    if (meta) return [{ id: meta.id, ref: meta.ref, fraccion: 1 }];
+    if (meta) return [{ id: meta.id, ref: meta.ref, label: meta.label, fraccion: 1 }];
   }
   return [];
 }
 
 function contenedoresDeGasto(
   g: Pick<GastoGastosRow, "expense_consolidation_id" | "shipment_id">,
-  indice: ReadonlyMap<string, { id: string; ref: string; shipments: Map<string, number> }>,
-): { id: string; ref: string; fraccion: number }[] {
+  indice: ReadonlyMap<string, ContenedorAgingMeta>,
+): { id: string; ref: string; label: string; fraccion: number }[] {
   if (g.expense_consolidation_id) {
     const meta = indice.get(g.expense_consolidation_id);
-    if (meta) return [{ id: meta.id, ref: meta.ref, fraccion: 1 }];
+    if (meta) return [{ id: meta.id, ref: meta.ref, label: meta.label, fraccion: 1 }];
   }
   if (g.shipment_id) return contenedoresDeEmbarqueAging(g.shipment_id, indice);
   return [];
@@ -1243,12 +1245,24 @@ export function opcionesDeGastos(input: GastosInput): OpcionesGastos {
     const c = resolverCuenta(g.account_id, g.category, ctx.cuentasPorId);
     cuentas.set(c.key, c.code ? `${c.code} · ${c.nombre}` : c.nombre);
   }
+  const embarquesPorId = new Map((input.embarques ?? []).map((s) => [s.id, s]));
   const contenedores = (input.contenedores ?? [])
     .filter((c) => c.deleted_at == null)
-    .map((c) => ({
-      value: c.id,
-      label: `${c.ref}${c.container_no ? ` · ${c.container_no}` : ""}`,
-    }))
+    .map((c) => {
+      const ids = new Set(
+        (input.items ?? [])
+          .filter((item) => item.consolidation_id === c.id && item.shipment_id)
+          .map((item) => item.shipment_id as string),
+      );
+      const filas = [...ids].flatMap((id) => {
+        const shipment = embarquesPorId.get(id);
+        return shipment ? [shipment] : [];
+      });
+      return {
+        value: c.id,
+        label: rotuloContenedorReporte(c, filas),
+      };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
   return {
     proveedores: [...proveedores.entries()]

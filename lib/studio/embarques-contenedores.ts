@@ -26,7 +26,7 @@ import type { ShipmentService } from "./shipment-types";
 /** Un contenedor tal como lo necesita la vista. Sin datos de clientes. */
 export type ContenedorDeEmbarques = {
   id: string;
-  /** `DTD-CONSOL-NNNN`. */
+  /** Referencia interna `DTD-CONSOL-NNNN`; no se exhibe como nombre. */
   ref: string;
   /** Número ISO del contenedor (`TLLU7792550`), si se cargó. */
   containerNo: string | null;
@@ -412,14 +412,46 @@ export function prefijoDeContenedor(
   return servicios.includes("puerta_a_puerta_DDP") ? "DDP" : "Contenedor";
 }
 
-/** Nombre visible: «DDP 64» o «FCL 63». Sin número, el ISO o la ref. */
+/** Nombre visible: «DDP 64» o «FCL 63». Sin número DTD, usa el ISO; nunca la ref interna. */
 export function nombreDeContenedor(
-  c: Pick<ContenedorDeEmbarques, "numeroDtd" | "containerNo"> & { ref?: string | null },
+  c: Pick<ContenedorDeEmbarques, "numeroDtd" | "containerNo">,
   prefijo: "FCL" | "DDP" | "Contenedor",
 ): string {
-  const ident =
-    c.numeroDtd != null ? String(c.numeroDtd) : c.containerNo?.trim() || c.ref?.trim() || null;
-  return ident ? `${prefijo} ${ident}` : "Contenedor sin referencia";
+  const ident = c.numeroDtd != null ? String(c.numeroDtd) : c.containerNo?.trim() || null;
+  return ident ? `${prefijo} ${ident}` : "Contenedor sin número";
+}
+
+/** Modalidad que el cargador deja en las notas, para vistas sin los embarques cargados. */
+export function prefijoDeNotas(notes: string | null | undefined): "FCL" | "DDP" | null {
+  if (!notes) return null;
+  const m = /contenedor\s+DTD\s*#\s*\d{1,4}\b[^·]*·\s*(ddp|fcl|mixto)\b/i.exec(notes);
+  if (!m) return null;
+  return m[1].toLowerCase() === "fcl" ? "FCL" : "DDP";
+}
+
+/**
+ * Rótulo público dentro del Studio. Los servicios mandan; si la vista no los
+ * tiene, la modalidad escrita por el cargador evita mostrar la ref interna.
+ */
+export function rotuloDeContenedor(
+  c: {
+    ref?: string | null;
+    containerNo?: string | null;
+    container_no?: string | null;
+    numeroDtd?: number | null;
+    notes?: string | null;
+  },
+  filas: readonly Pick<ShipmentListRow, "shipment_service" | "client_markbox" | "client_name">[] = [],
+): string {
+  const numeroDtd = c.numeroDtd !== undefined ? c.numeroDtd : numeroDtdDeNotas(c.notes);
+  const tipo = tipoDeContenedor(filas);
+  const prefijo = filas.length > 0
+    ? prefijoDeContenedor(tipo, filas.map((f) => f.shipment_service))
+    : prefijoDeNotas(c.notes) ?? "Contenedor";
+  return nombreDeContenedor(
+    { numeroDtd, containerNo: (c.containerNo !== undefined ? c.containerNo : c.container_no) ?? null },
+    prefijo,
+  );
 }
 
 function normalizar(s: string): string {

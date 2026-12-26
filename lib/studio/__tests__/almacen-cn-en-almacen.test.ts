@@ -134,9 +134,11 @@ describe("regla de dónde va una recepción (SDD-0682)", () => {
     expect(lineaVigentePorEnvio([l("2", "s", "B", VIEJA), l("1", "s", "A", VIEJA)], vivos).get("s")).toBe("B");
   });
 
-  it("la etiqueta usa el número DTD y, si no hay, la referencia", () => {
-    expect(nombreParaEtiqueta({ numeroDtd: 64, ref: "DTD-CONSOL-0004" })).toBe("DTD #64");
-    expect(nombreParaEtiqueta({ numeroDtd: null, ref: "DTD-CONSOL-0004" })).toBe("DTD-CONSOL-0004");
+  it("la etiqueta usa el rótulo del embarque y nunca la referencia interna", () => {
+    expect(nombreParaEtiqueta({ numeroDtd: 64, notes: "Carga X · contenedor DTD #64 · DDP" })).toBe("DDP 64");
+    expect(nombreParaEtiqueta({ numeroDtd: 63, notes: "Carga X · contenedor DTD #63 · FCL" })).toBe("FCL 63");
+    expect(nombreParaEtiqueta({ numeroDtd: null, notes: null, containerNo: "TLLU7792550" })).toBe("Contenedor TLLU7792550");
+    expect(nombreParaEtiqueta({ numeroDtd: null, notes: null })).toBe("Contenedor sin número");
   });
 });
 
@@ -149,12 +151,12 @@ describe("leerSalidasDeAlmacen (SDD-0682)", () => {
     // Solo r6 y p0 se ven en «En camino». r1 ya llegó: no descuadra el aviso.
     expect(s.enCamino).toBe(2);
     expect(Object.fromEntries(s.sinZarpar)).toEqual({
-      r7: { numeroDtd: 95, ref: "DEMO-CONSOL-c-cerrado" },
+      r7: { numeroDtd: 95, ref: "DEMO-CONSOL-c-cerrado", notes: "Carga demo · contenedor DTD #95 · ddp", containerNo: null },
       // Movidos a un contenedor que se llena: siguen en la bodega, con el contenedor NUEVO.
-      r3: { numeroDtd: 97, ref: "DEMO-CONSOL-c-consolidando" },
-      r2: { numeroDtd: 97, ref: "DEMO-CONSOL-c-consolidando" },
+      r3: { numeroDtd: 97, ref: "DEMO-CONSOL-c-consolidando", notes: "Carga demo · contenedor DTD #97 · ddp", containerNo: null },
+      r2: { numeroDtd: 97, ref: "DEMO-CONSOL-c-consolidando", notes: "Carga demo · contenedor DTD #97 · ddp", containerNo: null },
       // La línea nueva está en un contenedor eliminado: manda la viva.
-      r0: { numeroDtd: 95, ref: "DEMO-CONSOL-c-cerrado" },
+      r0: { numeroDtd: 95, ref: "DEMO-CONSOL-c-cerrado", notes: "Carga demo · contenedor DTD #95 · ddp", containerNo: null },
     });
     // Solo lee consolidadas vivas y contenedores vivos, en orden estable.
     expect(filtros).toContainEqual({ table: "warehouse_receipts_cn", op: "eq", col: "status", val: "consolidado" });
@@ -170,6 +172,8 @@ describe("listReceipts · «En almacén» (SDD-0682)", () => {
     expect(filas.find((f) => f.id === "r2")?.contenedor_sin_zarpar).toEqual({
       numeroDtd: 97,
       ref: "DEMO-CONSOL-c-consolidando",
+      notes: "Carga demo · contenedor DTD #97 · ddp",
+      containerNo: null,
     });
     expect(filas.find((f) => f.id === "r4")?.contenedor_sin_zarpar).toBeNull();
     expect(filas.find((f) => f.id === "q0")?.contenedor_sin_zarpar).toBeNull();
