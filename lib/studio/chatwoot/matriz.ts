@@ -36,11 +36,61 @@ export interface ConfigMatriz {
   equipoLeads: number | null;
 }
 
+/** Bandejas que se pueden sumar por persona sin cambiar su rol (DTD-AGT-036). */
+export type BandejaClave = "clientes" | "leads";
+
+export interface BandejasPorUsuario {
+  mapa: ReadonlyMap<string, readonly BandejaClave[]>;
+  /** El valor de la variable no se entiende: se ignora entero (falla cerrado). */
+  invalida: boolean;
+}
+
 const ID = /^[1-9][0-9]{0,9}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const leerId = (v: string | undefined) => {
   const t = (v ?? "").trim();
   return ID.test(t) ? Number(t) : null;
 };
+
+/**
+ * Bandejas extra por persona (`CHATWOOT_BANDEJAS_POR_USUARIO`), DTD-AGT-036.
+ *
+ * Un JSON de uuid de usuario de Studio a una lista de claves `clientes` y/o
+ * `leads`. Solo SUMA destinos a los que ya da el rol; nunca quita, nunca hace
+ * administrador de Chatwoot y nunca toca otra bandeja. Vacío o ausente es el
+ * comportamiento de siempre. Si el JSON o cualquier entrada no se entiende, se
+ * ignora entero: un error de tipeo no amplía permisos a nadie.
+ */
+export function leerBandejasPorUsuario(
+  env: Record<string, string | undefined> = process.env,
+): BandejasPorUsuario {
+  const crudo = (env.CHATWOOT_BANDEJAS_POR_USUARIO ?? "").trim();
+  if (!crudo) return { mapa: new Map(), invalida: false };
+  let dato: unknown;
+  try {
+    dato = JSON.parse(crudo);
+  } catch {
+    return { mapa: new Map(), invalida: true };
+  }
+  if (!dato || typeof dato !== "object" || Array.isArray(dato)) return { mapa: new Map(), invalida: true };
+  const entradas = Object.entries(dato as Record<string, unknown>);
+  if (entradas.length > 200) return { mapa: new Map(), invalida: true };
+  const mapa = new Map<string, readonly BandejaClave[]>();
+  for (const [usuario, valor] of entradas) {
+    if (!UUID.test(usuario) || !Array.isArray(valor) || valor.length === 0) {
+      return { mapa: new Map(), invalida: true };
+    }
+    const clave = usuario.toLowerCase();
+    if (mapa.has(clave)) return { mapa: new Map(), invalida: true };
+    const claves: BandejaClave[] = [];
+    for (const v of valor) {
+      if (v !== "clientes" && v !== "leads") return { mapa: new Map(), invalida: true };
+      if (!claves.includes(v)) claves.push(v);
+    }
+    mapa.set(clave, claves);
+  }
+  return { mapa, invalida: false };
+}
 
 /**
  * Ids de bandejas y equipos. Los nombres de equipo son los de E10 (SDD-0586),
@@ -71,16 +121,37 @@ export function destinosDe(
   rol: StudioUserRole,
   cfg: ConfigMatriz,
   porAcceso = false,
+  bandejasExtra: readonly BandejaClave[] = [],
 ): { bandejas: number[]; equipos: number[] } {
+  let base: { bandejas: number[]; equipos: number[] };
   if (rol === "admin" || (porAcceso && rol !== "commercial" && rol !== "support")) {
-    return {
+    base = {
       bandejas: presentes(cfg.bandejaClientes, cfg.bandejaLeads),
       equipos: presentes(cfg.equipoClientes, cfg.equipoLeads),
     };
+  } else if (rol === "commercial") {
+    base = { bandejas: presentes(cfg.bandejaLeads), equipos: presentes(cfg.equipoLeads) };
+  } else if (rol === "support") {
+    base = { bandejas: presentes(cfg.bandejaClientes), equipos: presentes(cfg.equipoClientes) };
+  } else {
+    base = { bandejas: [], equipos: [] };
   }
-  if (rol === "commercial") return { bandejas: presentes(cfg.bandejaLeads), equipos: presentes(cfg.equipoLeads) };
-  if (rol === "support") return { bandejas: presentes(cfg.bandejaClientes), equipos: presentes(cfg.equipoClientes) };
-  return { bandejas: [], equipos: [] };
+  if (bandejasExtra.length === 0) return base;
+  const bandejas = [...base.bandejas];
+  const equipos = [...base.equipos];
+  const sumar = (lista: number[], id: number | null) => {
+    if (id !== null && !lista.includes(id)) lista.push(id);
+  };
+  for (const clave of bandejasExtra) {
+    if (clave === "clientes") {
+      sumar(bandejas, cfg.bandejaClientes);
+      sumar(equipos, cfg.equipoClientes);
+    } else if (clave === "leads") {
+      sumar(bandejas, cfg.bandejaLeads);
+      sumar(equipos, cfg.equipoLeads);
+    }
+  }
+  return { bandejas, equipos };
 }
 
 /** Un vínculo que se queda (activo y con la Bandeja), con su rol de Studio. */
@@ -89,6 +160,8 @@ export interface AgenteMatriz {
   rol: StudioUserRole;
   /** SDD-0675: la Bandeja le llega por acceso adicional, no por su rol. */
   porAcceso?: boolean;
+  /** DTD-AGT-036: bandejas configuradas por persona que se suman a las del rol. */
+  bandejasExtra?: readonly BandejaClave[];
 }
 
 export interface CambioRol {

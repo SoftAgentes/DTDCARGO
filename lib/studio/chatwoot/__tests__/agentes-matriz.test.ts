@@ -114,6 +114,28 @@ describe("aplicarMatriz (2.7)", () => {
     expect(m.agregar).not.toHaveBeenCalled();
   });
 
+  it("DTD-AGT-036: bandejasExtra suma al comercial en Clientes y su equipo; el rol sigue agent", async () => {
+    const agentes = [
+      { chatwootUserId: 3, rol: "admin" as const },
+      { chatwootUserId: 8, rol: "commercial" as const, bandejasExtra: ["clientes"] as const },
+      { chatwootUserId: 9, rol: "commercial" as const },
+    ];
+    const cuenta = [
+      { userId: SERVICIO, rol: "administrator" as const },
+      { userId: 3, rol: "administrator" as const },
+      { userId: 8, rol: "agent" as const },
+      { userId: 9, rol: "agent" as const },
+    ];
+    m.leerB.mockResolvedValueOnce({ ok: true, data: [3, 9] });
+    m.leerE.mockResolvedValueOnce({ ok: true, data: [3] });
+    const cfg: ConfigMatriz = { bandejaClientes: 10, bandejaLeads: null, equipoClientes: 30, equipoLeads: null };
+    const r = await aplicarMatriz(ctx(), agentes, cuenta, cfg);
+    expect(m.agregar).not.toHaveBeenCalled();
+    expect(m.fijarB).toHaveBeenCalledWith(CFG, "tok-servicio", 10, [3, 8]);
+    expect(m.fijarE).toHaveBeenCalledWith(CFG, "tok-servicio", 30, [3, 8]);
+    expect(r).toMatchObject({ bandejas: 1, equipos: 1, fallidas: 0 });
+  });
+
   it("los logs llevan códigos, no ids ni tokens", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     m.token.mockResolvedValueOnce({ ok: false, error: "no_autorizado" });

@@ -4,7 +4,7 @@ title: "Bandeja como acceso adicional por persona, con las bandejas de Chatwoot 
 status: in-progress
 author: "Claude (Worker) + Sam"
 created: 2026-11-18
-updated: 2026-11-19
+updated: 2026-12-26
 supersedes: null
 superseded_by: null
 related: ["0585", "0622", "0655", "0671"]
@@ -194,3 +194,45 @@ elección y la pantalla de Usuarios para elegirlas, y se reescribe esta lista.
 - El desvío por rol que da `bandeja` a un rol sin bandejas en la matriz (§3, última fila).
 - Crear el usuario de Chatwoot automáticamente al conceder el acceso.
 - Cambiar el rol de la persona del caso: lo decide Sam en Usuarios.
+
+## 8. Enmienda DTD-AGT-036 — agente individual de Jose y bandejas extra por persona (2026-12-26)
+
+> **Estado:** código y documentos en rama local aislada, sin publicar ni activar en producción.
+> La variable nace vacía: mientras no se cargue, la matriz aprobada sigue igual. Ningún migración ni cambio de tablas.
+
+### 8.1 Auditoría del existente (evidencia leída en `main` `8c7390ce0`)
+
+- **Agentes individuales (SDD-0585, pasos 2.5 y 2.7).** `chatwoot_agent_links` (0503) ata un usuario de Studio a un agente de Chatwoot; el alta (`altaAgente`, `app/studio/(app)/bandeja/actions.ts`) crea el usuario en Chatwoot con correo y nombre de Studio, clave aleatoria si no es admin de Studio, rol de cuenta según `rolChatwootDe` (`lib/studio/chatwoot/matriz.ts`) y guarda el vínculo. La baja y la salud corren en `lib/studio/chatwoot/agentes-ciclo.ts` y el cron diario `app/api/cron/chatwoot-agentes/route.ts`; `aplicarMatriz` (`agentes-matriz.ts`) fija rol, bandejas y equipos con el token del usuario de servicio (`CHATWOOT_SERVICE_USER_ID`) y nunca toca al de servicio ni degrada al último admin humano.
+- **Matriz vigente (SDD-0585 §2.7 y SDD-0675).** `admin → administrator` con Clientes y Leads; `commercial → agent` solo con Leads; `support → agent` solo con Clientes; un rol sin Bandeja con acceso adicional a `bandeja` (`studio_user_module_grants`, 0565) recibe `agent` con Leads y Clientes. En producción `CHATWOOT_INBOX_LEADS_ID` sigue vacía hasta el corte de Kommo (`docs/runbooks/chatwoot-bandeja.md`), así que un `commercial` hoy se queda sin bandeja; el handoff de esta SDD ya anotó que «un comercial que necesita también Clientes no se resuelve con siempre las dos: hace falta la elección por persona».
+- **Enrutamiento (SDD-0586).** El webhook firmado de cuenta (`app/api/chatwoot/webhook/route.ts`, `lib/studio/chatwoot/webhook-procesar.ts`) registra el evento; `entrarLead`, `responderAlPortal`, `estadoAlPortal`, `marcarContactoErp` y `unirContactoAFicha` leen ids mínimos. La ida del portal (`lib/studio/chatwoot/portal.ts`) usa `CHATWOOT_ROUTER_TOKEN` con `source_id = dtd:<id>`; la vuelta (`portal-manejadores.ts`) toma la respuesta pública del agente y la escribe en `conversation_messages` por `chatwoot_portal_respuesta` (0520/0576) con `external_msg_id = chatwoot:<id>`, `sent_at` de Chatwoot y `author_user_id`/`author_name` salidos de `chatwoot_agent_links` (tenant + agente) y `user_profiles`; sin vínculo queda autor nulo («DTD Cargo» en el portal). Las notas privadas (`private: true`), el eco `dtd:` y los mensajes de otras bandejas quedan fuera en `esRespuestaDelEquipo`.
+- **Contrato maestro (SDD-0587).** El chat vive en Chatwoot; Studio guarda ids/estado, no texto; el asesor de la tarjeta, el asignado del chat y el autor de cada mensaje son cosas distintas (§5.4). La Ficha DTD (`pedirFichaDtd`) y la reconciliación usan el token del propio agente.
+- **RBAC y bandeja (Studio).** `lib/studio/rbac.ts` da `bandeja` a `commercial` y `support` (y `clients`, `kommo`, etc. según rol); `crm-acceso.ts` la muestra como pestaña de CRM; `app/studio/(app)/bandeja/layout.tsx` y `page.tsx` exigen módulo y flag `chatwoot_inbox`; el SSO se pide solo para el agente vinculado al usuario de sesión (`getVinculoPropio`). La matriz solo administra las bandejas/equipos configurados (`CHATWOOT_INBOX_CLIENTES_ID`, `CHATWOOT_INBOX_LEADS_ID`, `CHATWOOT_TEAM_CLIENTES_ID`, `CHATWOOT_TEAM_LEADS_ID`); otras bandejas de la cuenta (Archivo Kommo, portal, correo, redes) no se tocan y la pertenencia a ellas es decisión manual.
+- **Lo que falta para Jose.** El sistema ya soporta su usuario individual y el mapeo de autor; lo único que no soporta es que un `commercial` reciba la bandeja Clientes sin cambiarle el rol ni abrir Clientes a todos los comerciales. Se agrega una lista explícita por uuid de Studio, apagada por defecto.
+
+### 8.2 Decisiones de la enmienda
+
+| ID | Decisión |
+|---|---|
+| E-D1 | **`CHATWOOT_BANDEJAS_POR_USUARIO`**: JSON de uuid de usuario de Studio a lista de `clientes` y/o `leads`. Solo **suma** bandejas y equipos configurados a los del rol; el rol de Chatwoot sigue siendo `agent` para todo el que no es admin (`rolChatwootDe`), nunca toca al usuario de servicio y nunca quita destinos. Vacío o ausente = comportamiento actual. Cualquier error de forma (JSON roto, uuid inválido, clave desconocida, lista vacía, más de 200 entradas o uuid duplicado) invalida **todo** el mapa y se registra un aviso con código, sin ids: falla cerrado. Lo lee solo el servidor en `agentes-ciclo.ts` → `AgenteMatriz.bandejasExtra` → `destinosDe(..., bandejasExtra)`. |
+| E-D2 | **Contrato de identidad del autor.** Cada respuesta de un agente en el hilo del portal queda con: `external_msg_id = chatwoot:<id del mensaje>`, `author_user_id` del vínculo del tenant (y `author_name` de su perfil), `sent_at` de Chatwoot (sin futuro), conversación vía `chatwoot_portal_hilos`. Sin vínculo no se inventa persona: autor nulo y el portal muestra «DTD Cargo». Un envío con credencial de servicio (bot/notas/ida del portal) se firma como el usuario de servicio de Chatwoot, no como Jose ni como el vendedor principal. Equipo, bandeja, asignado y participantes no son el autor: el autor sale del remitente real del mensaje. |
+| E-D3 | **Simultáneos, reintentos y notas internas.** Dos personas pueden contestar en el mismo hilo: cada mensaje conserva su autor y su id; un reintento con el mismo id da `duplicado` y no escribe ni avisa dos veces. Una nota interna (`private: true`) nunca pasa a `esRespuestaDelEquipo` ni al portal. La ida conserva `source_id = dtd:<id>` y la búsqueda antes de reenviar; el cliente conserva su hilo, canal `portal` y marca DTD. Si un canal widget muestra avatar/nombre, se configura nombre comercial (DTD Cargo) y no se finge una persona. |
+| E-D4 | **Configuración exacta de Jose (para aplicar en producción solo con OK nominal).** Su usuario de Studio sigue con el rol que decida Dirección/Sam (no admin); se crea o vincula su agente individual en Usuarios › Bandeja › Agentes vinculados (mismo correo, rol `agent`, clave aleatoria; nunca se comparte el login del vendedor principal ni `CHATWOOT_ROUTER_TOKEN`). Si su rol es `commercial`, se agrega su uuid a `CHATWOOT_BANDEJAS_POR_USUARIO` con `["clientes"]` para que reciba Clientes y el equipo clientes; si es `support`, ya recibe Clientes sin la variable. No se le agrega a otras bandejas/equipos ni recibe permisos de finanzas/admin. |
+
+### 8.3 Allowlist exacta (enmienda)
+
+- `docs/specs/0675-bandeja-por-persona/spec.md`; `docs/specs/README.md` (índice generado).
+- `lib/studio/chatwoot/matriz.ts`, `lib/studio/chatwoot/agentes-matriz.ts`, `lib/studio/chatwoot/agentes-ciclo.ts`.
+- `lib/studio/chatwoot/__tests__/matriz.test.ts`, `lib/studio/chatwoot/__tests__/agentes-matriz.test.ts`,
+  `lib/studio/chatwoot/__tests__/agentes-ciclo.test.ts`, `lib/studio/chatwoot/__tests__/identidad-dos-agentes.test.ts` (nueva).
+- `.env.example`, `infra/dtd-cargo/.env.example`.
+- `docs/runbooks/chatwoot-agentes.md`.
+- `docs/actualizaciones/2026-12-26.json`, `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`.
+- `.agents/handoffs/task_8298951eda20.md`.
+
+### 8.4 Aceptación
+
+1. Sin la variable, `destinosDe` y la matriz quedan exactamente como antes (pruebas existentes intactas).
+2. Con `{"<uuid>":["clientes"]}`, un `commercial` suma Clientes y el equipo clientes; su rol de Chatwoot sigue `agent`; el resto no cambia; `admin` sigue con todo y `support` conserva lo suyo.
+3. Un JSON inválido, un uuid de otro tenant o un id de Chatwoot ajeno no dan bandejas extra; el aviso no lleva ids.
+4. Dos usuarios de simulación (Jose y vendedor principal) en el mismo hilo demo: autor correcto de cada uno, fecha/conversación/message id, reintento sin doble mensaje ni doble push, nota interna fuera del portal, credencial de servicio sin firmar como persona, y candados de tenant/bandeja del portal.
+5. Validación focal, typecheck, ESLint focal, `docs:check`, `sdd:check`, `governance:check` y `git diff --check`; lo demás se registra NO EJECUTADO en el handoff.

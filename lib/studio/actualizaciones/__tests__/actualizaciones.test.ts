@@ -417,6 +417,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
       versiones: [
+        "2026.12.26.5",
         "2026.12.26.4",
         "2026.12.26.3",
         "2026.12.26.2",
@@ -1018,12 +1019,13 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-26");
     expect(hoy).toBeDefined();
-    // Integración SDD-0760 + SDD-0761 + SDD-0762: las cuatro versiones conviven.
+    // Integración SDD-0760 + SDD-0761 + SDD-0762 y DTD-AGT-036: las cinco versiones conviven.
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.26.1",
       "2026.12.26.2",
       "2026.12.26.3",
       "2026.12.26.4",
+      "2026.12.26.5",
     ]);
 
     const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
