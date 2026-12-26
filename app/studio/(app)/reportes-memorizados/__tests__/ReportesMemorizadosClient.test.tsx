@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import {
   crearCarpeta,
@@ -13,12 +13,18 @@ import {
   type CambiosMemoria,
 } from "@/lib/studio/reportes-memorizados/almacen";
 import type {
+  EntradaAcceso,
   EstadoMemoriasServidor,
   ResultadoCarpetaServidor,
   ResultadoEstadoServidor,
   ResultadoMemoriaServidor,
 } from "@/lib/studio/reportes-memorizados/almacen-servidor";
-import type { ActorMemoria, EntradaMemoria, EstadoMemorias } from "@/lib/studio/reportes-memorizados/tipos";
+import type {
+  AccesoMemoria,
+  ActorMemoria,
+  EntradaMemoria,
+  EstadoMemorias,
+} from "@/lib/studio/reportes-memorizados/tipos";
 import { ReportesMemorizadosClient, type AccionesMemoriasCliente } from "../_components/ReportesMemorizadosClient";
 
 const REPORTES: readonly ReporteDef[] = [
@@ -113,6 +119,65 @@ function crearAccionesFicticias(
       const r = eliminarCarpeta(estado, id, actor, { ahora: "2026-12-26T09:45:00.000Z" });
       if (!r.ok) return r;
       guardar(r.estado);
+      return { ok: true, estado };
+    },
+    async compartir(id: string, entradas: readonly EntradaAcceso[]): Promise<ResultadoEstadoServidor> {
+      if (!entradas || entradas.length === 0) {
+        return { ok: false, error: "Indica al menos un destinatario para compartir." };
+      }
+      const fecha = "2026-12-26T15:00:00.000Z";
+      const siguientes = [...estado.accesos];
+      for (const entrada of entradas) {
+        const existente = siguientes.findIndex(
+          (a) =>
+            a.memoriaId === id &&
+            a.revocadoEn === null &&
+            a.sujetoTipo === entrada.sujetoTipo &&
+            a.sujetoId === entrada.sujetoId,
+        );
+        if (existente >= 0) {
+          siguientes[existente] = { ...siguientes[existente], permiso: entrada.permiso };
+        } else {
+          const nuevo: AccesoMemoria = {
+            id: `acc-${++n}`,
+            tenantId: actor.tenantId,
+            memoriaId: id,
+            sujetoTipo: entrada.sujetoTipo,
+            sujetoId: entrada.sujetoId,
+            permiso: entrada.permiso,
+            otorgadoPor: actor.autor ?? actor.usuarioId,
+            otorgadoEn: fecha,
+            revocadoEn: null,
+            revocadoPor: null,
+            motivoRevocacion: null,
+          };
+          siguientes.push(nuevo);
+        }
+      }
+      estado = {
+        ...estado,
+        accesos: siguientes,
+        memorias: estado.memorias.map((m) =>
+          m.id === id ? { ...m, soloDestinatarios: true, actualizadoEn: fecha } : m,
+        ),
+      };
+      return { ok: true, estado };
+    },
+    async revocarAcceso(accesoId: string): Promise<ResultadoEstadoServidor> {
+      const acceso = estado.accesos.find((a) => a.id === accesoId);
+      if (!acceso) return { ok: false, error: "La compartición no existe." };
+      const fecha = "2026-12-26T16:00:00.000Z";
+      estado = {
+        ...estado,
+        accesos: estado.accesos.map((a) =>
+          a.id === accesoId
+            ? { ...a, revocadoEn: fecha, revocadoPor: actor.autor ?? actor.usuarioId }
+            : a,
+        ),
+        memorias: estado.memorias.map((m) =>
+          m.id === acceso.memoriaId ? { ...m, actualizadoEn: fecha } : m,
+        ),
+      };
       return { ok: true, estado };
     },
   };
@@ -247,6 +312,8 @@ describe("Centro de Reportes Memorizados · UI conectada al servidor", () => {
     // La compartida de otra persona no ofrece editar/duplicar/eliminar.
     expect(within(itemCompartida).queryByRole("button", { name: "Editar" })).toBeNull();
     expect(within(itemCompartida).queryByRole("button", { name: "Eliminar" })).toBeNull();
+    expect(within(itemCompartida).queryByRole("form", { name: /Compartir/ })).toBeNull();
+    expect(within(itemCompartida).queryByRole("button", { name: /Revocar acceso/ })).toBeNull();
     expect(within(itemCompartida).getByRole("link", { name: "Abrir" })).toBeInTheDocument();
 
     // Pestaña Compartidas muestra solo la compartida.
@@ -303,6 +370,71 @@ describe("Centro de Reportes Memorizados · UI conectada al servidor", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Renombrado" })).toBeNull());
     expect(screen.getByRole("heading", { name: "Renombrado (copia)" })).toBeInTheDocument();
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it("el propietario comparte una vista con rol/permiso y revoca el acceso mediante las acciones del servidor", async () => {
+    const creada = crearMemoria(
+      { memorias: [], carpetas: [] },
+      {
+        nombre: "Compartida para gestionar",
+        reporteId: "estado-resultados",
+        rutaBase: "/studio/reportes/estado-resultados",
+        periodo: { tipo: "relativo", preset: "mes-anterior" },
+        visibilidad: "compartida",
+      },
+      {
+        usuarioId: "u-1",
+        tenantId: "t-1",
+        autor: "Ana Pruebas",
+        puedeVerReportes: true,
+        puedeEditar: true,
+      },
+      { id: "mem-s", ahora: "2026-12-26T10:00:00.000Z" },
+    );
+    if (!creada.ok) throw new Error("fixture");
+    const inicial: EstadoMemoriasServidor = {
+      memorias: creada.estado.memorias,
+      carpetas: [],
+      accesos: [],
+    };
+    const base = crearAccionesFicticias(ACTOR_BASE, inicial);
+    const compartir = vi.fn(base.acciones.compartir);
+    const revocarAcceso = vi.fn(base.acciones.revocarAcceso!);
+    const acciones: AccionesMemoriasCliente = { ...base.acciones, compartir, revocarAcceso };
+
+    render(
+      <ReportesMemorizadosClient
+        actor={ACTOR_BASE}
+        reportes={REPORTES}
+        catalogoConectado
+        estadoInicial={inicial}
+        acciones={acciones}
+        hoy="2026-12-26"
+      />,
+    );
+    const item = (await screen.findByRole("heading", { name: "Compartida para gestionar" })).closest("li")!;
+    expect(within(item).getByText("Sin accesos activos. Al compartir con destinatarios, solo el propietario y los accesos activos podrán verla.")).toBeInTheDocument();
+
+    fireEvent.change(within(item).getByLabelText("Tipo de destinatario"), { target: { value: "rol" } });
+    fireEvent.change(within(item).getByLabelText("Destinatario"), { target: { value: "accounting" } });
+    fireEvent.change(within(item).getByLabelText("Permiso"), { target: { value: "ver" } });
+    fireEvent.click(within(item).getByRole("button", { name: "Agregar acceso" }));
+
+    await waitFor(() => {
+      expect(compartir).toHaveBeenCalledWith("mem-s", [
+        { sujetoTipo: "rol", sujetoId: "accounting", permiso: "ver" },
+      ]);
+    });
+    expect(await screen.findByText(/rol accounting · ver/)).toBeInTheDocument();
+    expect(screen.getByText("Acceso compartido.")).toBeInTheDocument();
+
+    const acceso = base.actual().accesos[0];
+    expect(acceso).toMatchObject({ memoriaId: "mem-s", sujetoTipo: "rol", sujetoId: "accounting", permiso: "ver" });
+    fireEvent.click(screen.getByRole("button", { name: "Revocar acceso a accounting" }));
+    await waitFor(() => expect(revocarAcceso).toHaveBeenCalledWith(acceso.id));
+    expect(await screen.findByText("Acceso revocado.")).toBeInTheDocument();
+    expect(screen.queryByText(/rol accounting · ver/)).toBeNull();
+    expect(base.actual().accesos[0].revocadoEn).not.toBeNull();
   });
 
   it("sin lectura de dinero no muestra contenido ni aviso de solo-vista de memorizados", async () => {

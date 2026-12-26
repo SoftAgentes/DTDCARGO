@@ -41,6 +41,10 @@ function clienteFicticio(
         llamada.filtros.push([columna, valor]);
         return builder;
       },
+      is(columna: string, valor: unknown) {
+        llamada.filtros.push([columna, valor]);
+        return builder;
+      },
       then(resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) {
         llamadas.push({
           ...llamada,
@@ -94,7 +98,10 @@ describe("adaptador Supabase del puerto de memorizados (SDD-0762)", () => {
     expect(llamadas[0]).toMatchObject({
       tabla: "reportes_memorizados",
       operacion: "select",
-      filtros: [["tenant_id", "t-1"]],
+      filtros: [
+        ["tenant_id", "t-1"],
+        ["eliminada_en", null],
+      ],
     });
   });
 

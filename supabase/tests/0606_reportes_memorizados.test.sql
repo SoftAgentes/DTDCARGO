@@ -181,6 +181,8 @@ declare
   user5 constant uuid := '20000000-0000-0000-0000-000000000005';
   v_carpeta text;
   v_nombre text;
+  v_visibilidad text;
+  v_solo boolean;
   v_cuenta bigint;
 begin
   -- Estructura, RLS y funciones.
@@ -272,6 +274,27 @@ begin
     from public.reportes_memorizados where id = 'mem-1';
   perform pg_temp.assert_true(v_nombre = 'Editada por beneficiario', 'el nombre quedó actualizado');
   perform pg_temp.assert_true(v_carpeta = 'car-1', 'la carpeta del dueño se conserva');
+
+  -- Endurecimiento: un beneficiario con editar NO puede cambiar por UPDATE directo
+  -- carpeta, visibilidad ni solo_destinatarios (solo el propietario).
+  perform pg_temp.assert_true(
+    pg_temp.falla('authenticated', luis,
+      $q$update public.reportes_memorizados set carpeta_id = null where id = 'mem-1'$q$) = '42501',
+    'un beneficiario con editar no cambia la carpeta por UPDATE directo');
+  perform pg_temp.assert_true(
+    pg_temp.falla('authenticated', luis,
+      $q$update public.reportes_memorizados set visibilidad = 'personal' where id = 'mem-1'$q$) = '42501',
+    'un beneficiario con editar no cambia la visibilidad por UPDATE directo');
+  perform pg_temp.assert_true(
+    pg_temp.falla('authenticated', luis,
+      $q$update public.reportes_memorizados set solo_destinatarios = false where id = 'mem-1'$q$) = '42501',
+    'un beneficiario con editar no cambia solo_destinatarios por UPDATE directo');
+  select visibilidad, solo_destinatarios, carpeta_id
+    into v_visibilidad, v_solo, v_carpeta
+    from public.reportes_memorizados where id = 'mem-1';
+  perform pg_temp.assert_true(v_visibilidad = 'compartida', 'la visibilidad quedó intacta');
+  perform pg_temp.assert_true(v_solo is true, 'solo_destinatarios quedó intacto');
+  perform pg_temp.assert_true(v_carpeta = 'car-1', 'la carpeta quedó intacta tras intentos directos');
 
   -- El beneficiario registra historial mientras tiene editar, pero no gestiona accesos ni cambia dueño/tenant.
   perform pg_temp.assert_true(
@@ -413,6 +436,31 @@ begin
                  '/studio/reportes/estado-resultados',
                  '{"tipo":"relativo","preset":"mes-anterior"}'::jsonb, 'Otra')$q$) = '42501',
     'nadie escribe en un tenant ajeno');
+
+  -- Baja lógica: la vista eliminada no aparece en lecturas (RLS y consultas),
+  -- aunque la fila tombstone se conserve en la tabla para rastro.
+  perform pg_temp.assert_true(
+    pg_temp.como('authenticated', ana,
+      $q$insert into public.reportes_memorizados
+           (id, tenant_id, propietario_id, nombre, reporte_id, ruta_base, periodo, autor)
+         values ('mem-baja', '10000000-0000-0000-0000-000000000001',
+                 '20000000-0000-0000-0000-000000000001', 'Para baja', 'estado-resultados',
+                 '/studio/reportes/estado-resultados',
+                 '{"tipo":"relativo","preset":"mes-anterior"}'::jsonb, 'Ana')$q$) = 1,
+    'la dueña crea una vista para dar de baja');
+  perform pg_temp.assert_true(
+    pg_temp.como('authenticated', ana,
+      $q$update public.reportes_memorizados
+         set eliminada_en = now(), eliminada_por = 'Ana'
+         where id = 'mem-baja'$q$) = 1,
+    'la dueña da de baja lógica la vista');
+  v_cuenta := pg_temp.cuenta(ana, $q$select count(*) from public.reportes_memorizados where id = 'mem-baja'$q$);
+  perform pg_temp.assert_true(v_cuenta = 0, 'la vista con eliminada_en no aparece para la dueña');
+  v_cuenta := pg_temp.cuenta(luis, $q$select count(*) from public.reportes_memorizados where id = 'mem-baja'$q$);
+  perform pg_temp.assert_true(v_cuenta = 0, 'la vista con eliminada_en no aparece para el tenant');
+  perform pg_temp.assert_true(pg_temp.ve_memorias(ana) = 2, 'la baja lógica no suma a las vistas visibles');
+  select count(*) into v_cuenta from public.reportes_memorizados where id = 'mem-baja' and eliminada_en is not null;
+  perform pg_temp.assert_true(v_cuenta = 1, 'la fila tombstone se conserva para rastro');
 end;
 $contrato$;
 

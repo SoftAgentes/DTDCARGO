@@ -27,7 +27,8 @@ export function crearPuenteSupabase(supabase: SupabaseClient): PuenteMemoriasSer
       const { data, error } = await supabase
         .from("reportes_memorizados")
         .select("*")
-        .eq("tenant_id", tenantId);
+        .eq("tenant_id", tenantId)
+        .is("eliminada_en", null);
       if (error) falla("No se pudieron leer los reportes memorizados", error);
       return (data ?? []) as unknown as FilaMemoriaServidor[];
     },

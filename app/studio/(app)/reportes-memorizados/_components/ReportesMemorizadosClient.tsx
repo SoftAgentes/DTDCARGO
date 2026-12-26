@@ -41,13 +41,16 @@ import { puedeEditarMemoria } from "@/lib/studio/reportes-memorizados/permisos";
 import {
   ESTADO_MEMORIAS_VACIO,
   MONEDAS_REPORTE,
+  type AccesoMemoria,
   type ActorMemoria,
   type CarpetaMemorias,
   type EntradaMemoria,
   type MemoriaReporte,
   type MonedaReporte,
   type PeriodoMemoria,
+  type PermisoAcceso,
   type PresetPeriodo,
+  type SujetoTipoAcceso,
   type VisibilidadMemoria,
 } from "@/lib/studio/reportes-memorizados/tipos";
 
@@ -186,6 +189,196 @@ function periodoDesdeFormulario(f: FormularioMemoria): PeriodoMemoria {
   return f.periodoModo === "relativo"
     ? { tipo: "relativo", preset: f.preset }
     : { tipo: "fijo", desde: f.desde, hasta: f.hasta };
+}
+
+/**
+ * Controles de compartición de una vista memorizada (SDD-0762).
+ * Solo el propietario con `puedeEditar` y vista `compartida` otorga/revoca
+ * accesos por rol, equipo o usuario con permiso ver/editar. El beneficiario
+ * solo ve sus accesos activos en modo lectura.
+ */
+function CompartirMemoria({
+  memoria,
+  accesos,
+  actorId,
+  puedeEditar,
+  acciones,
+  onEstado,
+  onAviso,
+}: {
+  memoria: MemoriaReporte;
+  accesos: readonly AccesoMemoria[];
+  actorId: string;
+  puedeEditar: boolean;
+  acciones?: AccionesMemoriasCliente;
+  onEstado: (estado: EstadoMemoriasServidor) => void;
+  onAviso: (aviso: { tono: "exito" | "error"; texto: string }) => void;
+}) {
+  const [sujetoTipo, setSujetoTipo] = useState<SujetoTipoAcceso>("rol");
+  const [sujetoId, setSujetoId] = useState("");
+  const [permiso, setPermiso] = useState<PermisoAcceso>("ver");
+  const [enviando, setEnviando] = useState(false);
+  const esPropietario = memoria.propietarioId === actorId;
+  const activos = useMemo(
+    () => accesos.filter((a) => a.memoriaId === memoria.id && a.revocadoEn === null),
+    [accesos, memoria.id],
+  );
+
+  if (!esPropietario) {
+    if (activos.length === 0) return null;
+    return (
+      <div style={{ padding: "8px 10px", border: "1px solid var(--border)", borderRadius: "var(--r-md)" }}>
+        <p style={{ margin: 0, font: "600 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
+          Accesos activos: {activos.map((a) => `${a.sujetoTipo} ${a.sujetoId} · ${a.permiso}`).join("; ")}
+        </p>
+      </div>
+    );
+  }
+
+  if (!puedeEditar) return null;
+  if (memoria.visibilidad !== "compartida") {
+    return (
+      <p style={{ margin: 0, font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+        Cambia la visibilidad a Compartida para compartir esta vista con destinatarios.
+      </p>
+    );
+  }
+  if (!acciones?.compartir && !acciones?.revocarAcceso) return null;
+
+  const agregarAcceso = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!acciones?.compartir) {
+      onAviso({ tono: "error", texto: "La persistencia del servidor no está conectada." });
+      return;
+    }
+    const limpio = sujetoId.trim();
+    if (!limpio) {
+      onAviso({ tono: "error", texto: "Indica el destinatario del acceso." });
+      return;
+    }
+    setEnviando(true);
+    try {
+      const r = await acciones.compartir(memoria.id, [{ sujetoTipo, sujetoId: limpio, permiso }]);
+      if (!r.ok) {
+        onAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      onEstado(r.estado);
+      setSujetoId("");
+      onAviso({ tono: "exito", texto: "Acceso compartido." });
+    } catch {
+      onAviso({ tono: "error", texto: "No se pudo compartir el reporte memorizado." });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const revocar = async (accesoId: string) => {
+    if (!acciones?.revocarAcceso) {
+      onAviso({ tono: "error", texto: "La persistencia del servidor no está conectada." });
+      return;
+    }
+    setEnviando(true);
+    try {
+      const r = await acciones.revocarAcceso(accesoId);
+      if (!r.ok) {
+        onAviso({ tono: "error", texto: r.error });
+        return;
+      }
+      onEstado(r.estado);
+      onAviso({ tono: "exito", texto: "Acceso revocado." });
+    } catch {
+      onAviso({ tono: "error", texto: "No se pudo revocar la compartición." });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div
+      aria-label={`Compartir y accesos de ${memoria.nombre}`}
+      style={{
+        padding: "10px 12px",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--r-md)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <p style={{ margin: 0, font: "700 12px/1.3 var(--f-sans)", color: "var(--ink)" }}>Compartir y accesos</p>
+      {activos.length === 0 ? (
+        <p style={{ margin: 0, font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+          Sin accesos activos. Al compartir con destinatarios, solo el propietario y los accesos activos podrán verla.
+        </p>
+      ) : (
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {activos.map((a) => (
+            <li key={a.id} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ font: "500 12px/1.3 var(--f-sans)", color: "var(--ink-soft)", flex: 1 }}>
+                {a.sujetoTipo} {a.sujetoId} · {a.permiso}
+              </span>
+              {acciones?.revocarAcceso ? (
+                <button
+                  type="button"
+                  className="studio-btn studio-btn-danger studio-btn-xs"
+                  aria-label={`Revocar acceso a ${a.sujetoId}`}
+                  disabled={enviando}
+                  onClick={() => revocar(a.id)}
+                >
+                  Revocar
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {acciones?.compartir ? (
+        <form
+          onSubmit={agregarAcceso}
+          aria-label={`Compartir ${memoria.nombre}`}
+          style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" }}
+        >
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span className="studio-label">Tipo de destinatario</span>
+            <select
+              className="studio-input"
+              value={sujetoTipo}
+              onChange={(e) => setSujetoTipo(e.target.value as SujetoTipoAcceso)}
+            >
+              <option value="rol">Rol</option>
+              <option value="equipo">Equipo</option>
+              <option value="usuario">Usuario</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span className="studio-label">Destinatario</span>
+            <input
+              className="studio-input"
+              value={sujetoId}
+              onChange={(e) => setSujetoId(e.target.value)}
+              placeholder={sujetoTipo === "usuario" ? "id de usuario" : sujetoTipo === "rol" ? "accounting, admin…" : "clave de equipo"}
+              maxLength={120}
+            />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span className="studio-label">Permiso</span>
+            <select
+              className="studio-input"
+              value={permiso}
+              onChange={(e) => setPermiso(e.target.value as PermisoAcceso)}
+            >
+              <option value="ver">Ver</option>
+              <option value="editar">Editar</option>
+            </select>
+          </label>
+          <button type="submit" className="studio-btn studio-btn-primary studio-btn-sm" disabled={enviando}>
+            Agregar acceso
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
 }
 
 export function ReportesMemorizadosClient({
@@ -1001,6 +1194,15 @@ export function ReportesMemorizadosClient({
                         Carpeta del propietario: se conserva (solo el propietario puede cambiarla).
                       </p>
                     ) : null}
+                    <CompartirMemoria
+                      memoria={m}
+                      accesos={estado.accesos}
+                      actorId={actor.usuarioId}
+                      puedeEditar={actor.puedeEditar}
+                      acciones={acciones}
+                      onEstado={persistir}
+                      onAviso={setAviso}
+                    />
                     <details>
                       <summary style={{ cursor: "pointer", font: "600 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
                         Historial de cambios ({m.historial.length})

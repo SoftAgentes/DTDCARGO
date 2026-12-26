@@ -263,6 +263,20 @@ begin
     raise exception 'reportes_memorizados: tenant y propietario son inmutables' using errcode = '23514';
   end if;
 
+  -- SDD-0762: solo el propietario puede mover la carpeta, cambiar la
+  -- visibilidad o alternar solo_destinatarios. Un beneficiario con permiso
+  -- editar puede editar el contenido, no la propiedad ni la exposición.
+  if TG_OP = 'UPDATE' then
+    if new.carpeta_id is distinct from old.carpeta_id
+       or new.visibilidad is distinct from old.visibilidad
+       or new.solo_destinatarios is distinct from old.solo_destinatarios then
+      if old.propietario_id is distinct from (select auth.uid()) then
+        raise exception 'reportes_memorizados: solo el propietario puede cambiar carpeta, visibilidad o solo_destinatarios'
+          using errcode = '42501';
+      end if;
+    end if;
+  end if;
+
   if new.id is null or new.id <> btrim(new.id) or char_length(new.id) not between 1 and 80 then
     raise exception 'reportes_memorizados: id inválido' using errcode = '23514';
   end if;
@@ -524,6 +538,7 @@ as $$
     from public.reportes_memorizados m
     where m.id = p_memoria_id
       and m.tenant_id = p_tenant_id
+      and m.eliminada_en is null
       and p_tenant_id = (select public.get_user_tenant_id())
       and (select public.studio_can_read_money())
       and (
@@ -560,6 +575,7 @@ as $$
     from public.reportes_memorizados m
     where m.id = p_memoria_id
       and m.tenant_id = p_tenant_id
+      and m.eliminada_en is null
       and p_tenant_id = (select public.get_user_tenant_id())
       and (select public.studio_can_read_money())
       and (select public.current_studio_role()) in ('accounting', 'admin')
@@ -595,6 +611,7 @@ as $$
     from public.reportes_memorizados m
     where m.id = p_memoria_id
       and m.tenant_id = p_tenant_id
+      and m.eliminada_en is null
       and p_tenant_id = (select public.get_user_tenant_id())
       and (select public.studio_can_read_money())
       and (select public.current_studio_role()) in ('accounting', 'admin')
