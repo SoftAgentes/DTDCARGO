@@ -1,0 +1,152 @@
+/**
+ * SDD-0760 · /studio/reportes: el Centro de Reportes solo se muestra con
+ * permiso vigente (sin sesión/rol de dinero no se filtra nada), y las rutas
+ * heredadas de la central (?cat=..., ?period=...) siguen funcionando igual.
+ */
+import type { ReactNode } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  denial: null as string | null,
+  required: [] as string[],
+  redirected: [] as string[],
+  access: {
+    role: "accounting" as string | null,
+    tenantId: "t-ficticio",
+    userId: "u-ficticio",
+    warehouseScope: "all",
+    overrides: {},
+    grants: {},
+  },
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    mocks.redirected.push(url);
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/studio/reportes",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/lib/db/server", () => ({ createClient: async () => ({}) }));
+vi.mock("@/lib/studio/rbac", () => ({
+  canAccessModule: (role: string | null, mod: string) => mod === "reports" && Boolean(role),
+}));
+vi.mock("@/lib/studio/rbac-guard", () => ({
+  requireModuleView: async (modulo: string) => {
+    mocks.required.push(modulo);
+  },
+  getStudioAccess: async () => mocks.access,
+}));
+vi.mock("@/lib/studio/reports/contables/access", () => ({
+  denegacionLecturaReportesContables: async () => mocks.denial,
+}));
+vi.mock("@/lib/studio/reports/queries", () => ({
+  operationalOverview: async () => ({
+    shipments: 0,
+    cbm: 0,
+    revenueUsd: 0,
+    active: 0,
+    unassigned: { count: 0, cbm: 0 },
+    orphanRevenueUsd: 0,
+    monthly: [],
+    portSplit: [],
+    transitByPort: [],
+    facturasSinTasa: 0,
+  }),
+  reportByRoute: async () => [],
+  reportByService: async () => [],
+  reportByCarrier: async () => [],
+  commercialByClient: async () => ({}),
+  commercialByAgent: async () => ({}),
+  commercialPipeline: async () => ({}),
+  commercialRepurchase: async () => ({}),
+  builderRows: async () => [],
+  combinedReport: async () => ({}),
+}));
+vi.mock("../_components/ReportesClient", () => ({
+  ReportesClient: ({ category, rep }: { category: string; rep?: string }) => (
+    <div>
+      Central heredada {category} {rep ?? ""}
+    </div>
+  ),
+}));
+
+const { default: ReportesPage } = await import("../page");
+
+type Page = (props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) => Promise<ReactNode>;
+
+async function pintar(raw: Record<string, string> = {}) {
+  render(await (ReportesPage as Page)({ searchParams: Promise.resolve(raw) }));
+}
+
+beforeEach(() => {
+  mocks.denial = null;
+  mocks.required = [];
+  mocks.redirected = [];
+  mocks.access = {
+    role: "accounting",
+    tenantId: "t-ficticio",
+    userId: "u-ficticio",
+    warehouseScope: "all",
+    overrides: {},
+    grants: {},
+  };
+});
+afterEach(() => cleanup());
+
+describe("SDD-0760 · portada /studio/reportes", () => {
+  it("sin permiso de lectura de dinero muestra el aviso y no pinta el catálogo", async () => {
+    mocks.denial =
+      "Los reportes contables requieren un perfil de Contabilidad o Administración.";
+    await pintar();
+    expect(mocks.required).toEqual(["reports"]);
+    expect(screen.getByText("Sin permiso para ver los reportes contables")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Centro de reportes" })).not.toBeInTheDocument();
+  });
+
+  it("con acceso vigente pinta el Centro con las 35 entradas", async () => {
+    await pintar();
+    expect(mocks.required).toEqual(["reports"]);
+    expect(screen.getByRole("heading", { name: "Centro de reportes" })).toBeInTheDocument();
+    expect(await screen.findByText(/24 reportes formales \+ 11 análisis existentes/)).toBeInTheDocument();
+  });
+
+  it("aunque el módulo esté concedido, sin rol contable no muestra ningún reporte", async () => {
+    // Defensa en profundidad del catálogo: si la puerta superior cambiara, el
+    // filtro por permiso del catálogo sigue cerrado sin lectura de dinero.
+    mocks.denial = null;
+    mocks.access = {
+      role: "viewer",
+      tenantId: "t-ficticio",
+      userId: "u-viewer",
+      warehouseScope: "all",
+      overrides: {},
+      grants: {},
+    };
+    await pintar();
+    expect(await screen.findByText(/0 resultados/)).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-reporte-id]")).toHaveLength(0);
+  });
+
+  it("conserva la central heredada cuando viene ?cat=op&rep=routes", async () => {
+    await pintar({ cat: "op", rep: "routes" });
+    expect(screen.getByText(/Central heredada op routes/)).toBeInTheDocument();
+  });
+
+  it("conserva la central heredada cuando viene ?period= sin cat", async () => {
+    await pintar({ period: "1A" });
+    expect(screen.getByText(/Central heredada op/)).toBeInTheDocument();
+  });
+
+  it("cat=con sigue redirigiendo al Módulo Reportes", async () => {
+    await expect(
+      (ReportesPage as Page)({ searchParams: Promise.resolve({ cat: "con", rep: "iva" }) }),
+    ).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(mocks.redirected[0]).toMatch(/^\/studio\/reportes\/posicion-iva\?/);
+  });
+});

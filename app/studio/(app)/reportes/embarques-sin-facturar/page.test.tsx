@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({ createClient: vi.fn() }));
 vi.mock("@/lib/db/server", () => ({ createClient: mocks.createClient }));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => { throw new Error(`REDIRECT ${href}`); },
+  usePathname: () => "/studio/reportes/embarques-sin-facturar",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 
 type Row = Record<string, unknown>;
