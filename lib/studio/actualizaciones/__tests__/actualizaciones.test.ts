@@ -417,6 +417,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
       versiones: [
+        "2026.12.26.6",
         "2026.12.26.5",
         "2026.12.26.4",
         "2026.12.26.3",
@@ -1019,13 +1020,14 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-26");
     expect(hoy).toBeDefined();
-    // Integración SDD-0760 + SDD-0761 + SDD-0762 y DTD-AGT-036: las cinco versiones conviven.
+    // Integración SDD-0760 + SDD-0761 + SDD-0762, DTD-AGT-036 y DTD-AGT-038: las seis versiones conviven.
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.26.1",
       "2026.12.26.2",
       "2026.12.26.3",
       "2026.12.26.4",
       "2026.12.26.5",
+      "2026.12.26.6",
     ]);
 
     const v1 = hoy!.versiones.find((v) => v.version === "2026.12.26.1");
@@ -1070,5 +1072,16 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(v5).toBeDefined();
     expect(v5!.cambios).toHaveLength(1);
     expect(v5!.cambios[0].pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/961");
+
+    // Navegación de Finanzas sin rótulo Tesorería y Rendiciones en Centro de reportes (.6, DTD-AGT-038, PR #962).
+    const v6 = hoy!.versiones.find((v) => v.version === "2026.12.26.6");
+    expect(v6).toBeDefined();
+    expect(v6!.cambios.map((c) => c.titulo)).toEqual([
+      "Menú de Finanzas sin el rótulo Tesorería",
+      "Rendiciones ahora se abre desde Centro de reportes",
+    ]);
+    expect(
+      v6!.cambios.every((c) => c.pr === "https://github.com/SoftAgentes/DTDCARGO/pull/962"),
+    ).toBe(true);
   });
 });

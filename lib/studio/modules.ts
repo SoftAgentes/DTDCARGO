@@ -31,6 +31,12 @@ export interface ModuleDef {
   label: string;
   /** Key del catálogo i18n. Cuando exista, el render usa `t(labelKey)`. */
   labelKey?: I18nKey;
+  /**
+   * Rótulo propio del menú cuando difiere del nombre del módulo en RBAC,
+   * accesos y búsqueda (DTD-AGT-038: `treasury` se muestra como «Cuentas por
+   * pagar» sin renombrar el módulo ni su clave de permisos).
+   */
+  menuLabel?: string;
   icon: IconName;
   slug: string; // ruta bajo /studio
   badge?: string; // Pendiente de cablear contra data real — ver SDD-0014/dashboard-queries
@@ -50,6 +56,12 @@ export interface ModuleDef {
    * (`/studio/legal/expediente|evidencia`) conservan `requireModuleView("legal")`.
    */
   hidden?: boolean;
+  /**
+   * Oculta SOLO la entrada del menú lateral (DTD-AGT-038: Rendiciones se abre
+   * desde Centro de reportes). A diferencia de `hidden`, el módulo sigue
+   * visible en la búsqueda universal, el Mapa de accesos y GRANTABLE_MODULES.
+   */
+  menuHidden?: boolean;
   /**
    * Vive como pestaña de otro módulo (su `id`) y no como ítem propio del menú
    * (SDD-0655: la Bandeja dentro de CRM). A diferencia de `hidden`, sigue en el
@@ -211,14 +223,23 @@ export const MODULES: ModuleDef[] = [
   { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion", parent: "facturacionCobro" },
   { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas", parent: "facturacionCobro" },
   { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos", parent: "gastosCaja" },
-  { id: "treasury", group: "FINANZAS", label: "Tesorería", icon: "calc", slug: "/studio/tesoreria", parent: "gastosCaja" },
-  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, parent: "gastosCaja" },
+  // DTD-AGT-038: se quita «Tesorería» como rótulo de menú, no como módulo. La
+  // ruta `/studio/tesoreria` (con sus pestañas Cuentas por pagar, Pagos,
+  // Pagos previos y Proveedores) y su guard `requireModuleView("treasury")`
+  // siguen intactos; el `id` también es la clave de RBAC y de los enlaces.
+  { id: "treasury", group: "FINANZAS", label: "Tesorería", menuLabel: "Cuentas por pagar", icon: "calc", slug: "/studio/tesoreria", parent: "gastosCaja" },
+  // DTD-AGT-038: Rendiciones (SDD-0069, informe quincenal a la Operadora) sale
+  // del menú y su acceso vive en Centro de reportes (`/studio/reportes`),
+  // solo admin/plataforma. `menuHidden` quita únicamente la entrada del menú:
+  // sigue en búsqueda universal, Mapa de accesos y GRANTABLE_MODULES, con la
+  // misma ruta, guard y candados RBAC.
+  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, menuHidden: true, parent: "gastosCaja" },
   { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true, parent: "gastosCaja" },
   { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad", parent: "contabilidadFiscal" },
   { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal", parent: "contabilidadFiscal" },
   { id: "direccion", group: "FINANZAS", label: "Dirección", icon: "chart", slug: "/studio/direccion", adminOnly: true, parent: "analisisFinanciero" },
   { id: "costing", group: "FINANZAS", label: "Costing & Margen", labelKey: "chrome.sidebar.costing", icon: "star", slug: "/studio/costing", parent: "analisisFinanciero" },
-  { id: "reports", group: "FINANZAS", label: "Reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes", parent: "analisisFinanciero" },
+  { id: "reports", group: "FINANZAS", label: "Reportes", menuLabel: "Centro de reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes", parent: "analisisFinanciero" },
   { id: "nomina", group: "FINANZAS", label: "Nómina · RRHH", icon: "users", slug: "/studio/nomina", parent: "finanzasPersonal" },
 
   // ─── MARKETING ───────────────────────────────────────────────

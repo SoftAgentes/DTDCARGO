@@ -94,6 +94,28 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/961"
         }
       ]
+    },
+    {
+      "version": "2026.12.26.6",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Menú de Finanzas sin el rótulo Tesorería",
+          "descripcion": "Cuentas por pagar reúne CxP, pagos, pagos previos y proveedores en la misma ruta, y Centro de reportes conserva Gastos, Bancos y conciliación y los reportes; ninguna función ni permiso se pierde.",
+          "tipo": "mejora",
+          "modulo": "Finanzas",
+          "enlace": "/studio/tesoreria",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/962"
+        },
+        {
+          "titulo": "Rendiciones ahora se abre desde Centro de reportes",
+          "descripcion": "El informe quincenal a la Operadora (SDD-0069) sale del menú y su acceso queda en Centro de reportes, solo para admin con permiso de plataforma, conservando su ruta, emisión y anulación.",
+          "tipo": "mejora",
+          "modulo": "Reportes",
+          "enlace": "/studio/rendiciones",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/962"
+        }
+      ]
     }
   ]
 }

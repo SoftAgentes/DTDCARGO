@@ -40,6 +40,7 @@ import { SinPermisoReportes } from "./_components/SinPermisoReportes";
 import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { canAccessModule } from "@/lib/studio/rbac";
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
+import { isPlatformAdmin } from "@/lib/studio/platform-admin";
 import { listarReportesVisibles } from "@/lib/studio/reportes/catalogo-reportes";
 
 export const dynamic = "force-dynamic";
@@ -106,7 +107,37 @@ export default async function ReportesPage({
 
   const supabase = await createClient();
   const denegacion = await denegacionLecturaReportesContables(supabase);
-  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
+  const esCentro = esRutaCentro(raw);
+
+  /**
+   * DTD-AGT-038 · Regla exacta de acceso a Centro de reportes:
+   * en la portada limpia (`esCentro`) la denegación por rol no contable no se
+   * aplica si y solo si la persona tiene acceso al módulo `renditions`
+   * (rol, override o grant por persona) y además es platform admin. En ese
+   * caso el catálogo se pinta con `leeDinero: false` (cero reportes de dinero)
+   * y solo se agrega la tarjeta admin-only de Rendiciones. Sin ese acceso la
+   * denegación se mantiene igual, y las URLs heredadas con parámetros siguen
+   * denegadas para roles no contables.
+   */
+  if (denegacion) {
+    if (!esCentro) return <SinPermisoReportes mensaje={denegacion} />;
+    const access = await getStudioAccess(supabase);
+    const puedeVerRendiciones =
+      canAccessModule(access.role, "renditions", access.overrides, access.grants) &&
+      (await isPlatformAdmin(supabase));
+    if (!puedeVerRendiciones) return <SinPermisoReportes mensaje={denegacion} />;
+    const reportes = listarReportesVisibles({
+      moduloReports: canAccessModule(access.role, "reports", access.overrides, access.grants),
+      leeDinero: false,
+    });
+    return (
+      <CentroReportes
+        reportes={reportes}
+        usuarioId={access.userId}
+        puedeVerRendiciones
+      />
+    );
+  }
 
   // SDD-0757: la categoría heredada «Contables & financieros» se unificó en el
   // Módulo Reportes. Redirigimos conservando el período como fechas y los
@@ -118,13 +149,25 @@ export default async function ReportesPage({
   // SDD-0760: /studio/reportes sin parámetros heredados es el Centro de
   // Reportes (catálogo único). Las URLs con ?cat=/?rep=/?period=/?src=
   // conservan intacto su comportamiento anterior (compatibilidad de rutas).
-  if (esRutaCentro(raw)) {
+  if (esCentro) {
     const access = await getStudioAccess(supabase);
     const reportes = listarReportesVisibles({
       moduloReports: canAccessModule(access.role, "reports", access.overrides, access.grants),
       leeDinero: access.role === "accounting" || access.role === "admin",
     });
-    return <CentroReportes reportes={reportes} usuarioId={access.userId} />;
+    // DTD-AGT-038: Rendiciones (SDD-0069) sale del menú y se abre desde aquí.
+    // Mismo gate que su página: módulo `renditions` (admin-only) + superadmin
+    // de plataforma; la ruta `/studio/rendiciones` y su guard no cambian.
+    const puedeVerRendiciones =
+      canAccessModule(access.role, "renditions", access.overrides, access.grants) &&
+      (await isPlatformAdmin(supabase));
+    return (
+      <CentroReportes
+        reportes={reportes}
+        usuarioId={access.userId}
+        puedeVerRendiciones={puedeVerRendiciones}
+      />
+    );
   }
 
   // Cargar SOLO lo que la categoría activa necesita (las otras categorías ni se

@@ -43,9 +43,12 @@ const CORE = [
 export function CentroReportes({
   reportes,
   usuarioId,
+  puedeVerRendiciones = false,
 }: {
   reportes: readonly ReporteDef[];
   usuarioId: string | null;
+  /** DTD-AGT-038: acceso admin-only a Rendiciones (SDD-0069), fuera del catálogo. */
+  puedeVerRendiciones?: boolean;
 }) {
   const [modo, setModo] = useState<Modo>("todos");
   const [area, setArea] = useState<AreaReporte | "Todas">("Todas");
@@ -278,6 +281,29 @@ export function CentroReportes({
                 </div>
               );
             })}
+
+          {modo !== "recientes" && puedeVerRendiciones && (
+            <div className={cls.card} data-acceso="rendiciones">
+              <div className={cls.category}>
+                <h2>Informes a la Operadora</h2>
+                <span>1 acceso</span>
+              </div>
+              <Link href="/studio/rendiciones" className={cls.reportLink}>
+                <span className={cls.reportIcon} aria-hidden="true">
+                  {Icon.doc(16)}
+                </span>
+                <span className={cls.reportText}>
+                  <span className={cls.reportTitle}>Rendiciones</span>
+                  <span className={cls.reportMeta}>
+                    Informe quincenal a la Operadora
+                  </span>
+                </span>
+                <span className={cls.rowArrow} aria-hidden="true">
+                  {Icon.arrowR(14)}
+                </span>
+              </Link>
+            </div>
+          )}
         </section>
       </div>
 

@@ -131,7 +131,7 @@ function hrefsAbierto(): string[] {
 }
 
 const ROLES_RESTRINGIDOS = STUDIO_USER_ROLES.filter((r) => r !== "admin");
-const ADMIN_ONLY = MODULES.filter((m) => m.adminOnly && !m.hidden);
+const ADMIN_ONLY = MODULES.filter((m) => m.adminOnly && !m.hidden && !m.menuHidden);
 
 describe("permisos: el flotante muestra lo mismo que el menú abierto", () => {
   it("hay al menos un rol que deja un grupo vacío (si no, las pruebas de abajo no miran nada)", () => {
@@ -194,7 +194,7 @@ describe("Operación y CRM", () => {
 describe("orden del menú de Finanzas", () => {
   const secciones = [
     ["Facturación y cobro", ["/studio/facturacion", "/studio/cobranzas"]],
-    ["Gastos y caja", ["/studio/gastos", "/studio/tesoreria", "/studio/rendiciones", "/studio/financiero-china"]],
+    ["Gastos y caja", ["/studio/gastos", "/studio/tesoreria", "/studio/financiero-china"]],
     ["Contabilidad y fiscal", ["/studio/contabilidad", "/studio/fiscal"]],
     ["Análisis", ["/studio/direccion", "/studio/costing", "/studio/reportes"]],
     ["Personal", ["/studio/nomina"]],
