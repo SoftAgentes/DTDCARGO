@@ -15,11 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
-import {
-  listarReportes,
-  listarReportesVisibles,
-  type ReporteDef,
-} from "@/lib/studio/reportes/catalogo-reportes";
+import type { ReporteDef } from "@/lib/studio/reportes/catalogo-reportes";
 import {
   guardarPreferenciasCentro,
   leerPreferenciasCentro,
@@ -32,7 +28,7 @@ import { MetodologiaDrawer } from "./MetodologiaDrawer";
 export function reporteDeUbicacion(
   pathname: string,
   searchParams: URLSearchParams,
-  reportes: readonly ReporteDef[] = listarReportes(),
+  reportes: readonly ReporteDef[],
 ): ReporteDef | null {
   const search = searchParams.toString();
   const full = search ? `${pathname}?${search}` : pathname;
@@ -68,10 +64,11 @@ export function reporteDeUbicacion(
 
 export function ChromeReportes({
   usuarioId,
-  reportes = listarReportesVisibles({ moduloReports: true, leeDinero: true }),
+  reportes,
 }: {
   usuarioId: string | null;
-  reportes?: readonly ReporteDef[];
+  /** Catálogo YA filtrado por el permiso vigente del usuario (nunca el completo). */
+  reportes: readonly ReporteDef[];
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -83,7 +80,7 @@ export function ChromeReportes({
       reporteDeUbicacion(
         pathname,
         new URLSearchParams(search),
-        reportes.length > 0 ? reportes : listarReportes(),
+        reportes,
       ),
     [pathname, search, reportes],
   );
@@ -95,10 +92,12 @@ export function ChromeReportes({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCargadoEn(Date.now());
     if (!usuarioId || !reporte) return;
-    const ids = listarReportes().map((r) => r.id);
+    // Sanitiza solo contra el catálogo permitido: ids ajenos al permiso se
+    // descartan también en favoritos y recientes.
+    const ids = reportes.map((r) => r.id);
     const prefs = leerPreferenciasCentro(usuarioId, ids);
     guardarPreferenciasCentro(usuarioId, registrarReciente(prefs, reporte.id));
-  }, [ubicacion, usuarioId, reporte]);
+  }, [ubicacion, usuarioId, reporte, reportes]);
 
   return (
     <>

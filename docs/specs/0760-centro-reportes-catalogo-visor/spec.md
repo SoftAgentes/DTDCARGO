@@ -173,10 +173,16 @@ Todos exigen `reports` + `reports.lectura-dinero`.
 - `app/studio/(app)/reportes/page.tsx` — `/studio/reportes` sin parámetros
   heredados pinta `<CentroReportes>`. Con `?cat=`, `?rep=`, `?period=`,
   `?src=`, `?desde=`, `?hasta=` o `?moneda=` conserva intacta la central
-  anterior. `?cat=con` sigue redirigiendo (SDD-0757).
+  anterior. `?cat=con` sigue redirigiendo (SDD-0757). `generateMetadata` solo
+  usa el título «Centro de reportes» en la portada limpia; la central heredada
+  conserva el título previo «Reportes & Analytics».
 - `app/studio/(app)/reportes/layout.tsx` — mantiene el gate `reports` y monta
   `ChromeReportes` (volver al centro, metodología, aviso de desactualizado y
-  registro de recientes) con el catálogo ya filtrado por permiso.
+  registro de recientes) con el catálogo ya filtrado por permiso. Si el
+  catálogo permitido viene vacío, `ChromeReportes` no resuelve reporte activo,
+  no pinta metodología ni chrome y no escribe recientes; nunca cae al catálogo
+  completo. La sanitización de favoritos/recientes usa solo los ids del
+  catálogo permitido recibido.
 - `app/studio/(app)/reportes/_components/CentroReportes.tsx` y
   `CentroReportes.module.css` — catálogo por áreas, buscador instantáneo,
   tabs Todos/Favoritos/Recientes, sidebar de áreas con conteo, quick access de
@@ -227,6 +233,17 @@ Todos exigen `reports` + `reports.lectura-dinero`.
   metodología de reportes que el usuario no puede ver.
 - Los favoritos/recientes se separan por `userId` de la sesión; en el mismo
   navegador dos usuarios no se mezclan.
+- **Observación de verificación para la integración con SDD-0761:** en el
+  contrato publicado `permisos` es una lista de permisos requeridos
+  (`reports` y `reports.lectura-dinero`). Existe el riesgo de interpretarlos
+  con semántica **OR de módulos** (conformarse con ver el módulo `reports`) en
+  lugar de exigir además la lectura de dinero. Debe revisarse expresamente en
+  la integración con SDD-0761 (buscador universal y memorizados) para no
+  mostrar importes ni entradas de reportes a quien no tenga lectura de dinero:
+  `puedeVerReporte` es AND fail-closed y las 35 entradas exigen
+  `reports.lectura-dinero`, que hoy equivale a rol Contabilidad o
+  Administración (`denegacionLecturaReportesContables` + RLS
+  `studio_can_read_money()`).
 
 ### 4.4 Compatibilidad de rutas
 
@@ -254,10 +271,13 @@ Todos exigen `reports` + `reports.lectura-dinero`.
   de ids/JSON corrupto, tope de recientes, alternancia de favoritos.
 - `.../reporte-desactualizado.test.tsx` — aviso tras el umbral, actualización
   con `router.refresh()` sin `push/replace` y conservando los filtros de la
-  URL; resolución de ubicación (formal, análisis, `?cat=mod` nulo) y chrome.
+  URL; resolución de ubicación (formal, análisis, `?cat=mod` nulo), chrome con
+  catálogo permitido vacío sin metodología y sanitización de favoritos/
+  recientes contra el catálogo permitido (no el completo).
 - `.../centro-reportes-page.test.tsx` — `/studio/reportes` sin permiso muestra
   aviso y no pinta catálogo; con acceso pinta 35; sin rol contable pinta 0;
-  `?cat=op&rep=...`, `?period=` y `?cat=con` conservan el comportamiento previo.
+  `?cat=op&rep=...`, `?period=` y `?cat=con` conservan el comportamiento previo;
+  `generateMetadata` solo titula «Centro de reportes» la portada limpia.
 - `.../reutilizacion-reportes.test.tsx` — el visor existente conserva filtro
   compacto de período, tabla, gráfico y exportación CSV.
 

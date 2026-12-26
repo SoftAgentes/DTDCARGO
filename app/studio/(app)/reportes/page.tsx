@@ -42,7 +42,6 @@ import { canAccessModule } from "@/lib/studio/rbac";
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
 import { listarReportesVisibles } from "@/lib/studio/reportes/catalogo-reportes";
 
-export const metadata = { title: "Centro de reportes" };
 export const dynamic = "force-dynamic";
 
 type Category = "op" | "com" | "con" | "build" | "mix" | "mod";
@@ -57,10 +56,39 @@ function asCategory(raw: unknown): Category {
     : "op";
 }
 
+type RawParams = Record<string, string | string[] | undefined>;
+
+function esRutaCentro(raw: RawParams): boolean {
+  const single = (k: string): string | undefined => {
+    const v = raw[k];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  return (
+    !single("cat") &&
+    !single("rep") &&
+    !single("src") &&
+    !single("period") &&
+    !single("desde") &&
+    !single("hasta") &&
+    !single("moneda")
+  );
+}
+
+// SDD-0760: el título «Centro de reportes» solo aplica a la portada limpia.
+// La central heredada (?cat=, ?rep=, ?period=, etc.) conserva su título previo.
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<RawParams>;
+}): Promise<{ title: string }> {
+  const raw = (await searchParams) ?? {};
+  return { title: esRutaCentro(raw) ? "Centro de reportes" : "Reportes & Analytics" };
+}
+
 export default async function ReportesPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<RawParams>;
 }) {
   // SDD-0624: el gate va también en la página, no sólo en el layout: un
   // layout compartido no se vuelve a ejecutar en la navegación parcial.
@@ -90,15 +118,7 @@ export default async function ReportesPage({
   // SDD-0760: /studio/reportes sin parámetros heredados es el Centro de
   // Reportes (catálogo único). Las URLs con ?cat=/?rep=/?period=/?src=
   // conservan intacto su comportamiento anterior (compatibilidad de rutas).
-  const esCentro =
-    !single("cat") &&
-    !single("rep") &&
-    !single("src") &&
-    !single("period") &&
-    !single("desde") &&
-    !single("hasta") &&
-    !single("moneda");
-  if (esCentro) {
+  if (esRutaCentro(raw)) {
     const access = await getStudioAccess(supabase);
     const reportes = listarReportesVisibles({
       moduloReports: canAccessModule(access.role, "reports", access.overrides, access.grants),

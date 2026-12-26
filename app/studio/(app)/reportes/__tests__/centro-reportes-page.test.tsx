@@ -74,7 +74,7 @@ vi.mock("../_components/ReportesClient", () => ({
   ),
 }));
 
-const { default: ReportesPage } = await import("../page");
+const { default: ReportesPage, generateMetadata } = await import("../page");
 
 type Page = (props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -148,5 +148,21 @@ describe("SDD-0760 · portada /studio/reportes", () => {
       (ReportesPage as Page)({ searchParams: Promise.resolve({ cat: "con", rep: "iva" }) }),
     ).rejects.toThrow(/NEXT_REDIRECT/);
     expect(mocks.redirected[0]).toMatch(/^\/studio\/reportes\/posicion-iva\?/);
+  });
+
+  it("solo la portada limpia usa el título Centro de reportes; la central heredada conserva el previo", async () => {
+    expect(await generateMetadata({ searchParams: Promise.resolve({}) })).toEqual({
+      title: "Centro de reportes",
+    });
+    expect(
+      await generateMetadata({ searchParams: Promise.resolve({ cat: "op", rep: "routes" }) }),
+    ).toEqual({ title: "Reportes & Analytics" });
+    expect(
+      await generateMetadata({ searchParams: Promise.resolve({ period: "1A" }) }),
+    ).toEqual({ title: "Reportes & Analytics" });
+    expect(
+      await generateMetadata({ searchParams: Promise.resolve({ cat: "con", rep: "iva" }) }),
+    ).toEqual({ title: "Reportes & Analytics" });
+    expect(await generateMetadata({})).toEqual({ title: "Centro de reportes" });
   });
 });

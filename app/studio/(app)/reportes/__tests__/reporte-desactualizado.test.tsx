@@ -74,27 +74,32 @@ describe("SDD-0760 · aviso de reporte desactualizado", () => {
 describe("SDD-0760 · chrome común de reportes", () => {
   it("resuelve la ubicación para reportes formales, análisis y rutas heredadas", () => {
     expect(
-      reporteDeUbicacion("/studio/reportes/balance-general", new URLSearchParams())?.id,
+      reporteDeUbicacion("/studio/reportes/balance-general", new URLSearchParams(), TODOS)?.id,
     ).toBe("balance-general");
     expect(
-      reporteDeUbicacion("/studio/reportes/aging", new URLSearchParams("lado=cxc"))?.id,
+      reporteDeUbicacion("/studio/reportes/aging", new URLSearchParams("lado=cxc"), TODOS)?.id,
     ).toBe("aging-cxc");
     expect(
       reporteDeUbicacion(
         "/studio/reportes",
         new URLSearchParams("cat=op&rep=routes&period=1A"),
+        TODOS,
       )?.id,
     ).toBe("analisis-por-ruta");
     expect(
-      reporteDeUbicacion("/studio/reportes", new URLSearchParams("cat=op"))?.id,
+      reporteDeUbicacion("/studio/reportes", new URLSearchParams("cat=op"), TODOS)?.id,
     ).toBe("analisis-overview");
     // El centro y la central heredada cat=mod no muestran chrome de reporte.
-    expect(reporteDeUbicacion("/studio/reportes", new URLSearchParams())).toBeNull();
+    expect(reporteDeUbicacion("/studio/reportes", new URLSearchParams(), TODOS)).toBeNull();
     expect(
-      reporteDeUbicacion("/studio/reportes", new URLSearchParams("cat=mod&rep=estado-resultados")),
+      reporteDeUbicacion(
+        "/studio/reportes",
+        new URLSearchParams("cat=mod&rep=estado-resultados"),
+        TODOS,
+      ),
     ).toBeNull();
     expect(
-      reporteDeUbicacion("/studio/reportes/presupuesto", new URLSearchParams()),
+      reporteDeUbicacion("/studio/reportes/presupuesto", new URLSearchParams(), TODOS),
     ).toBeNull();
   });
 
@@ -122,5 +127,41 @@ describe("SDD-0760 · chrome común de reportes", () => {
       expect(container.querySelector("a")).toBeNull();
     });
     expect(screen.queryByRole("button", { name: /Metodología/ })).not.toBeInTheDocument();
+  });
+
+  it("con catálogo permitido vacío no pinta metodología ni chrome de reportes no permitidos", async () => {
+    render(<ChromeReportes usuarioId="u-sin-permiso" reportes={[]} />);
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: /Centro de reportes/ })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Metodología/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Este reporte puede estar desactualizado"),
+    ).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(clavePreferenciasCentro("u-sin-permiso")!)).toBeNull();
+  });
+
+  it("sanitiza favoritos y recientes contra el catálogo permitido y no contra el completo", async () => {
+    nav.pathname = "/studio/reportes/posicion-iva";
+    nav.search = "";
+    const permitidos = TODOS.filter((r) => r.id === "posicion-iva");
+    window.localStorage.setItem(
+      clavePreferenciasCentro("u-limitado")!,
+      JSON.stringify({
+        favoritos: ["balance-general", "posicion-iva"],
+        recientes: ["balance-general", "pl-contenedor"],
+      }),
+    );
+    render(<ChromeReportes usuarioId="u-limitado" reportes={permitidos} />);
+    await waitFor(() => {
+      const guardado = JSON.parse(
+        window.localStorage.getItem(clavePreferenciasCentro("u-limitado")!) ?? "{}",
+      );
+      expect(guardado).toEqual({
+        favoritos: ["posicion-iva"],
+        recientes: ["posicion-iva"],
+      });
+    });
   });
 });
