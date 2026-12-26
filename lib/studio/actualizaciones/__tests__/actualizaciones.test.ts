@@ -1059,6 +1059,8 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(v4!.cambios.map((c) => c.titulo)).toContain(
       "Compartir y revocar accesos de un reporte memorizado",
     );
-    expect(v4!.cambios.every((c) => c.pr === null)).toBe(true);
+    expect(
+      v4!.cambios.every((c) => c.pr === "https://github.com/SoftAgentes/DTDCARGO/pull/960"),
+    ).toBe(true);
   });
 });

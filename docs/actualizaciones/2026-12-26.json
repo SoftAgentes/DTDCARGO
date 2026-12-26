@@ -69,7 +69,7 @@
           "tipo": "nueva-funcionalidad",
           "modulo": "Reportes",
           "enlace": "/studio/reportes-memorizados",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/960"
         },
         {
           "titulo": "Compartir y revocar accesos de un reporte memorizado",
@@ -77,7 +77,7 @@
           "tipo": "mejora",
           "modulo": "Reportes",
           "enlace": "/studio/reportes-memorizados",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/960"
         }
       ]
     }
