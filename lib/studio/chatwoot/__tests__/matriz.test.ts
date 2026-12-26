@@ -4,7 +4,15 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { configMatriz, destinosDe, planificarMiembros, planificarRoles, rolChatwootDe, type ConfigMatriz } from "../matriz";
+import {
+  configMatriz,
+  destinosDe,
+  leerBandejasPorUsuario,
+  planificarMiembros,
+  planificarRoles,
+  rolChatwootDe,
+  type ConfigMatriz,
+} from "../matriz";
 
 const SERVICIO = 1;
 const CFG: ConfigMatriz = { bandejaClientes: 10, bandejaLeads: 20, equipoClientes: 30, equipoLeads: 40 };
@@ -20,6 +28,47 @@ describe("configMatriz", () => {
         CHATWOOT_TEAM_LEADS_ID: "4x",
       }),
     ).toEqual({ bandejaClientes: 10, bandejaLeads: null, equipoClientes: null, equipoLeads: null });
+  });
+});
+
+// ── DTD-AGT-036: bandejas extra por persona (solo suma, falla cerrado) ──────
+describe("leerBandejasPorUsuario", () => {
+  const JOSE = "20000000-0000-4000-8000-0000000000aa";
+
+  it("sin variable: mapa vacío válido, como siempre", () => {
+    expect(leerBandejasPorUsuario({})).toEqual({ mapa: new Map(), invalida: false });
+    expect(leerBandejasPorUsuario({ CHATWOOT_BANDEJAS_POR_USUARIO: "   " })).toEqual({ mapa: new Map(), invalida: false });
+  });
+
+  it("lee un uuid con clientes y/o leads, sin duplicados y en minúscula", () => {
+    const r = leerBandejasPorUsuario({
+      CHATWOOT_BANDEJAS_POR_USUARIO: JSON.stringify({ [JOSE.toUpperCase()]: ["clientes", "clientes", "leads"] }),
+    });
+    expect(r.invalida).toBe(false);
+    expect(r.mapa.get(JOSE)).toEqual(["clientes", "leads"]);
+  });
+
+  it.each([
+    ["JSON roto", "{no-es-json"],
+    ["lista en vez de objeto", `["${JOSE}"]`],
+    ["uuid inválido", JSON.stringify({ jose: ["clientes"] })],
+    ["lista vacía", JSON.stringify({ [JOSE]: [] })],
+    ["clave desconocida", JSON.stringify({ [JOSE]: ["finanzas"] })],
+    ["valor que no es lista", JSON.stringify({ [JOSE]: "clientes" })],
+    ["más de 200 personas", JSON.stringify(Object.fromEntries(
+      Array.from({ length: 201 }, (_, i) => [`20000000-0000-4000-8000-${String(i).padStart(12, "0")}`, ["clientes"]]),
+    ))],
+  ])("invalida: %s → se ignora entero (falla cerrado)", (_n, valor) => {
+    const r = leerBandejasPorUsuario({ CHATWOOT_BANDEJAS_POR_USUARIO: valor });
+    expect(r.invalida).toBe(true);
+    expect(r.mapa.size).toBe(0);
+  });
+
+  it("un uuid repetido con distinta caja también invalida entero", () => {
+    const r = leerBandejasPorUsuario({
+      CHATWOOT_BANDEJAS_POR_USUARIO: `{"${JOSE}":["clientes"],"${JOSE.toUpperCase()}":["leads"]}`,
+    });
+    expect(r).toEqual({ mapa: new Map(), invalida: true });
   });
 });
 
@@ -247,6 +296,50 @@ describe("destinosDe con acceso adicional (SDD-0675)", () => {
     expect(cambios).toEqual([
       { id: 10, userIds: [12] },
       { id: 20, userIds: [12] },
+    ]);
+  });
+});
+
+// ── DTD-AGT-036: bandejas extra por persona ─────────────────────────────────
+describe("destinosDe con bandejas extra por persona (DTD-AGT-036)", () => {
+  it("comercial con clientes extra: suma Clientes y su equipo; conserva Leads y sigue agent", () => {
+    expect(destinosDe("commercial", CFG, false, ["clientes"])).toEqual({ bandejas: [20, 10], equipos: [40, 30] });
+    expect(destinosDe("commercial", SIN_LEADS, false, ["clientes"])).toEqual({ bandejas: [10], equipos: [30] });
+    expect(rolChatwootDe("commercial")).toBe("agent");
+  });
+
+  it("sin extra, exactamente lo de siempre", () => {
+    expect(destinosDe("commercial", CFG, false, [])).toEqual({ bandejas: [20], equipos: [40] });
+    expect(destinosDe("commercial", SIN_LEADS, false, [])).toEqual({ bandejas: [], equipos: [] });
+  });
+
+  it("sumar dos veces la misma bandeja no la duplica", () => {
+    expect(destinosDe("support", CFG, false, ["clientes"]).bandejas).toEqual([10]);
+    expect(destinosDe("support", CFG, false, ["clientes"]).equipos).toEqual([30]);
+  });
+
+  it("leads extra a un support: suma Leads, no quita Clientes", () => {
+    expect(destinosDe("support", CFG, false, ["leads"])).toEqual({ bandejas: [10, 20], equipos: [30, 40] });
+  });
+
+  it("planificarMiembros con bandejasExtra mete al comercial en Clientes sin tocar al resto", () => {
+    const cambios = planificarMiembros({
+      agentes: [
+        { chatwootUserId: 3, rol: "admin" },
+        { chatwootUserId: 7, rol: "commercial", bandejasExtra: ["clientes"] },
+        { chatwootUserId: 8, rol: "commercial" },
+      ],
+      enCuenta: new Set([SERVICIO, 3, 7, 8]),
+      servicioId: SERVICIO,
+      actuales: new Map([
+        [10, [3]],
+        [20, []],
+      ]),
+      destinos: (rol, a) => destinosDe(rol, CFG, a.porAcceso, a.bandejasExtra).bandejas,
+    });
+    expect(cambios).toEqual([
+      { id: 10, userIds: [3, 7] },
+      { id: 20, userIds: [3, 7, 8] },
     ]);
   });
 });

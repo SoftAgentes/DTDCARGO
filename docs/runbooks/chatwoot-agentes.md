@@ -15,7 +15,9 @@ SDD-0585, pasos 2.5 y 2.7. Explica:
 | `admin` | `administrator` | Clientes y Leads | Clientes y Leads |
 | `commercial` | `agent` | Leads | Leads |
 | `support` | `agent` | Clientes | Clientes |
-| Otro rol con override de la Bandeja | `agent` | Ninguna | Ninguno |
+| Persona con acceso adicional de Bandeja (SDD-0675) | `agent` | Clientes y Leads | Clientes y Leads |
+| `commercial` con `CHATWOOT_BANDEJAS_POR_USUARIO` `["clientes"]` (DTD-AGT-036) | `agent` | Leads y Clientes | Leads y Clientes |
+| Otro rol con override de rol de la Bandeja | `agent` | Ninguna | Ninguno |
 | Sin la Bandeja | Sin cuenta | — | — |
 
 **Las bandejas:**
@@ -27,6 +29,72 @@ SDD-0585, pasos 2.5 y 2.7. Explica:
 - quién está en cada bandeja y equipo.
 
 Saca de una bandeja a quien se agregó sin vínculo. No lo saca de la cuenta: la salud lo cuenta.
+
+### Bandejas extra por persona (SDD-0675, enmienda DTD-AGT-036)
+
+Un `commercial` recibe solo Leads por su rol; hasta el corte de Kommo, `CHATWOOT_INBOX_LEADS_ID`
+sigue vacía. Para que una persona concreta —por ejemplo Jose, el vendedor junto al vendedor
+principal— reciba también Clientes sin cambiarle el rol ni abrir Clientes a todos los comerciales,
+se carga en el contenedor `web` una lista explícita por uuid de Studio:
+
+```text
+CHATWOOT_BANDEJAS_POR_USUARIO={"<uuid-de-jose-en-studio>":["clientes"]}
+```
+
+- Solo **suma** bandejas y equipos configurados (`CHATWOOT_INBOX_CLIENTES_ID`/`CHATWOOT_TEAM_CLIENTES_ID`,
+  y los de Leads). Nunca quita, nunca hace `administrator` de Chatwoot y nunca toca al usuario de
+  servicio. El rol de Chatwoot sigue siendo `agent`.
+- Vacía o ausente = igual que antes. Si el JSON o cualquier entrada no se entiende, se ignora entero
+  y se registra un aviso sin ids: falla cerrado.
+- Se aplica en el ciclo de agentes (`agentes-ciclo` → matriz); después de cargarla en `/srv/dtd-cargo/.env`
+  y recrear `web`, la corrida del cron diario o el alta/vínculo del agente la aplica. No requiere
+  migración ni cambio de tablas.
+
+## Configuración exacta para Jose (no ejecutada en producción)
+
+Cada paso pide OK nominal de Sam si toca la cuenta real. Acá se deja lista la configuración; no se
+aplicó.
+
+1. **Usuario de Studio:** activo, en el tenant de la cuenta, **no admin**. Su rol de Studio lo decide
+   Dirección/Sam (no se amplía ningún módulo de dinero ni administración).
+2. **Agente individual:** en Studio › Usuarios › Bandeja › Agentes vinculados, crear y vincular su
+   propio agente (mismo correo de Studio, nombre de su perfil, rol de Chatwoot `agent`, clave aleatoria
+   que nadie conoce). Si ya tiene usuario en Chatwoot, se vincula el suyo y se comprueba que sea
+   `agent`; la matriz lo corrige.
+3. **Bandeja y equipo:** si su rol es `commercial`, cargar su uuid en `CHATWOOT_BANDEJAS_POR_USUARIO`
+   con `["clientes"]` (suma Clientes y el equipo clientes). Si es `support`, ya recibe Clientes y el
+   equipo clientes sin la variable. No se le agrega a ninguna otra bandeja ni equipo; en particular,
+   no a finanzas, Archivo Kommo, portal, correo u otras bandejas que no sean las de CRM.
+4. **Prohibido para la suplantación:** no compartir el usuario/clave del vendedor principal, no
+   reutilizar su token de sesión ni `CHATWOOT_ROUTER_TOKEN` (es el usuario de servicio, no una
+   persona) y no copiarle el vínculo de otro usuario. Cada persona entra por su propio SSO de Studio.
+5. **Comprobar:** en Studio, que el vínculo de Jose apunte a su agente; en Chatwoot, Ajustes › Agentes
+   con rol Agent, Ajustes › Bandejas › Clientes con Jose y sin otras bandejas de más, y Ajustes ›
+   Equipos › clientes con Jose. Probar con una conversación **demo, sin datos reales**, que Jose ve y
+   contesta con su nombre; el vendedor principal conserva su propio agente y su acceso. No usar
+   clientes reales para la prueba.
+
+## Contrato de identidad del autor (DTD-AGT-036)
+
+- **Respuesta de un agente en el hilo del portal:** `conversation_messages.external_msg_id =
+  chatwoot:<id>`, `author_user_id` del vínculo `chatwoot_agent_links` (tenant + `chatwoot_user_id`),
+  `author_name` del perfil de Studio, `sent_at` de Chatwoot (nunca futuro), conversación por
+  `chatwoot_portal_hilos`. Sin vínculo, el autor queda nulo y el portal muestra «DTD Cargo»: no se
+  inventa ni se suplanta a una persona.
+- **Credencial de servicio:** la ida del portal y las notas usan `CHATWOOT_ROUTER_TOKEN` con
+  `source_id = dtd:<id>`; en Chatwoot el actor es el usuario de servicio («Servicio DTD Studio»), no
+  Jose ni el vendedor principal. El bot resuelve con reserva de 24 h. Un bot de Chatwoot no firma como
+  persona (`agenteId` nulo).
+- **Equipo, bandeja, asignado y participantes** son de enrutamiento y visibilidad; no son el autor.
+  El autor es el remitente real de cada mensaje.
+- **Respuestas simultáneas y reintentos:** dos personas en el mismo hilo conservan cada una su autor y
+  su message id; el aviso de que alguien está escribiendo y refrescar el hilo son de Chatwoot. Un
+  reintento con el mismo id da `duplicado`: no duplica mensaje ni push. El cliente conserva su hilo,
+  canal `portal` y marca DTD; no recibe un segundo mensaje. Si el canal widget muestra avatar/nombre,
+  se configura nombre comercial (DTD Cargo) y no se finge una persona.
+- **Notas internas:** una nota privada (`private: true`) nunca pasa `esRespuestaDelEquipo`, nunca se
+  escribe en el portal ni dispara push. Las notas que crea Studio llevan `source_id = dtd:nota:<motivo>:<id>`
+  y se deduplican. El cliente nunca las ve.
 
 ## Qué hace Studio
 
@@ -70,6 +138,7 @@ Si el cierre falla, el vínculo queda, la salud dice «sesiones siguen abiertas�
   - no se pueden contar los admins humanos ni fijar bandejas y equipos (se usa su token de administrador).
 - `CHATWOOT_INBOX_CLIENTES_ID` y `CHATWOOT_INBOX_LEADS_ID`: ids de las bandejas (Ajustes → Bandejas, el número de la URL).
 - `CHATWOOT_TEAM_CLIENTES_ID` y `CHATWOOT_TEAM_LEADS_ID`: ids de los equipos (Ajustes → Equipos). Son los mismos que usa E10.
+- `CHATWOOT_BANDEJAS_POR_USUARIO`: JSON opcional de uuid de Studio a `["clientes"]` y/o `["leads"]` para sumar bandejas por persona sin cambiarle el rol (DTD-AGT-036). Vacío = como siempre.
 
 Un id vacío apaga esa parte de la matriz.
 
