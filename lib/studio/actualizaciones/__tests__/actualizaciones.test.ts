@@ -416,7 +416,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     );
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
-      versiones: ["2026.12.26.2", "2026.12.26.1"],
+      versiones: ["2026.12.26.3", "2026.12.26.2", "2026.12.26.1"],
     });
     expect(agrupadas.find((d) => d.fecha === "2026-12-23")).toMatchObject({
       fecha: "2026-12-23",

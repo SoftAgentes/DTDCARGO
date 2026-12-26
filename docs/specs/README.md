@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 740 specs)
+### Índice de specs (generado · 741 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -778,6 +778,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0757 | Unificación de superficies de reportes financieros en el Módu… | in-progress | interno |
 | 0759 | Número de embarque como rótulo único del contenedor | in-progress | interno |
 | 0760 | Centro de Reportes: catálogo único y visor común | in-progress | interno |
+| 0761 | Buscador universal Ctrl+K y Centro de Reportes Memorizados | in-progress | interno |
 
 > **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0758 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->
