@@ -9,7 +9,7 @@ import { drainOperarioPushOutbox, enqueueUserPush } from "@/lib/studio/notify/op
 import type { ChatwootConfig } from "./config";
 import { aplicarMatriz, type ResultadoMatriz } from "./agentes-matriz";
 import { cerrarSesionesAgente } from "./cierre-sesion";
-import type { AgenteMatriz } from "./matriz";
+import { leerBandejasPorUsuario, type AgenteMatriz } from "./matriz";
 import { listarMiembrosCuenta, quitarDeCuenta, type MiembroCuenta } from "./platform-api";
 import {
   bloqueoDeBaja,
@@ -295,12 +295,21 @@ async function agentesDeLaMatriz(
     if (error) return null;
     lista = ((data ?? []) as FilaVinculo[]).map((f) => ({ userId: f.user_id, chatwootUserId: f.chatwoot_user_id }));
   }
+  const { mapa: bandejasPorUsuario, invalida } = leerBandejasPorUsuario();
+  if (invalida) console.warn("[chatwoot-matriz] CHATWOOT_BANDEJAS_POR_USUARIO inválida: se ignora");
   const agentes: AgenteMatriz[] = [];
   for (const v of lista) {
     const m = estado.get(v.userId);
     if (!m?.rol || decidirBaja(m) !== null) continue;
     // porAcceso solo viaja cuando es verdadero: quien la tiene por rol queda igual que antes.
     agentes.push({ chatwootUserId: v.chatwootUserId, rol: m.rol, ...(m.porAcceso === true ? { porAcceso: true } : {}) });
+  }
+  // DTD-AGT-036: la configuración por persona se cruza por uuid de Studio. Nunca hace admin ni toca al de servicio.
+  for (const a of agentes) {
+    const fila = lista.find((v) => v.chatwootUserId === a.chatwootUserId);
+    if (!fila) continue;
+    const extra = bandejasPorUsuario.get(fila.userId.toLowerCase());
+    if (extra && extra.length > 0) a.bandejasExtra = extra;
   }
   return agentes;
 }

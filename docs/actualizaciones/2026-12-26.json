@@ -86,6 +86,20 @@
       "fecha": "2026-12-26",
       "cambios": [
         {
+          "titulo": "Bandejas de Chatwoot por persona",
+          "descripcion": "La matriz puede sumar a una persona la bandeja Clientes y su equipo sin cambiarle el rol ni hacerla administradora; el autor de cada respuesta queda identificado al agente real y las notas internas no llegan al cliente.",
+          "tipo": "mejora",
+          "modulo": "CRM",
+          "enlace": "/studio/bandeja",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/961"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.26.6",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
           "titulo": "Menú de Finanzas sin el rótulo Tesorería",
           "descripcion": "Cuentas por pagar reúne CxP, pagos, pagos previos y proveedores en la misma ruta, y Centro de reportes conserva Gastos, Bancos y conciliación y los reportes; ninguna función ni permiso se pierde.",
           "tipo": "mejora",

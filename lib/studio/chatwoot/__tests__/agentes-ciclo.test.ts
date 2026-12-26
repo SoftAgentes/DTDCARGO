@@ -8,7 +8,7 @@
  * anota la fecha (0508) y después corre la matriz (`aplicarMatriz`). Los dos
  * son dobles aquí; sus reglas se prueban en sus propios archivos.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Fila = Record<string, unknown>;
 type Tablas = Record<string, Fila[]>;
@@ -478,5 +478,39 @@ describe("sincronizarAgentes con acceso adicional de Bandeja (SDD-0675)", () => 
     const r = await sincronizarAgentes(ctx());
     expect(r.sinBandejaEnEspera).toBeUndefined();
     expect(r.salud.alertas).not.toContain("accesos_no_leidos");
+  });
+});
+
+// ── DTD-AGT-036: bandejas extra por persona (configuración del servidor) ─────
+describe("sincronizarAgentes con CHATWOOT_BANDEJAS_POR_USUARIO (DTD-AGT-036)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  type AgenteMatrizConExtra = { chatwootUserId: number; rol: string; bandejasExtra?: string[] };
+  const agentesDeMatriz = () => m.matriz.mock.calls.at(-1)?.[1] as AgenteMatrizConExtra[];
+
+  it("la persona listada llega a la matriz con sus bandejas extra; las demás quedan igual", async () => {
+    vi.stubEnv("CHATWOOT_BANDEJAS_POR_USUARIO", JSON.stringify({ [ANA.toUpperCase()]: ["clientes"] }));
+    await sincronizarAgentes(ctx());
+    const agentes = agentesDeMatriz();
+    expect(agentes.find((a) => a.chatwootUserId === 7)).toEqual({ chatwootUserId: 7, rol: "commercial", bandejasExtra: ["clientes"] });
+    expect(agentes.find((a) => a.chatwootUserId === 8)).toEqual({ chatwootUserId: 8, rol: "support" });
+    expect(agentes.find((a) => a.chatwootUserId === 3)).toEqual({ chatwootUserId: 3, rol: "admin" });
+  });
+
+  it("el uuid de otro tenant no se cruza: un id de Chatwoot igual no recibe extras ajenos", async () => {
+    const OTRO_TENANT = "20000000-0000-4000-8000-0000000000ff";
+    vi.stubEnv("CHATWOOT_BANDEJAS_POR_USUARIO", JSON.stringify({ [OTRO_TENANT]: ["clientes"] }));
+    await sincronizarAgentes(ctx());
+    expect(agentesDeMatriz().every((a) => a.bandejasExtra === undefined)).toBe(true);
+  });
+
+  it("config inválida: se ignora entera, avisa sin ids y no da extras a nadie", async () => {
+    vi.stubEnv("CHATWOOT_BANDEJAS_POR_USUARIO", `{${ANA}:"clientes"}`);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await sincronizarAgentes(ctx());
+    expect(agentesDeMatriz().every((a) => a.bandejasExtra === undefined)).toBe(true);
+    expect(JSON.stringify(warn.mock.calls)).toContain("CHATWOOT_BANDEJAS_POR_USUARIO");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(ANA);
+    warn.mockRestore();
   });
 });
