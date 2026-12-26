@@ -411,11 +411,14 @@ describe("archivos reales en docs/actualizaciones", () => {
     ]);
 
     const agrupadas = leerActualizaciones();
+    expect(agrupadas.map((d) => d.fecha)).toEqual(
+      [...agrupadas.map((d) => d.fecha)].sort().reverse(),
+    );
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-26",
-      versiones: ["2026.12.26.1"],
+      versiones: ["2026.12.26.2", "2026.12.26.1"],
     });
-    expect(agrupadas[1]).toMatchObject({
+    expect(agrupadas.find((d) => d.fecha === "2026-12-23")).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
         "2026.12.23.17",
@@ -437,7 +440,7 @@ describe("archivos reales en docs/actualizaciones", () => {
         "2026.12.23.1",
       ],
     });
-    expect(agrupadas[2]).toMatchObject({
+    expect(agrupadas.find((d) => d.fecha === "2026-12-22")).toMatchObject({
       fecha: "2026-12-22",
       versiones: [
         "2026.12.22.5",
