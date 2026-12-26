@@ -61,8 +61,34 @@ export interface CambioMemoria {
     | "eliminada"
     | "carpeta-creada"
     | "carpeta-renombrada"
-    | "carpeta-eliminada";
+    | "carpeta-eliminada"
+    | "acceso-otorgado"
+    | "acceso-revocado";
   detalle: string;
+}
+
+/** Tipos de sujeto a los que se puede compartir una vista memorizada (SDD-0762). */
+export type SujetoTipoAcceso = "rol" | "equipo" | "usuario";
+
+/** Permiso que otorga una compartición explícita. */
+export type PermisoAcceso = "ver" | "editar";
+
+/**
+ * Compartición explícita de una vista compartida con un rol, equipo o persona.
+ * La revocación es lógica (`revocadoEn`): la fila se conserva como rastro.
+ */
+export interface AccesoMemoria {
+  id: string;
+  tenantId: string;
+  memoriaId: string;
+  sujetoTipo: SujetoTipoAcceso;
+  sujetoId: string;
+  permiso: PermisoAcceso;
+  otorgadoPor: string;
+  otorgadoEn: string;
+  revocadoEn: string | null;
+  revocadoPor: string | null;
+  motivoRevocacion: string | null;
 }
 
 export interface MemoriaReporte {
@@ -115,6 +141,10 @@ export interface ActorMemoria {
   puedeEditar: boolean;
   /** Si el catálogo está conectado, ids de reportes que este actor puede ver. */
   reportesPermitidos?: readonly string[];
+  /** Rol activo del Studio (para compartición por rol). */
+  rol?: string;
+  /** Claves de equipo/área del actor (para compartición por equipo). */
+  equipos?: readonly string[];
 }
 
 export interface EntradaMemoria {
