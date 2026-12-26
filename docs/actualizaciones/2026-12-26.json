@@ -1,0 +1,27 @@
+{
+  "fecha": "2026-12-26",
+  "versiones": [
+    {
+      "version": "2026.12.26.3",
+      "fecha": "2026-12-26",
+      "cambios": [
+        {
+          "titulo": "Buscador universal Ctrl+K en la cabecera",
+          "descripcion": "El botón Buscar abre un buscador con Ctrl+K o «/» que recorre navegación, registros autorizados, reportes, memorizados y acciones permitidas; busca sin acentos, por alias y códigos, resalta lo encontrado y respeta los permisos del perfil.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Studio",
+          "enlace": null,
+          "pr": null
+        },
+        {
+          "titulo": "Centro de Reportes Memorizados",
+          "descripcion": "Guarda nombre, reporte base, período fijo o relativo, filtros, orden, columnas, agrupación, moneda y comparación; al abrir recalcula el período con los datos actualizados. Incluye vistas personales o compartidas, carpetas, edición, duplicado, historial de cambios y autor.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes-memorizados",
+          "pr": null
+        }
+      ]
+    }
+  ]
+}

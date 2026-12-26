@@ -411,7 +411,8 @@ describe("archivos reales en docs/actualizaciones", () => {
     ]);
 
     const agrupadas = leerActualizaciones();
-    expect(agrupadas[0]).toMatchObject({
+    // El día 2026-12-26 (SDD-0761) puede ir primero; se valida el grupo del día 23 por fecha.
+    expect(agrupadas.find((d) => d.fecha === "2026-12-23")).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
         "2026.12.23.17",
@@ -433,7 +434,7 @@ describe("archivos reales en docs/actualizaciones", () => {
         "2026.12.23.1",
       ],
     });
-    expect(agrupadas[1]).toMatchObject({
+    expect(agrupadas.find((d) => d.fecha === "2026-12-22")).toMatchObject({
       fecha: "2026-12-22",
       versiones: [
         "2026.12.22.5",

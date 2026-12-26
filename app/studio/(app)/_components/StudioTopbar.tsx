@@ -17,7 +17,7 @@
  * Diseño (Norte): docs/design/studio/_norte/erp/shell.jsx (Topbar)
  */
 
-import { useCallback, useTransition, useEffect, useId, useRef, useState } from "react";
+import { useTransition, useEffect, useId, useRef, useState } from "react";
 import { cerrarMenuMovilAntesDeBuscar } from "./mobile-navigation-dialog";
 import { usePathname } from "next/navigation";
 import { Icon } from "../../_components/icons";
@@ -26,8 +26,10 @@ import { Badge } from "../../_components/ui/Badge";
 import { pathToModuleLabel } from "./StudioSidebar";
 import { signOut } from "../actions";
 import { useDTDWiring } from "../../_components/wiring/WiringProvider";
-import { useIsMac } from "../../_components/ui/usePlatformMod";
-import { GlobalSearchModal } from "../../_components/wiring/GlobalSearchModal";
+import { BuscadorUniversal } from "../../_components/BuscadorUniversal";
+import type { Indice } from "@/lib/studio/busqueda/indice";
+import type { GlobalSearchFacetId } from "@/lib/studio/global-search/types";
+import type { ActorMemoria } from "@/lib/studio/reportes-memorizados/tipos";
 import { NotificationBell } from "./NotificationBell";
 import { AparienciaMenu } from "./AparienciaMenu";
 import {
@@ -50,6 +52,15 @@ interface StudioTopbarProps {
    * overrides, grants, scope y flags. Sin prop no se pinta (compat de pruebas).
    */
   accionesRapidas?: Omit<AccionesRapidasMenuProps, "variant">;
+  /**
+   * SDD-0761: índice del Buscador Universal ya filtrado en servidor. Sin prop
+   * (compat de pruebas) el buscador arranca vacío pero funcional.
+   */
+  buscador?: {
+    indiceBase: Indice;
+    facetasPermitidas: readonly GlobalSearchFacetId[];
+    actor: ActorMemoria;
+  };
 }
 
 export function StudioTopbar({
@@ -59,31 +70,13 @@ export function StudioTopbar({
   userId,
   initialNotifications,
   accionesRapidas,
+  buscador,
 }: StudioTopbarProps) {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useT();
   const moduleLabel = pathToModuleLabel(pathname, locale);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
-  const openSearch = useCallback(() => {
-    cerrarMenuMovilAntesDeBuscar();
-    setSearchOpen(true);
-  }, []);
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    // El hook del buscador restaura primero su foco previo. Si el corte de
-    // viewport ocultó ese control, la búsqueda sigue siendo un retorno útil.
-    requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || active === document.body || !active.getClientRects().length) {
-        searchButtonRef.current?.focus();
-      }
-    });
-  }, []);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  // Modifier según OS: ⌘ en Mac, Ctrl en Windows/Linux (hook compartido).
-  const modKey = useIsMac() ? "⌘" : "Ctrl";
   const userMenuRef = useRef<HTMLDivElement>(null);
   const userButtonRef = useRef<HTMLButtonElement>(null);
   const userMenuId = useId();
@@ -94,22 +87,18 @@ export function StudioTopbar({
     userMenuOpenRef.current = userMenuOpen;
   }, [userMenuOpen]);
 
-  // Atajo ⌘K / Ctrl+K
+  // Atajo ⌘K / Ctrl+K: lo gobierna BuscadorUniversal (SDD-0761).
+  // Escape aquí solo cierra el menú del usuario devolviendo el foco a la pastilla.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        openSearch();
-      }
-      if (e.key === "Escape") {
-        // Al cerrar con Escape, el foco vuelve a la pastilla (fuera del actualizador).
-        if (userMenuOpenRef.current) userButtonRef.current?.focus();
+      if (e.key === "Escape" && userMenuOpenRef.current) {
+        userButtonRef.current?.focus();
         setUserMenuOpen(false);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [openSearch]);
+  }, []);
 
   // Click outside del user menu
   useEffect(() => {
@@ -162,54 +151,20 @@ export function StudioTopbar({
           </span>
         </div>
 
-        {/* Search button */}
+        {/* Buscador universal (SDD-0761): botón Buscar + Ctrl/Cmd+K + «/» */}
         <div className="studio-topbar__search">
-          <button
-            type="button"
-            ref={searchButtonRef}
-            onClick={openSearch}
-            aria-label={t("chrome.topbar.search_aria", { key: modKey })}
-            style={{
-              width: "100%",
-              height: 36,
-              padding: "0 12px",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              background: "var(--bg-surface)",
-              border: "1px solid var(--ink-soft)",
-              borderRadius: "var(--r-md)",
-              color: "var(--ink)",
-              font: "500 14px/1 var(--f-sans)",
-              textAlign: "left",
-              cursor: "pointer",
-            }}
-          >
-            <span style={{ display: "inline-flex", flexShrink: 0 }}>{Icon.search(14)}</span>
-            <span
-              style={{
-                flex: 1,
-                minWidth: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("chrome.topbar.search_placeholder")}
-            </span>
-            <kbd
-              style={{
-                padding: "2px 6px",
-                borderRadius: 4,
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border)",
-                font: "600 10px/1.3 var(--f-mono)",
-                color: "var(--ink-soft)",
-              }}
-            >
-              {modKey} K
-            </kbd>
-          </button>
+          <BuscadorUniversal
+            indiceBase={buscador?.indiceBase ?? { grupos: [] }}
+            facetasPermitidas={buscador?.facetasPermitidas ?? []}
+            actor={
+              buscador?.actor ?? {
+                usuarioId: userId,
+                tenantId: "",
+                puedeVerReportes: false,
+              }
+            }
+            alAbrir={cerrarMenuMovilAntesDeBuscar}
+          />
         </div>
 
         <div
@@ -273,7 +228,6 @@ export function StudioTopbar({
         </div>
       </header>
 
-      {searchOpen && <GlobalSearchModal onClose={closeSearch} />}
     </>
   );
 }

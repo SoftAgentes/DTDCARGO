@@ -38,6 +38,13 @@ import { DeniedToast } from "./_components/DeniedToast";
 import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
 import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
+import { CATALOGO_VACIO } from "@/lib/studio/busqueda/contrato-catalogo";
+import {
+  actorDe,
+  construirIndice,
+  facetasPermitidasPara,
+  type ContextoIndice,
+} from "@/lib/studio/busqueda/indice";
 
 export default async function StudioAppLayout({
   children,
@@ -178,6 +185,26 @@ export default async function StudioAppLayout({
     preferenciasIniciales: leerPreferenciasAccionesRapidas(user.user_metadata),
   };
 
+  // SDD-0761: índice del Buscador Universal resuelto en servidor con los mismos
+  // permisos del sidebar/acciones. Punto de integración del catálogo de Reportes:
+  // cuando exista `lib/studio/reportes/catalogo-reportes.ts`, inyecta su
+  // `listarReportes` aquí en vez de `CATALOGO_VACIO`.
+  const contextoBusqueda: ContextoIndice = {
+    usuarioId: user.id,
+    tenantId: tenantLink.tenant_id,
+    role,
+    warehouseScope,
+    overrides: roleModuleOverrides,
+    grants: myModuleGrants,
+    flags: featureFlags,
+    catalogo: CATALOGO_VACIO,
+  };
+  const buscador = {
+    indiceBase: construirIndice(contextoBusqueda),
+    facetasPermitidas: facetasPermitidasPara(contextoBusqueda),
+    actor: actorDe(contextoBusqueda),
+  };
+
   return (
     <LocaleProvider locale={locale} region={region}>
       <ToastProvider>
@@ -219,6 +246,7 @@ export default async function StudioAppLayout({
                 userId={user.id}
                 initialNotifications={initialNotifications}
                 accionesRapidas={accionesRapidas}
+                buscador={buscador}
               />
               {/* El tope de ancho vive en `.studio-content` (studio.css) para que una
                   pantalla que lo pide (SDD-0648: Embudos del CRM) use todo el ancho. */}
