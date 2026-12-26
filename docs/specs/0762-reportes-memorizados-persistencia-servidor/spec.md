@@ -129,6 +129,19 @@ como fuente de verdad de vistas personales/compartidas.
   La validación de carpeta omite exigir la carpeta visible cuando se conserva
   la existente del dueño (`conservarCarpetaId`), y la RLS/trigger validan que
   la carpeta siga siendo del propietario.
+- **Endurecimiento en base (no solo en la app):** el trigger
+  `reportes_memorizados_validate` rechaza con `42501` que un actor distinto del
+  propietario (`old.propietario_id <> auth.uid()`) cambie por UPDATE directo
+  `carpeta_id`, `visibilidad` o `solo_destinatarios`. Un beneficiario con
+  `editar` puede actualizar el contenido (nombre, período, filtros, etc.) pero
+  no la propiedad ni la exposición de la vista; el contrato SQL lo verifica con
+  `UPDATE` directo y comprueba que los campos quedan intactos.
+- **Baja lógica excluida de lecturas:** `eliminada_en is not null` es invisible
+  para `reportes_memorizados_puede_ver`, `reportes_memorizados_puede_editar` y
+  `reportes_memorizados_puede_gestionar` (RLS de memorias, accesos e historial),
+  y el adaptador Supabase agrega `.is("eliminada_en", null)` al listar. La fila
+  tombstone se conserva para rastro/historial; no aparece en resultados ni
+  suma a los listados. Prueba SQL y de adaptador lo cubren.
 - «Equipo»: el esquema actual no tiene tabla de equipos; el contrato reserva
   `sujeto_tipo='equipo'` y lo resuelve el `ActorMemoria.equipos` en la capa de
   aplicación (fail-closed). En SQL, hasta que exista resolución de equipos, la
@@ -163,6 +176,35 @@ como fuente de verdad de vistas personales/compartidas.
   server action `cargarMemoriasAction` que pasa el layout; ya no lee
   `localStorage`. `crearAlmacenLocal` permanece en `almacen.ts` solo como
   adaptador local legado/pruebas, sin uso en la UI para vistas memorizadas.
+- **Controles de compartición en la UI:** `ReportesMemorizadosClient` incluye
+  el bloque «Compartir y accesos». Solo el propietario con `puedeEditar` y la
+  vista en visibilidad `compartida` ve el formulario para agregar accesos
+  (tipo rol/equipo/usuario, destinatario y permiso ver/editar) y los botones
+  «Revocar» por acceso activo; ambos invocan las server actions ya cableadas
+  (`compartirMemoriaAction` y `revocarAccesoAction`) y actualizan el estado con
+  lo que devuelve el servidor. El beneficiario solo ve sus accesos activos en
+  modo lectura; una vista personal muestra el aviso de cambiar a Compartida
+  antes de otorgar accesos.
+
+### 2.5 Diferencias menores de ruta y baja lógica (documentadas)
+
+- **Ruta de gestión vs. ruta de apertura:** el Centro de Reportes Memorizados
+  vive en `/studio/reportes-memorizados` (página de gestión con
+  `requireModuleView("reports")`), mientras que al abrir una vista se navega a
+  la ruta base guardada `/studio/reportes/<slug>` (con query de período/filtros
+  recalculada). El validador de `ruta_base` (app y trigger) exige ese prefijo
+  interno `/studio/reportes/...` y admite query propia de la ruta base; los
+  memorizados no leen cifras al listarse, solo configuran esa URL.
+- **Baja lógica vs. borrado físico:** eliminar un memorizado es baja lógica
+  (`eliminada_en`, `eliminada_por` + entrada de historial); no hay `DELETE`
+  concedido a `authenticated` sobre memorias, accesos ni historial. Las
+  lecturas (RLS y adaptador) excluyen `eliminada_en`; las filas tombstone
+  permanecen para rastro. Las carpetas sí se eliminan físicamente por su dueño
+  (con `DELETE` y política RLS de dueño+dinero) y las memorias asociadas pasan
+  a «sin carpeta» con entrada de historial «movida».
+- **`localStorage`:** queda solo como preferencia local (recientes del
+  buscador y preferencias de UI de otros módulos), no como almacén de vistas
+  personales/compartidas.
 
 ## 3. Implementación local
 
@@ -195,6 +237,11 @@ como fuente de verdad de vistas personales/compartidas.
   permiso ver/editar, revocación lógica, `soloDestinatarios` y acciones de
   historial `acceso-otorgado`/`acceso-revocado`, conservando el comportamiento
   previo sin accesos explícitos.
+- Endurecimiento 0606: trigger de solo-propietario para `carpeta_id`,
+  `visibilidad` y `solo_destinatarios`; `eliminada_en is null` en helpers/RLS y
+  filtro `.is("eliminada_en", null)` en el adaptador; UI «Compartir y accesos»
+  con acciones de compartir/revocar y pruebas de UI/SQL del caso directo y de
+  baja lógica.
 - Pendiente de integración: aplicar 0606 a producción con OK nominal y runbook
   (no integrado ni aplicado hasta nueva revisión del revisor), decidir si se
   importan datos de `localStorage` existentes, y soporte SQL de equipos cuando
@@ -208,6 +255,7 @@ como fuente de verdad de vistas personales/compartidas.
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
 | `.agents/handoffs/task_17d4588dc103.md` | handoff durable de la tarea inicial |
 | `.agents/handoffs/task_abd442ca47cd.md` | handoff durable de la corrección de observaciones |
+| `.agents/handoffs/task_4cd8a6dcd71a.md` | handoff durable de la segunda corrección (trigger, baja lógica y UI de compartir/revocar) |
 | `supabase/migrations/0606_reportes_memorizados_servidor.sql` | migración local de tablas, triggers, `solo_destinatarios` y RLS (NO APLICADA a producción) |
 | `supabase/tests/0606_reportes_memorizados.test.sql` | contrato SQL formal de tablas, RLS, funciones y triggers |
 | `lib/studio/reportes-memorizados/tipos.ts` | tipos de acceso/compartición, `soloDestinatarios` y actor (rol/equipos) |
@@ -252,10 +300,14 @@ No se editan: `lib/studio/reportes/catalogo-reportes.ts`,
    el último acceso no reabre la vista al tenant; el beneficiario con `editar`
    lee su acceso, edita conservando la carpeta del dueño y no puede cambiarla.
 5. Contrato SQL formal de la persistencia (tablas, RLS, funciones, triggers) en
-   `supabase/tests/0606_reportes_memorizados.test.sql` y su runner PGlite.
-6. Pruebas focales, typecheck, ESLint focal, `pnpm docs:check`,
-   `pnpm sdd:check`, `pnpm governance:check`, `git diff --check` y smoke PGlite
-   de la migración en verde.
+   `supabase/tests/0606_reportes_memorizados.test.sql` y su runner PGlite,
+   incluyendo el rechazo de UPDATE directo de beneficiario sobre carpeta,
+   visibilidad y `solo_destinatarios`, y la exclusión de `eliminada_en` en
+   lecturas.
+6. UI de compartir/revocar invoca las acciones cableadas; pruebas focales,
+   typecheck, ESLint focal, `pnpm docs:check`, `pnpm sdd:check`,
+   `pnpm governance:check`, `git diff --check` y smoke PGlite de la migración en
+   verde.
 7. Pendientes de integración documentados en spec y handoff.
 
 ## 6. Gobernanza
